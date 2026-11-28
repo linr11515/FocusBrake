@@ -240,7 +240,7 @@ export function validateLocalePack(raw, uiLang = "en", customLocales = {}) {
 export function exportLocaleTemplate(lang = "en", customLocales = {}) {
   const pack = getLocalePack(lang, customLocales);
   return {
-    schemaVersion: "2.3.0",
+    schemaVersion: "2.4.0",
     type: "focusbrake-locale",
     meta: { ...pack.meta },
     messages: { ...pack.messages },

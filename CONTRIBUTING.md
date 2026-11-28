@@ -20,10 +20,18 @@ node scripts/verify.mjs
 node tests/logic.test.mjs
 ```
 
-To verify clean release packaging (requires Python 3.9+):
+To verify clean release packaging and release notes extraction (requires Python 3.9+):
 
 ```bash
 python3 scripts/package_release.py --out dist
+python3 scripts/extract_release_notes.py --tag v2.4.0
+```
+
+To run optional real-Chromium MV3 E2E tests without polluting the repository with `package.json`:
+
+```bash
+mkdir -p /tmp/pw && npm --prefix /tmp/pw install --no-save playwright && /tmp/pw/node_modules/.bin/playwright install chromium
+NODE_PATH=/tmp/pw/node_modules node tests/e2e.mjs
 ```
 
 ---
@@ -93,13 +101,11 @@ export default {
 
 Import your new adapter and add it to the `ADAPTERS` array in `adapters/registry.js`.
 
-### Step 3: Mirror DOM Rules in `content.js`
+Because `background.js` passes `siteInfo` (`homePaths`, `homeExcludedHosts`, `searchTemplate`, `homeRootUrl`, `domSelectors`) and `portalLinks` directly from `adapters/registry.js` to `content.js`, **no duplicated edits in `content.js` are required**.
 
-Because `content.js` runs as a dynamically registered classic content script without a bundler, add your site's `SITE_RULES` entry in `content.js` and portal builder case in `buildCreatorPortalHrefAndTag()`.
+### Step 3: Add Unit Tests
 
-### Step 4: Add Unit Tests
-
-Add URL detection, homepage detection, creator normalization, and whitelist matching assertions to `tests/logic.test.mjs`, then run `node scripts/verify.mjs` and `node tests/logic.test.mjs`.
+Add URL detection, homepage detection, creator normalization, `domSelectors` regex checks, and whitelist matching assertions to `tests/logic.test.mjs`, then run `node scripts/verify.mjs` and `node tests/logic.test.mjs`.
 
 ---
 

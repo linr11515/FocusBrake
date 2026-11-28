@@ -11,7 +11,7 @@ export default {
 
   messages: {
     "common.loading": "불러오는 중…",
-    "common.version": "v2.3.0",
+    "common.version": "v2.4.0",
     "common.langAuto": "🌐 자동",
     "common.langSelectTitle": "언어 전환",
     "common.minsUnit": "분",

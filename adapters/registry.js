@@ -12,6 +12,7 @@ import x from "./x.js";
 import xiaohongshu from "./xiaohongshu.js";
 import youtube from "./youtube.js";
 import zhihu from "./zhihu.js";
+import { pickLocalized } from "../shared/i18n.js";
 import { hostMatches } from "./helpers.js";
 
 export const ADAPTERS = [
@@ -147,6 +148,8 @@ export function getAdapterPublicInfo(url) {
     searchTemplate: adapter.searchTemplate,
     homeRootUrl: adapter.homeRootUrl,
     homePaths: adapter.homePaths || ["/", "", "/index.html"],
+    homeExcludedHosts: adapter.homeExcludedHosts || [],
+    isHomepage: isSiteHomepageUrl(url),
     domSelectors: adapter.domSelectors || null,
   };
 }
@@ -166,4 +169,41 @@ export function buildCreatorPortalLink(creatorRule) {
     label: name || id,
     href,
   };
+}
+
+export function buildPortalLinks(whitelist, lang = "en", limit = 6) {
+  const links = [];
+  const seenHref = new Set();
+  const maxItems = Math.max(0, Number(limit) || 6);
+
+  const pushUnique = (label, href) => {
+    if (!href || seenHref.has(href) || links.length >= maxItems) return;
+    seenHref.add(href);
+    links.push({ label, href });
+  };
+
+  for (const c of whitelist?.creators || []) {
+    if (links.length >= maxItems) break;
+    const built = buildCreatorPortalLink(c);
+    if (built) {
+      const tag = pickLocalized(built.shortTag, lang);
+      pushUnique(tag ? `${tag}: ${built.label}` : built.label, built.href);
+    }
+  }
+
+  for (const item of whitelist?.urls || []) {
+    if (links.length >= maxItems) break;
+    const p = typeof item === "string" ? item.trim() : String(item?.pattern || "").trim();
+    const l = typeof item === "string" ? p : String(item?.label || p).trim();
+    if (!p) continue;
+    if (/^BV[0-9A-Za-z]+$/i.test(p)) {
+      pushUnique(`Bili: ${l}`, `https://www.bilibili.com/video/${p}`);
+    } else if (/^yt:/i.test(p)) {
+      pushUnique(`YT: ${l}`, `https://www.youtube.com/watch?v=${encodeURIComponent(p.slice(3))}`);
+    } else {
+      pushUnique(l, /^https?:\/\//i.test(p) ? p : `https://${p}`);
+    }
+  }
+
+  return links;
 }

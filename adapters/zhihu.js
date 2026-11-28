@@ -18,6 +18,7 @@ export default {
   searchTemplate: "https://www.zhihu.com/search?type=content&q={q}",
   homeRootUrl: "https://www.zhihu.com/",
   homePaths: ["/", "", "/index.html", "/follow", "/hot", "/zvideo"],
+  homeExcludedHosts: ["zhuanlan.zhihu.com"],
 
   isHomepage(u) {
     if (!hostMatches(u.hostname, "zhihu.com")) return false;

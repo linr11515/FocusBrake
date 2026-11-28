@@ -18,6 +18,7 @@ export default {
   searchTemplate: "https://s.weibo.com/weibo?q={q}",
   homeRootUrl: "https://weibo.com/",
   homePaths: ["/", "", "/index.html", "/hot", "/mygroups", "/newlogin"],
+  homeExcludedHosts: ["s.weibo.com"],
 
   isHomepage(u) {
     if (!hostMatches(u.hostname, "weibo.com")) return false;

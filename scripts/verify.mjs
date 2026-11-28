@@ -62,7 +62,21 @@ function main() {
     }
   }
 
-  // 3. Syntax-check every .js / .mjs file
+  // 3. Verify single-source-of-truth invariants & version parity
+  const contentText = fs.readFileSync(path.join(ROOT, "content.js"), "utf8");
+  assert.ok(
+    !/const\s+SITE_RULES\s*=/.test(contentText),
+    "content.js must not duplicate SITE_RULES (adapters/ is the single source of truth)"
+  );
+  const enLocaleText = fs.readFileSync(path.join(ROOT, "locales", "en.js"), "utf8");
+  const verMatch = enLocaleText.match(/"common\.version"\s*:\s*"v([^"]+)"/);
+  assert.equal(
+    verMatch?.[1],
+    manifest.version,
+    `locales/en.js common.version (v${verMatch?.[1]}) must match manifest.version (${manifest.version})`
+  );
+
+  // 4. Syntax-check every .js / .mjs file
   const jsFiles = collectJsFiles(ROOT);
   for (const file of jsFiles) {
     execFileSync(process.execPath, ["--check", file], { stdio: "pipe" });

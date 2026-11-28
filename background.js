@@ -1,4 +1,5 @@
 import {
+  buildPortalLinks,
   extractAdapterContextFromUrl,
   getAdapterById,
   getAdapterPublicInfo,
@@ -317,6 +318,8 @@ function buildStatusPayload(tabId = null, tabMeta = null, extraEvents = [], sele
     nextResetAt: getNextResetTimestamp(nowMs, mergedSettings.resetHour),
     currentTabMeta: meta,
     siteInfo: meta?.url ? getAdapterPublicInfo(meta.url) : null,
+    isCurrentPageHomepage: meta?.url ? isSiteHomepageUrl(meta.url) : false,
+    portalLinks: buildPortalLinks(mergedSettings.whitelist, lang, 6),
     currentMatchedGroupId: matchedGroup?.id || "",
     currentWhitelistMatch: wlMatch,
     minimalHomeBypassed: tabId !== null ? minimalHomeBypassedTabs.has(tabId) : false,
@@ -626,7 +629,7 @@ async function runTick(forcePersist = false) {
     isActiveNonWhitelisted ||
     isActiveWhitelisted ||
     events.length > 0 ||
-    nowMs - lastPersistMs >= 5000
+    (portsByTabId.size > 0 && nowMs - lastPersistMs >= 5000)
   ) {
     await saveState(state);
     lastPersistMs = nowMs;
@@ -634,6 +637,34 @@ async function runTick(forcePersist = false) {
 
   await updateBadgeAndLoop(ctx);
   broadcastToPorts(events, ctx.tab?.id || null);
+}
+
+async function pruneStaleTabCaches() {
+  if (
+    tabMetaMap.size <= 80 &&
+    lastInjectAttemptMs.size <= 80 &&
+    lastBlockedCountByTab.size <= 80
+  ) {
+    return;
+  }
+  try {
+    const tabs = await chrome.tabs.query({});
+    const openIds = new Set(tabs.map((t) => t.id).filter((id) => typeof id === "number"));
+    for (const id of tabMetaMap.keys()) {
+      if (!openIds.has(id)) tabMetaMap.delete(id);
+    }
+    for (const id of lastInjectAttemptMs.keys()) {
+      if (!openIds.has(id)) lastInjectAttemptMs.delete(id);
+    }
+    for (const id of lastBlockedCountByTab.keys()) {
+      if (!openIds.has(id)) lastBlockedCountByTab.delete(id);
+    }
+    for (const id of minimalHomeBypassedTabs) {
+      if (!openIds.has(id)) minimalHomeBypassedTabs.delete(id);
+    }
+  } catch {
+    // Ignore
+  }
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -652,6 +683,9 @@ chrome.runtime.onStartup.addListener(async () => {
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   await initPromise;
+  if (alarm.name === ALARM_RECONCILE) {
+    await pruneStaleTabCaches();
+  }
   if (
     alarm.name === ALARM_RECONCILE ||
     alarm.name === ALARM_DAILY_RESET ||

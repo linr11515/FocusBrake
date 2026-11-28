@@ -75,8 +75,12 @@ export function mergeSettings(raw) {
 }
 
 export async function loadSettings() {
-  const res = await chrome.storage.local.get(SETTINGS_KEY);
-  return mergeSettings(res[SETTINGS_KEY]);
+  try {
+    const res = await chrome.storage.local.get(SETTINGS_KEY);
+    return mergeSettings(res?.[SETTINGS_KEY]);
+  } catch {
+    return mergeSettings({});
+  }
 }
 
 export async function saveSettings(settings) {
@@ -86,16 +90,26 @@ export async function saveSettings(settings) {
 }
 
 export async function loadState(settings, nowMs = Date.now()) {
-  const res = await chrome.storage.local.get(STATE_KEY);
-  const raw = res[STATE_KEY];
-  if (!raw) {
+  try {
+    const res = await chrome.storage.local.get(STATE_KEY);
+    const raw = res?.[STATE_KEY];
+    if (!raw || typeof raw !== "object") {
+      const init = createInitialState(nowMs, settings);
+      await chrome.storage.local.set({ [STATE_KEY]: init });
+      return init;
+    }
+    const consistent = ensureDayConsistency(raw, settings, nowMs);
+    await chrome.storage.local.set({ [STATE_KEY]: consistent });
+    return consistent;
+  } catch {
     const init = createInitialState(nowMs, settings);
-    await chrome.storage.local.set({ [STATE_KEY]: init });
+    try {
+      await chrome.storage.local.set({ [STATE_KEY]: init });
+    } catch {
+      // Ignore write error on recovery
+    }
     return init;
   }
-  const consistent = ensureDayConsistency(raw, settings, nowMs);
-  await chrome.storage.local.set({ [STATE_KEY]: consistent });
-  return consistent;
 }
 
 export async function saveState(state) {

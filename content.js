@@ -15,243 +15,129 @@
 
   const CAPSULE_POS_KEY = "focusbrake_capsule_pos_v2";
 
-  const SITE_RULES = [
-    {
-      id: "bilibili",
-      domains: ["bilibili.com"],
-      homePaths: ["/", "", "/index.html"],
-      homeRootUrl: "https://search.bilibili.com/",
-      searchTemplate: "https://search.bilibili.com/all?keyword={q}",
-      titleSuffixRegex: /_哔哩哔哩_bilibili$/i,
-      titleSelectors: ["h1.video-title"],
-      creatorSelectors: [
-        ".up-info-container a.up-name",
-        ".up-detail-top a.up-name",
-        ".members-info-container a.staff-name",
-        'a[href*="space.bilibili.com/"]',
-      ],
-      creatorHrefRegex: /space\.bilibili\.com\/(\d+)/i,
-      partitionSelectors: [
-        ".video-tag-container .tag-link[href*='/v/']",
-        ".video-info-detail .tag-link",
-        ".channel-link",
-      ],
-    },
-    {
-      id: "youtube",
-      domains: ["youtube.com", "youtu.be"],
-      homePaths: ["/", "", "/index.html"],
-      homeRootUrl: "https://www.youtube.com/",
-      searchTemplate: "https://www.youtube.com/results?search_query={q}",
-      titleSuffixRegex: / - YouTube$/i,
-      titleSelectors: ["h1.ytd-watch-metadata yt-formatted-string", "h1.ytd-watch-metadata"],
-      creatorSelectors: [
-        "ytd-video-owner-renderer ytd-channel-name a",
-        "#owner #channel-name a",
-        "ytd-channel-name a",
-      ],
-      creatorHrefRegex: /\/(@[A-Za-z0-9._-]+)/i,
-    },
-    {
-      id: "x",
-      domains: ["x.com", "twitter.com"],
-      homePaths: ["/", "", "/index.html", "/home", "/explore"],
-      homeRootUrl: "https://x.com/",
-      searchTemplate: "https://x.com/search?q={q}",
-      titleSuffixRegex: / \/ X$/i,
-      titleSelectors: ['[data-testid="tweetText"]'],
-      creatorSelectors: ['[data-testid="User-Name"] a[href^="/"]'],
-      creatorHrefRegex: /^\/([A-Za-z0-9_]{1,20})(?:\/|$)/i,
-      creatorPrefix: "@",
-    },
-    {
-      id: "reddit",
-      domains: ["reddit.com", "old.reddit.com"],
-      homePaths: ["/", "", "/index.html", "/r/popular", "/r/all"],
-      homeRootUrl: "https://www.reddit.com/",
-      searchTemplate: "https://www.reddit.com/search/?q={q}",
-      titleSuffixRegex: / : [^:]+$/,
-      titleSelectors: ['h1[slot="title"]', "shreddit-title", "h1"],
-      creatorSelectors: ['a[href*="/r/"]'],
-      creatorHrefRegex: /\/r\/([A-Za-z0-9_]+)/i,
-      creatorPrefix: "r/",
-    },
-    {
-      id: "douyin",
-      domains: ["douyin.com"],
-      homePaths: ["/", "", "/index.html", "/discover", "/recommend"],
-      homeRootUrl: "https://www.douyin.com/",
-      searchTemplate: "https://www.douyin.com/search/{q}",
-      titleSuffixRegex: / - 抖音$/,
-      titleSelectors: ["h1"],
-      creatorSelectors: ['a[href*="/user/"]'],
-      creatorHrefRegex: /\/user\/([A-Za-z0-9_-]+)/i,
-    },
-    {
-      id: "xiaohongshu",
-      domains: ["xiaohongshu.com"],
-      homePaths: ["/", "", "/index.html", "/explore"],
-      homeRootUrl: "https://www.xiaohongshu.com/explore",
-      searchTemplate: "https://www.xiaohongshu.com/search_result?keyword={q}",
-      titleSuffixRegex: / - 小红书$/,
-      titleSelectors: ["#detail-title", ".title", "h1"],
-      creatorSelectors: ['a[href*="/user/profile/"]'],
-      creatorHrefRegex: /\/user\/profile\/([A-Za-z0-9_-]+)/i,
-    },
-    {
-      id: "zhihu",
-      domains: ["zhihu.com"],
-      homePaths: ["/", "", "/index.html", "/follow", "/hot", "/zvideo"],
-      homeExcludedHosts: ["zhuanlan.zhihu.com"],
-      homeRootUrl: "https://www.zhihu.com/",
-      searchTemplate: "https://www.zhihu.com/search?type=content&q={q}",
-      titleSuffixRegex: / - 知乎$/,
-      titleSelectors: ["h1.QuestionHeader-title", "h1.Post-Title", "h1"],
-      creatorSelectors: [".AuthorInfo-head a.UserLink-link", 'a[href*="/people/"]'],
-      creatorHrefRegex: /\/(?:people|org)\/([^/?#]+)/i,
-    },
-    {
-      id: "weibo",
-      domains: ["weibo.com", "s.weibo.com"],
-      homePaths: ["/", "", "/index.html", "/hot", "/mygroups", "/newlogin"],
-      homeExcludedHosts: ["s.weibo.com"],
-      homeRootUrl: "https://weibo.com/",
-      searchTemplate: "https://s.weibo.com/weibo?q={q}",
-      titleSuffixRegex: / - 微博$/,
-      titleSelectors: ["h1"],
-      creatorSelectors: ['a[href*="/u/"]', 'a[href*="/n/"]'],
-      creatorHrefRegex: /\/u\/(\d+)/i,
-    },
-    {
-      id: "kuaishou",
-      domains: ["kuaishou.com"],
-      homePaths: ["/", "", "/index.html", "/brilliant", "/new-reco"],
-      homeRootUrl: "https://www.kuaishou.com/",
-      searchTemplate: "https://www.kuaishou.com/search/video?searchKey={q}",
-      titleSuffixRegex: / - 快手$/,
-      titleSelectors: [".video-info-title", "h1"],
-      creatorSelectors: ['a[href*="/profile/"]'],
-      creatorHrefRegex: /\/profile\/([A-Za-z0-9_-]+)/i,
-    },
-    {
-      id: "tiktok",
-      domains: ["tiktok.com"],
-      homePaths: ["/", "", "/index.html", "/foryou", "/following", "/explore"],
-      homeRootUrl: "https://www.tiktok.com/",
-      searchTemplate: "https://www.tiktok.com/search?q={q}",
-      titleSuffixRegex: / \| TikTok$/i,
-      titleSelectors: ['[data-e2e="browse-video-desc"]', "h1"],
-      creatorSelectors: ['a[href^="/@"]'],
-      creatorHrefRegex: /^\/(@[A-Za-z0-9._-]+)/i,
-    },
-    {
-      id: "instagram",
-      domains: ["instagram.com"],
-      homePaths: ["/", "", "/index.html", "/explore", "/reels"],
-      homeRootUrl: "https://www.instagram.com/",
-      searchTemplate: "https://www.instagram.com/explore/tags/{q}/",
-      titleSuffixRegex: / • Instagram.*$/i,
-      titleSelectors: ["header h2", "h1"],
-      creatorSelectors: ['header a[href^="/"]'],
-      creatorHrefRegex: /^\/([A-Za-z0-9._]{1,30})(?:\/|$)/i,
-      creatorPrefix: "@",
-    },
-    {
-      id: "twitch",
-      domains: ["twitch.tv"],
-      homePaths: ["/", "", "/index.html", "/directory", "/directory/following"],
-      homeRootUrl: "https://www.twitch.tv/",
-      searchTemplate: "https://www.twitch.tv/search?term={q}",
-      titleSuffixRegex: / - Twitch$/i,
-      titleSelectors: ['[data-a-target="stream-title"]', "h2[title]", "h1"],
-      creatorSelectors: ['#live-channel-stream-information a[href^="/"]', ".channel-info-content a[href^='/']"],
-      creatorHrefRegex: /^\/([A-Za-z0-9_]{2,25})(?:\/|$)/i,
-    },
-    {
-      id: "facebook",
-      domains: ["facebook.com", "fb.com"],
-      homePaths: ["/", "", "/index.html", "/watch", "/reel", "/reels", "/gaming", "/marketplace"],
-      homeRootUrl: "https://www.facebook.com/",
-      searchTemplate: "https://www.facebook.com/search/top?q={q}",
-      titleSuffixRegex: / \| Facebook$/i,
-      titleSelectors: ["h1"],
-      creatorSelectors: ['a[href*="/groups/"]'],
-      creatorHrefRegex: /\/groups\/([A-Za-z0-9._-]+)/i,
-      creatorPrefix: "group:",
-    },
-    {
-      id: "hackernews",
-      domains: ["news.ycombinator.com"],
-      homePaths: ["/", "", "/index.html", "/news", "/newest", "/front", "/best", "/active", "/ask", "/show"],
-      homeRootUrl: "https://news.ycombinator.com/",
-      searchTemplate: "https://hn.algolia.com/?q={q}",
-      titleSuffixRegex: / \| Hacker News$/i,
-      titleSelectors: [".titleline > a"],
-      creatorSelectors: ["a.hnuser"],
-      creatorHrefRegex: /user\?id=([A-Za-z0-9_-]+)/i,
-    },
-  ];
-
   const FALLBACK_CONTENT_I18N = {
-    curtainTitle: "FocusBrake is verifying whitelist status…",
-    curtainSub: "This group is resting / locked — only whitelisted study content is allowed",
-    mhTitle: "Minimal Focus Homepage",
-    mhSub: "Algorithmic recommendations hidden. Search directly or jump to your whitelisted study portals.",
-    mhInputPlaceholder: "Search directly by keyword…",
-    mhSearchBtn: "Search",
-    mhStreak: "🔥 {n}d streak",
-    mhBlocked: "🛡️ {n} blocked",
-    mhReward: "🎓 Study +{n}m",
-    mhQuota: "{name} · Session {session} · Daily {daily}",
-    mhBypassPaused: "Temporarily view original homepage (timer paused)",
-    mhBypassTiming: "Temporarily view original homepage (starts timer)",
-    intentBadge: "{name} · Intent Gate ({sec}s)",
-    intentTitle: "Wait — what is your intent right now?",
-    intentDesc: "Pause briefly to separate purposeful study from mindless scrolling. Timer is paused.",
-    intentInputPlaceholder: "Search study / tech topic directly…",
-    intentSearchBtn: "Search",
-    intentClose: "Never mind — close tab & get back to work",
-    intentProceedWait: "Proceed for a break ({sec}s)",
-    intentProceedReady: "Proceed for a break (start {min} min session)",
-    intentStats: "{name} · Today {used}/{total} min · Blocked {blocked} · 🔥 {streak}d streak",
-    warnBadge5: "{name} · Under 5 Min Left",
-    warnBadge1: "{name} · Final 1 Min",
-    warnTitle5: "Wrap up soon — break time is approaching",
-    warnTitle1: "Tabs in this group will close automatically soon",
-    warnDesc5: "{rem} remaining in this group. Start wrapping up your current item.",
-    warnDesc1: "{sec}s grace window after timer hits zero, then non-whitelisted tabs in this group close.",
-    warnAck5: "Got it, wrapping up",
-    warnAck1: "Got it — final minute",
-    warnRest: "Close Now & Rest",
-    graceTitle: "Quota reached — closing non-whitelisted tabs soon",
-    graceSub: "Save bookmarks or progress now; non-whitelisted tabs in this group will auto-close at zero.",
-    graceCloseNow: "Close Now",
-    graceReasonDaily: "{name} reached its {total}m daily limit — closing soon",
-    graceReasonSession: "{name} finished {session}m session — entering {cooldown}m cooldown",
-    hudCardTitle: "Drag to reposition",
-    hudFinishBtn: "End Round · Cooldown",
-    hudCollapseTitle: "Minimize to pill",
-    hudExpandTitle: "Expand timer card",
-    compactTitle: "Click to expand, drag to move",
-    hudWhitelistLabel: "{name} · Whitelist",
-    hudStudyMax: "Daily study bonus maxed (+{min}m)",
-    hudStudyNext: "{min}m more study for +{reward}m",
-    hudWhitelistAllow: "Whitelisted · Untimed",
-    compactExempt: "Exempt",
-    compactTagWl: "Whitelist",
-    hudMinimal: "{name} · Minimal Home",
-    hudHomePaused: "{name} · Home Paused",
-    hudIntentWait: "{name} · Intent Gate",
-    hudClosingSoon: "Closing Soon",
-    hudGroupLeft: "{name} · {kind}",
-    hudDailyLeft: "Daily",
-    hudSessionLeft: "Session",
-    hudFooter: "Daily left {daily} · 🔥 {streak}d",
-    compactGrace: "Closing",
-    compactPaused: "Paused",
-    studyToastTitle: "🎓 Study Bonus Earned!",
-    studyToastBody: "{name} study milestone reached! Daily bonus is now +{min} min",
-    defaultGroupName: "Monitored Group",
+    en: {
+      curtainTitle: "FocusBrake is verifying whitelist status…",
+      curtainSub: "This group is resting / locked — only whitelisted study content is allowed",
+      mhTitle: "Minimal Focus Homepage",
+      mhSub: "Algorithmic recommendations hidden. Search directly or jump to your whitelisted study portals.",
+      mhInputPlaceholder: "Search directly by keyword…",
+      mhSearchBtn: "Search",
+      mhStreak: "🔥 {n}d streak",
+      mhBlocked: "🛡️ {n} blocked",
+      mhReward: "🎓 Study +{n}m",
+      mhQuota: "{name} · Session {session} · Daily {daily}",
+      mhBypassPaused: "Temporarily view original homepage (timer paused)",
+      mhBypassTiming: "Temporarily view original homepage (starts timer)",
+      intentBadge: "{name} · Intent Gate ({sec}s)",
+      intentTitle: "Wait — what is your intent right now?",
+      intentDesc: "Pause briefly to separate purposeful study from mindless scrolling. Timer is paused.",
+      intentInputPlaceholder: "Search study / tech topic directly…",
+      intentSearchBtn: "Search",
+      intentClose: "Never mind — close tab & get back to work",
+      intentProceedWait: "Proceed for a break ({sec}s)",
+      intentProceedReady: "Proceed for a break (start {min} min session)",
+      intentStats: "{name} · Today {used}/{total} min · Blocked {blocked} · 🔥 {streak}d streak",
+      warnBadge5: "{name} · Under 5 Min Left",
+      warnBadge1: "{name} · Final 1 Min",
+      warnTitle5: "Wrap up soon — break time is approaching",
+      warnTitle1: "Tabs in this group will close automatically soon",
+      warnDesc5: "{rem} remaining in this group. Start wrapping up your current item.",
+      warnDesc1: "{sec}s grace window after timer hits zero, then non-whitelisted tabs in this group close.",
+      warnAck5: "Got it, wrapping up",
+      warnAck1: "Got it — final minute",
+      warnRest: "Close Now & Rest",
+      graceTitle: "Quota reached — closing non-whitelisted tabs soon",
+      graceSub: "Save bookmarks or progress now; non-whitelisted tabs in this group will auto-close at zero.",
+      graceCloseNow: "Close Now",
+      graceReasonDaily: "{name} reached its {total}m daily limit — closing soon",
+      graceReasonSession: "{name} finished {session}m session — entering {cooldown}m cooldown",
+      hudCardTitle: "Drag to reposition",
+      hudFinishBtn: "End Round · Cooldown",
+      hudCollapseTitle: "Minimize to pill",
+      hudExpandTitle: "Expand timer card",
+      compactTitle: "Click to expand, drag to move",
+      hudWhitelistLabel: "{name} · Whitelist",
+      hudStudyMax: "Daily study bonus maxed (+{min}m)",
+      hudStudyNext: "{min}m more study for +{reward}m",
+      hudWhitelistAllow: "Whitelisted · Untimed",
+      compactExempt: "Exempt",
+      compactTagWl: "Whitelist",
+      hudMinimal: "{name} · Minimal Home",
+      hudHomePaused: "{name} · Home Paused",
+      hudIntentWait: "{name} · Intent Gate",
+      hudClosingSoon: "Closing Soon",
+      hudGroupLeft: "{name} · {kind}",
+      hudDailyLeft: "Daily",
+      hudSessionLeft: "Session",
+      hudFooter: "Daily left {daily} · 🔥 {streak}d",
+      compactGrace: "Closing",
+      compactPaused: "Paused",
+      studyToastTitle: "🎓 Study Bonus Earned!",
+      studyToastBody: "{name} study milestone reached! Daily bonus is now +{min} min",
+      defaultGroupName: "Monitored Group",
+    },
+    zh: {
+      curtainTitle: "FocusBrake 正在核验白名单状态…",
+      curtainSub: "该分组处于休息/冷却期，仅放行白名单学习内容",
+      mhTitle: "极简专注首页",
+      mhSub: "已屏蔽推荐信息流。需要查资料请直接搜索，或点击下方白名单快捷入口。",
+      mhInputPlaceholder: "输入关键词直接搜索…",
+      mhSearchBtn: "搜索",
+      mhStreak: "🔥 连续自律 {n} 天",
+      mhBlocked: "🛡️ 本组拦截 {n} 次",
+      mhReward: "🎓 学习抵扣 +{n}m",
+      mhQuota: "{name} · 本次可用 {session} · 今日可用 {daily}",
+      mhBypassPaused: "本次临时查看原版首页（首页不计时）",
+      mhBypassTiming: "本次临时查看原版首页（进入计时）",
+      intentBadge: "{name} · 意图拦截 {sec}秒",
+      intentTitle: "等一下，这次打开想做什么？",
+      intentDesc: "停顿几秒区分“查资料”和“无意识刷内容”。当前计时已暂停。",
+      intentInputPlaceholder: "搜学习/技术关键词直接跳转…",
+      intentSearchBtn: "去搜索",
+      intentClose: "算了，关掉回去干活",
+      intentProceedWait: "确定放松一下 ({sec}s)",
+      intentProceedReady: "确定放松一下（开始本轮 {min} 分钟）",
+      intentStats: "{name} · 今日已用 {used}/{total} 分钟 · 今日拦截 {blocked} 次 · 🔥 {streak} 天",
+      warnBadge5: "{name} · 剩余不足 5 分钟",
+      warnBadge1: "{name} · 最后 1 分钟",
+      warnTitle5: "注意收尾，快到本轮休息时间了",
+      warnTitle1: "即将到点自动关闭本组页面",
+      warnDesc5: "本组可用剩余 {rem}，请逐步收尾当前内容。",
+      warnDesc1: "倒计时归零后将给 {sec} 秒保存缓冲，随后自动关闭本组非白名单标签页。",
+      warnAck5: "知道了，准备收尾",
+      warnAck1: "收到，最后 1 分钟",
+      warnRest: "提前关闭并休息",
+      graceTitle: "时长已到，即将关闭当前分组页面",
+      graceSub: "可趁最后几秒收藏或保存进度，倒计时结束将自动关闭本组非白名单标签页",
+      graceCloseNow: "立即关闭",
+      graceReasonDaily: "{name} 今日 {total} 分钟额度已用完，即将关闭",
+      graceReasonSession: "{name} 单次 {session} 分钟已到，即将冷却 {cooldown} 分钟",
+      hudCardTitle: "按住可拖拽位置",
+      hudFinishBtn: "结束本轮 · 进冷却",
+      hudCollapseTitle: "收起为胶囊",
+      hudExpandTitle: "展开倒计时卡片",
+      compactTitle: "点击展开详情，按住可拖拽",
+      hudWhitelistLabel: "{name} · 白名单",
+      hudStudyMax: "学习抵扣已满 +{min}m",
+      hudStudyNext: "再学 {min}m 奖+{reward}m",
+      hudWhitelistAllow: "免计时放行",
+      compactExempt: "免计时",
+      compactTagWl: "白名单",
+      hudMinimal: "{name} · 极简首页",
+      hudHomePaused: "{name} · 首页暂停",
+      hudIntentWait: "{name} · 意图确认",
+      hudClosingSoon: "即将自动关闭",
+      hudGroupLeft: "{name} · {kind}",
+      hudDailyLeft: "今日剩",
+      hudSessionLeft: "本次剩",
+      hudFooter: "今日剩 {daily} · 🔥{streak}天",
+      compactGrace: "即将关闭",
+      compactPaused: "暂停",
+      studyToastTitle: "🎓 白名单学习抵扣到账",
+      studyToastBody: "{name} 专注学习达标！今日额外额度已累计至 +{min} 分钟",
+      defaultGroupName: "受控分组",
+    },
   };
 
   let port = null;
@@ -261,8 +147,13 @@
   let compactMode = false;
   let toastTimer = null;
   let metaDebounceTimer = null;
+  let urlPollIntervalId = null;
+  let domObserver = null;
+  let contextCleaned = false;
+  let lastSentMetaSig = "";
   let checkingCurtainActive = false;
   let savedHtmlOverflow = null;
+  const regexCache = new Map();
 
   let intentTimerId = null;
   let intentCountdown = 0;
@@ -316,6 +207,87 @@
   let widgetPos = null;
   let dragState = null;
 
+  function isRuntimeAlive() {
+    if (contextCleaned) return false;
+    try {
+      return typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
+    } catch {
+      return false;
+    }
+  }
+
+  function cleanupOnContextInvalidated() {
+    if (contextCleaned) return;
+    contextCleaned = true;
+    if (urlPollIntervalId) {
+      clearInterval(urlPollIntervalId);
+      urlPollIntervalId = null;
+    }
+    if (intentTimerId) {
+      clearInterval(intentTimerId);
+      intentTimerId = null;
+    }
+    if (metaDebounceTimer) {
+      clearTimeout(metaDebounceTimer);
+      metaDebounceTimer = null;
+    }
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    if (domObserver) {
+      domObserver.disconnect();
+      domObserver = null;
+    }
+    if (savedHtmlOverflow !== null && document.documentElement) {
+      document.documentElement.style.overflow = savedHtmlOverflow;
+      savedHtmlOverflow = null;
+    }
+    if (hostEl) {
+      hostEl.remove();
+      hostEl = null;
+      shadow = null;
+    }
+  }
+
+  function safeSendMessage(msg, cb) {
+    if (!isRuntimeAlive()) {
+      cleanupOnContextInvalidated();
+      return;
+    }
+    try {
+      chrome.runtime.sendMessage(msg, (resp) => {
+        try {
+          if (chrome.runtime?.lastError) {
+            if (/context invalidated/i.test(chrome.runtime.lastError.message || "")) {
+              cleanupOnContextInvalidated();
+            }
+            return;
+          }
+          if (typeof cb === "function") cb(resp);
+        } catch {
+          cleanupOnContextInvalidated();
+        }
+      });
+    } catch {
+      cleanupOnContextInvalidated();
+    }
+  }
+
+  function compileRegex(pattern, flags = "i") {
+    if (!pattern || typeof pattern !== "string") return null;
+    const key = `${flags}:${pattern}`;
+    if (regexCache.has(key)) return regexCache.get(key);
+    try {
+      const rx = new RegExp(pattern, flags);
+      regexCache.set(key, rx);
+      return rx;
+    } catch {
+      regexCache.set(key, null);
+      return null;
+    }
+  }
+
   function resolveContentLang() {
     if (latestStatus?.lang) return latestStatus.lang;
     const sLang = latestStatus?.settings?.language;
@@ -329,7 +301,9 @@
 
   function ct(key, vars = {}) {
     const dict = latestStatus?.contentI18n;
-    let tpl = (dict && dict[key]) || FALLBACK_CONTENT_I18N[key] || key;
+    const fallbackDict =
+      resolveContentLang() === "zh" ? FALLBACK_CONTENT_I18N.zh : FALLBACK_CONTENT_I18N.en;
+    let tpl = (dict && dict[key]) || fallbackDict[key] || FALLBACK_CONTENT_I18N.en[key] || key;
     for (const [k, v] of Object.entries(vars)) {
       tpl = tpl.replaceAll(`{${k}}`, String(v));
     }
@@ -345,34 +319,22 @@
     return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
   }
 
-  function hostMatches(hostname, domain) {
-    const h = String(hostname || "").toLowerCase();
-    const d = String(domain || "").toLowerCase().replace(/^www\./, "");
-    return h === d || h.endsWith(`.${d}`);
-  }
-
-  function findSiteRule(url) {
-    try {
-      const h = new URL(url).hostname.toLowerCase();
-      for (const r of SITE_RULES) {
-        if (r.domains.some((d) => hostMatches(h, d))) return r;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }
-
   function isHomepageUrl(url) {
+    if (
+      latestStatus?.currentTabMeta?.url === url &&
+      typeof latestStatus?.isCurrentPageHomepage === "boolean"
+    ) {
+      return latestStatus.isCurrentPageHomepage;
+    }
     try {
       const u = new URL(url);
       const host = u.hostname.toLowerCase();
       const p = (u.pathname || "/").replace(/\/+$/, "") || "/";
-      const rule = findSiteRule(url);
-      if (rule?.homeExcludedHosts && rule.homeExcludedHosts.includes(host)) {
+      const siteInfo = latestStatus?.siteInfo;
+      if (siteInfo?.homeExcludedHosts?.some((ex) => host === ex || host.endsWith(`.${ex}`))) {
         return false;
       }
-      const paths = rule?.homePaths || latestStatus?.siteInfo?.homePaths || ["/", "", "/index.html"];
+      const paths = siteInfo?.homePaths || ["/", "", "/index.html"];
       return paths.includes(p);
     } catch {
       return false;
@@ -381,10 +343,10 @@
 
   function buildSearchUrl(url, query) {
     const q = String(query || "").trim();
-    const rule = findSiteRule(url);
-    if (rule) {
-      if (!q) return rule.homeRootUrl;
-      return rule.searchTemplate.replace("{q}", encodeURIComponent(q));
+    const siteInfo = latestStatus?.siteInfo;
+    if (siteInfo?.searchTemplate) {
+      if (!q) return siteInfo.homeRootUrl || `https://${siteInfo.domains?.[0] || ""}/`;
+      return siteInfo.searchTemplate.replace("{q}", encodeURIComponent(q));
     }
     let host = "";
     try {
@@ -399,54 +361,61 @@
 
   function extractDomMeta() {
     const url = location.href;
-    const rule = findSiteRule(url);
-    const site = rule ? rule.id : "generic";
+    const siteInfo = latestStatus?.siteInfo || null;
+    const site = siteInfo?.id || "generic";
+    const selectors = siteInfo?.domSelectors || null;
+
     let title = document.title || "";
     let creatorId = "";
     let creatorName = "";
     let partition = "";
 
-    if (rule) {
-      if (rule.titleSuffixRegex) {
-        title = title.replace(rule.titleSuffixRegex, "").trim();
+    if (selectors) {
+      const titleSuffixRx = compileRegex(selectors.titleSuffixRegex, "i");
+      if (titleSuffixRx) {
+        title = title.replace(titleSuffixRx, "").trim();
       }
-      for (const sel of rule.titleSelectors || []) {
+      for (const sel of selectors.title || []) {
         const el = document.querySelector(sel);
         if (el && el.textContent && el.textContent.trim()) {
           title = el.textContent.trim().slice(0, 120);
           break;
         }
       }
-      if (rule.creatorHrefRegex) {
-        const urlMatch = url.match(rule.creatorHrefRegex);
+
+      const creatorHrefRx = compileRegex(selectors.creatorHrefRegex, "i");
+      const prefix = selectors.creatorPrefix || "";
+      const lowerSites = site === "youtube" || site === "x" || site === "reddit";
+
+      if (creatorHrefRx) {
+        const urlMatch = url.match(creatorHrefRx);
         if (urlMatch && urlMatch[1]) {
-          creatorId = `${rule.creatorPrefix || ""}${urlMatch[1]}`;
-          if (rule.id === "youtube" || rule.id === "x" || rule.id === "reddit") {
-            creatorId = creatorId.toLowerCase();
-          }
+          creatorId = `${prefix}${urlMatch[1]}`;
+          if (lowerSites) creatorId = creatorId.toLowerCase();
         }
       }
-      for (const sel of rule.creatorSelectors || []) {
+
+      for (const sel of selectors.creatorLink || []) {
         const el = document.querySelector(sel);
         if (!el) continue;
         const href = el.getAttribute("href") || "";
-        if (!creatorId && rule.creatorHrefRegex) {
-          const hm = href.match(rule.creatorHrefRegex);
+        if (!creatorId && creatorHrefRx) {
+          const hm = href.match(creatorHrefRx);
           if (hm && hm[1]) {
-            creatorId = `${rule.creatorPrefix || ""}${hm[1]}`;
-            if (rule.id === "youtube" || rule.id === "x" || rule.id === "reddit") {
-              creatorId = creatorId.toLowerCase();
-            }
+            creatorId = `${prefix}${hm[1]}`;
+            if (lowerSites) creatorId = creatorId.toLowerCase();
           }
         }
         const txt = (el.textContent || "").trim();
         if (txt) creatorName = txt;
         if (creatorId || creatorName) break;
       }
-      if (rule.id === "reddit" && creatorId && !creatorName) {
+
+      if (site === "reddit" && creatorId && !creatorName) {
         creatorName = creatorId;
       }
-      for (const sel of rule.partitionSelectors || []) {
+
+      for (const sel of selectors.partition || []) {
         const el = document.querySelector(sel);
         if (el && el.textContent) {
           partition = el.textContent.trim();
@@ -1087,7 +1056,7 @@
 
     const doSearch = (kw) => {
       const groupId = getActiveGroupId();
-      chrome.runtime.sendMessage({ type: "APPROVE_INTENT", groupId }, () => {
+      safeSendMessage({ type: "APPROVE_INTENT", groupId }, () => {
         location.href = buildSearchUrl(location.href, kw);
       });
     };
@@ -1097,7 +1066,7 @@
       if (e.key === "Enter") doSearch(mhSearchInput.value);
     });
     mhBypassBtn.addEventListener("click", () => {
-      chrome.runtime.sendMessage({ type: "BYPASS_MINIMAL_HOME" }, (resp) => {
+      safeSendMessage({ type: "BYPASS_MINIMAL_HOME" }, (resp) => {
         if (resp?.status) {
           latestStatus = resp.status;
           renderStatus();
@@ -1112,11 +1081,11 @@
       if (e.key === "Enter") doSearch(intentSearchInput.value);
     });
     shadow.getElementById("fb-intent-close").addEventListener("click", () => {
-      chrome.runtime.sendMessage({ type: "INTENT_CLOSE_TAB", groupId: getActiveGroupId() }, () => {});
+      safeSendMessage({ type: "INTENT_CLOSE_TAB", groupId: getActiveGroupId() });
     });
     intentProceedBtn.addEventListener("click", () => {
       if (intentProceedBtn.disabled) return;
-      chrome.runtime.sendMessage({ type: "APPROVE_INTENT", groupId: getActiveGroupId() }, (resp) => {
+      safeSendMessage({ type: "APPROVE_INTENT", groupId: getActiveGroupId() }, (resp) => {
         closeIntentModal();
         if (resp?.status) {
           latestStatus = resp.status;
@@ -1132,17 +1101,17 @@
     shadow.getElementById("fb-warn-rest").addEventListener("click", () => {
       warnModalKind = "";
       warnModalEl.classList.remove("show");
-      chrome.runtime.sendMessage({ type: "EARLY_REST_CLOSE", groupId: getActiveGroupId() }, () => {});
+      safeSendMessage({ type: "EARLY_REST_CLOSE", groupId: getActiveGroupId() });
     });
 
     shadow.getElementById("fb-grace-close-now").addEventListener("click", () => {
-      chrome.runtime.sendMessage({ type: "CLOSE_NOW", groupId: getActiveGroupId() }, () => {});
+      safeSendMessage({ type: "CLOSE_NOW", groupId: getActiveGroupId() });
     });
 
     hudFinishBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
     hudFinishBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      chrome.runtime.sendMessage({ type: "FINISH_SESSION_NOW", groupId: getActiveGroupId() }, () => {});
+      safeSendMessage({ type: "FINISH_SESSION_NOW", groupId: getActiveGroupId() });
     });
 
     const collapseBtn = shadow.getElementById("fb-btn-collapse");
@@ -1189,8 +1158,12 @@
       } catch {
         // Ignore
       }
-      if (wasMoved && widgetPos) {
-        chrome.storage.local.set({ [CAPSULE_POS_KEY]: widgetPos }).catch(() => {});
+      if (wasMoved && widgetPos && isRuntimeAlive()) {
+        try {
+          chrome.storage.local.set({ [CAPSULE_POS_KEY]: widgetPos }).catch(() => {});
+        } catch {
+          cleanupOnContextInvalidated();
+        }
       } else if (compactMode) {
         compactMode = false;
         updateModeVisibility();
@@ -1303,68 +1276,6 @@
     }
   }
 
-  function buildCreatorPortalHrefAndTag(c) {
-    const site = c.site || "bilibili";
-    const id = String(c.id || "").trim();
-    if (!id) return null;
-    if (site === "youtube") {
-      const handle = id.startsWith("@") ? id : `@${id}`;
-      return { tag: "YT", href: `https://www.youtube.com/${handle}` };
-    }
-    if (site === "x") {
-      return { tag: "X", href: `https://x.com/${encodeURIComponent(id.replace(/^@/, ""))}` };
-    }
-    if (site === "reddit") {
-      const sub = id.startsWith("r/") ? id : `r/${id}`;
-      return { tag: "Reddit", href: `https://www.reddit.com/${sub}/` };
-    }
-    if (site === "douyin") {
-      return { tag: "DY", href: `https://www.douyin.com/user/${encodeURIComponent(id)}` };
-    }
-    if (site === "xiaohongshu") {
-      return { tag: "XHS", href: `https://www.xiaohongshu.com/user/profile/${encodeURIComponent(id)}` };
-    }
-    if (site === "zhihu") {
-      if (id.startsWith("column:")) {
-        return { tag: "知乎", href: `https://zhuanlan.zhihu.com/${encodeURIComponent(id.slice(7))}` };
-      }
-      if (id.startsWith("topic:")) {
-        return { tag: "知乎", href: `https://www.zhihu.com/topic/${encodeURIComponent(id.slice(6))}` };
-      }
-      return { tag: "知乎", href: `https://www.zhihu.com/people/${encodeURIComponent(id)}` };
-    }
-    if (site === "weibo") {
-      return {
-        tag: "微博",
-        href: /^\d+$/.test(id)
-          ? `https://weibo.com/u/${encodeURIComponent(id)}`
-          : `https://weibo.com/n/${encodeURIComponent(id)}`,
-      };
-    }
-    if (site === "kuaishou") {
-      return { tag: "快手", href: `https://www.kuaishou.com/profile/${encodeURIComponent(id)}` };
-    }
-    if (site === "tiktok") {
-      const handle = id.startsWith("@") ? id : `@${id}`;
-      return { tag: "TT", href: `https://www.tiktok.com/${handle}` };
-    }
-    if (site === "instagram") {
-      return { tag: "IG", href: `https://www.instagram.com/${encodeURIComponent(id.replace(/^@/, ""))}/` };
-    }
-    if (site === "twitch") {
-      return { tag: "Twitch", href: `https://www.twitch.tv/${encodeURIComponent(id.replace(/^@/, ""))}` };
-    }
-    if (site === "facebook") {
-      return id.startsWith("group:")
-        ? { tag: "FB", href: `https://www.facebook.com/groups/${encodeURIComponent(id.slice(6))}` }
-        : { tag: "FB", href: `https://www.facebook.com/${encodeURIComponent(id.replace(/^@/, ""))}` };
-    }
-    if (site === "hackernews") {
-      return { tag: "HN", href: `https://news.ycombinator.com/user?id=${encodeURIComponent(id)}` };
-    }
-    return { tag: "UP", href: `https://space.bilibili.com/${encodeURIComponent(id)}` };
-  }
-
   function renderMinimalHome(settings, state, activeGroup, gs, remaining) {
     mhStreakEl.textContent = ct("mhStreak", { n: state.streakDays || 0 });
     mhBlockedEl.textContent = ct("mhBlocked", { n: gs.blockedAttemptsToday || 0 });
@@ -1379,30 +1290,13 @@
       : ct("mhBypassTiming");
 
     mhPortalEl.innerHTML = "";
-    const links = [];
-    for (const c of settings.whitelist?.creators || []) {
-      const built = buildCreatorPortalHrefAndTag(c);
-      if (built) {
-        links.push({ label: `${built.tag}：${c.name || c.id}`, href: built.href });
-      }
-    }
-    for (const item of settings.whitelist?.urls || []) {
-      const p = typeof item === "string" ? item : item.pattern;
-      const l = typeof item === "string" ? item : item.label || item.pattern;
-      if (/^BV[0-9A-Za-z]+$/i.test(p)) {
-        links.push({ label: `Bili: ${l}`, href: `https://www.bilibili.com/video/${p}` });
-      } else if (/^yt:/i.test(p)) {
-        links.push({ label: `YT: ${l}`, href: `https://www.youtube.com/watch?v=${p.slice(3)}` });
-      } else if (p) {
-        links.push({ label: l, href: /^https?:\/\//i.test(p) ? p : `https://${p}` });
-      }
-    }
-
+    const links = Array.isArray(latestStatus?.portalLinks) ? latestStatus.portalLinks : [];
     for (const item of links.slice(0, 6)) {
+      if (!item?.href) continue;
       const a = document.createElement("a");
       a.className = "fb-mh-link";
       a.href = item.href;
-      a.textContent = item.label;
+      a.textContent = item.label || item.href;
       mhPortalEl.appendChild(a);
     }
   }
@@ -1667,87 +1561,150 @@
     widgetWrapEl.classList.toggle("dimmed", shouldDim);
   }
 
-  function sendPageMeta() {
-    const meta = extractDomMeta();
-    try {
-      chrome.runtime.sendMessage({ type: "PAGE_META_UPDATE", meta }, (resp) => {
-        if (chrome.runtime.lastError) return;
-        if (resp?.status) {
-          latestStatus = resp.status;
-          renderStatus();
-        }
-      });
-    } catch {
-      // Extension context invalidated
+  function buildMetaSignature(meta) {
+    return [
+      meta.url || "",
+      meta.site || "",
+      meta.title || "",
+      meta.creatorId || "",
+      meta.creatorName || "",
+      meta.partition || "",
+    ].join("|");
+  }
+
+  function sendPageMeta(force = false) {
+    if (!isRuntimeAlive()) {
+      cleanupOnContextInvalidated();
+      return;
     }
+    const hadSiteInfo = Boolean(latestStatus?.siteInfo);
+    const meta = extractDomMeta();
+    const sig = buildMetaSignature(meta);
+    if (!force && sig === lastSentMetaSig && hadSiteInfo) {
+      return;
+    }
+    lastSentMetaSig = sig;
+    safeSendMessage({ type: "PAGE_META_UPDATE", meta }, (resp) => {
+      if (resp?.status) {
+        latestStatus = resp.status;
+        renderStatus();
+        if (!hadSiteInfo && resp.status.siteInfo) {
+          scheduleMetaSync(false);
+        }
+      }
+    });
   }
 
   function requestInitialStatus() {
-    try {
-      chrome.runtime.sendMessage({ type: "GET_STATUS" }, (resp) => {
-        if (chrome.runtime.lastError || !resp?.status) return;
-        latestStatus = resp.status;
-        const lm = latestStatus.activeGroupState?.lockMode;
-        if (
-          latestStatus.currentMatchedGroupId &&
-          (lm === "cooldown" || lm === "daily") &&
-          !latestStatus.currentWhitelistMatch?.matched
-        ) {
-          setCheckingCurtain(true);
-        }
-        renderStatus();
-      });
-    } catch {
-      // Ignore
+    if (!isRuntimeAlive()) {
+      cleanupOnContextInvalidated();
+      return;
     }
+    safeSendMessage({ type: "GET_STATUS" }, (resp) => {
+      if (!resp?.status) return;
+      latestStatus = resp.status;
+      const lm = latestStatus.activeGroupState?.lockMode;
+      if (
+        latestStatus.currentMatchedGroupId &&
+        (lm === "cooldown" || lm === "daily") &&
+        !latestStatus.currentWhitelistMatch?.matched
+      ) {
+        setCheckingCurtain(true);
+      }
+      renderStatus();
+      if (latestStatus.siteInfo) {
+        scheduleMetaSync(false);
+      }
+    });
   }
 
-  function scheduleMetaSync() {
+  function scheduleMetaSync(force = false) {
+    if (!isRuntimeAlive()) return;
     if (metaDebounceTimer) clearTimeout(metaDebounceTimer);
-    metaDebounceTimer = setTimeout(() => sendPageMeta(), 180);
+    metaDebounceTimer = setTimeout(() => sendPageMeta(force), 550);
   }
 
   function onUrlMaybeChanged() {
+    if (!isRuntimeAlive()) {
+      cleanupOnContextInvalidated();
+      return;
+    }
     if (location.href !== lastUrl) {
       lastUrl = location.href;
+      lastSentMetaSig = "";
       const lm = latestStatus?.activeGroupState?.lockMode;
       if (lm === "cooldown" || lm === "daily") {
         setCheckingCurtain(true);
       }
-      sendPageMeta();
-      setTimeout(sendPageMeta, 900);
+      sendPageMeta(true);
+      setTimeout(() => sendPageMeta(false), 900);
     }
   }
 
   function connectPort() {
+    if (!isRuntimeAlive()) {
+      cleanupOnContextInvalidated();
+      return;
+    }
     try {
       port = chrome.runtime.connect({ name: "focusbrake-page" });
       port.onMessage.addListener((msg) => {
         if (msg?.type === "STATUS_PUSH" && msg.payload) {
+          const hadSiteInfo = Boolean(latestStatus?.siteInfo);
           latestStatus = msg.payload;
           renderStatus();
+          if (!hadSiteInfo && msg.payload.siteInfo) {
+            scheduleMetaSync(false);
+          }
         }
       });
       port.onDisconnect.addListener(() => {
         port = null;
+        if (!isRuntimeAlive()) {
+          cleanupOnContextInvalidated();
+          return;
+        }
         setTimeout(() => {
-          if (document.visibilityState !== "hidden") connectPort();
+          if (isRuntimeAlive() && document.visibilityState !== "hidden") connectPort();
         }, 2000);
       });
     } catch {
-      // Ignore
+      cleanupOnContextInvalidated();
     }
   }
 
-  try {
-    chrome.storage.local.get(CAPSULE_POS_KEY, (res) => {
-      if (res && res[CAPSULE_POS_KEY]) {
-        widgetPos = res[CAPSULE_POS_KEY];
-        if (widgetWrapEl) applyWidgetPos(widgetPos.left, widgetPos.top);
+  function setupDomObserver() {
+    if (domObserver || typeof MutationObserver === "undefined") return;
+    domObserver = new MutationObserver((mutations) => {
+      if (!isRuntimeAlive()) {
+        cleanupOnContextInvalidated();
+        return;
       }
+      if (document.hidden) return;
+      if (minimalHomeEl && minimalHomeEl.classList.contains("show")) return;
+      const relevant = mutations.some((m) => !hostEl || !hostEl.contains(m.target));
+      if (!relevant) return;
+      scheduleMetaSync(false);
     });
-  } catch {
-    // Ignore
+    if (document.head) {
+      domObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
+    }
+    if (document.body) {
+      domObserver.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (isRuntimeAlive()) {
+    try {
+      chrome.storage.local.get(CAPSULE_POS_KEY, (res) => {
+        if (res && res[CAPSULE_POS_KEY]) {
+          widgetPos = res[CAPSULE_POS_KEY];
+          if (widgetWrapEl) applyWidgetPos(widgetPos.left, widgetPos.top);
+        }
+      });
+    } catch {
+      // Ignore storage read error
+    }
   }
 
   if (document.documentElement) {
@@ -1757,7 +1714,7 @@
 
   requestInitialStatus();
   setTimeout(() => {
-    if (!latestStatus) requestInitialStatus();
+    if (!latestStatus && isRuntimeAlive()) requestInitialStatus();
   }, 800);
 
   connectPort();
@@ -1775,9 +1732,10 @@
     return ret;
   };
   window.addEventListener("popstate", onUrlMaybeChanged);
-  setInterval(onUrlMaybeChanged, 1000);
+  urlPollIntervalId = setInterval(onUrlMaybeChanged, 1000);
 
   document.addEventListener("fullscreenchange", () => {
+    if (!isRuntimeAlive()) return;
     mountHost();
     renderStatus();
   });
@@ -1787,15 +1745,18 @@
   });
 
   document.addEventListener("DOMContentLoaded", () => {
+    if (!isRuntimeAlive()) return;
     ensureShadowRoot();
     mountHost();
-    sendPageMeta();
-    setTimeout(sendPageMeta, 1000);
+    setupDomObserver();
+    sendPageMeta(true);
+    setTimeout(() => sendPageMeta(false), 1000);
   });
 
   if (document.readyState !== "loading") {
     ensureShadowRoot();
     mountHost();
-    scheduleMetaSync();
+    setupDomObserver();
+    scheduleMetaSync(true);
   }
 })();

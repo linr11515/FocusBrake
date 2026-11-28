@@ -23,3 +23,34 @@ jobs:
 
       - name: Run unit tests
         run: node tests/logic.test.mjs
+
+      - name: Verify release packaging & notes extraction
+        run: |
+          python3 scripts/package_release.py --out dist
+          test -f dist/SHA256SUMS.txt
+          ls dist/FocusBrake-v*.zip
+          python3 scripts/extract_release_notes.py --tag v2.4.0 --out /tmp/notes.md
+          test -s /tmp/notes.md
+
+  e2e-chromium:
+    needs: verify-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright into isolated temp directory
+        run: |
+          mkdir -p /tmp/pw
+          npm --prefix /tmp/pw install --no-save playwright
+          /tmp/pw/node_modules/.bin/playwright install chromium
+
+      - name: Run real-Chromium MV3 E2E tests
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: node tests/e2e.mjs

@@ -2,6 +2,20 @@
 
 All notable changes to FocusBrake will be documented in this file.
 
+## [2.4.0] - 2026-11-28
+
+### Changed
+- **Single Source of Truth for Site Adapters (`adapters/` → `background.js` → `content.js`)**: Removed duplicated `SITE_RULES` and portal-link switch tables from `content.js`. `adapters/registry.js` (`getAdapterPublicInfo`, `buildPortalLinks`) and `background.js` now dynamically supply site metadata, DOM selectors, homepage exclusion rules, search URL templates, and localized study portal links directly to content scripts.
+- **Automated Release Notes Pipeline (`scripts/extract_release_notes.py` & `.github/workflows/release.yml`)**: Releases now automatically extract the corresponding version section from `CHANGELOG.md` and generate bilingual Quick Install instructions plus `Full Changelog` compare links.
+
+### Added
+- **Content Script Resilience & SPA Reliability (`content.js`)**:
+  - Added bundled Chinese (`FALLBACK_CONTENT_I18N.zh`) alongside English so Minimal Focus Homepage and floating HUD stay localized even before extension background reconnects.
+  - Added debounced `MutationObserver` on SPA page title/body mutations to reliably capture asynchronous creator/title metadata on Bilibili, YouTube, Xiaohongshu, Zhihu, and similar SPAs.
+  - Added `isRuntimeAlive()` checks and automatic listener/observer/overlay cleanup (`cleanupOnContextInvalidated`) on extension reload.
+- **Storage Self-Healing & Cache Hygiene (`shared/storage.js`, `background.js`)**: Wrapped `loadSettings`/`loadState` in defensive recovery fallbacks, added periodic pruning of closed-tab caches in `ALARM_RECONCILE`, and reduced idle disk writes.
+- **Zero-Dependency Real-Chromium MV3 E2E Testing (`tests/e2e.mjs` & `.github/workflows/ci.yml`)**: Added Playwright Chromium E2E tests (loading the real unpacked extension, testing 4-language live switching, custom JSON locale import with English fallback, Calm Challenge gating, and dynamic `content.js` + SSOT DOM extraction on mocked routes) running in an isolated CI job without adding `package.json` to the repo.
+
 ## [2.3.0] - 2026-11-28
 
 ### Added

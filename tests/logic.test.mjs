@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { ADAPTERS, buildCreatorPortalLink, getAdapterForUrl } from "../adapters/registry.js";
+import {
+  ADAPTERS,
+  buildCreatorPortalLink,
+  buildPortalLinks,
+  getAdapterForUrl,
+  getAdapterPublicInfo,
+} from "../adapters/registry.js";
 import { BUILTIN_LOCALES } from "../locales/registry.js";
 import { DEFAULT_SETTINGS, SCENARIO_PRESETS } from "../shared/constants.js";
 import {
@@ -133,10 +139,64 @@ function testCustomLocalePacksAndSharing() {
 
   const tpl = exportLocaleTemplate("ja");
   assert.equal(tpl.type, "focusbrake-locale");
-  assert.equal(tpl.schemaVersion, "2.3.0");
+  assert.equal(tpl.schemaVersion, "2.4.0");
   assert.equal(tpl.meta.code, "ja");
   assert.ok(Object.keys(tpl.messages).length > 50);
   assert.ok(Object.keys(tpl.content).length > 20);
+}
+
+function testAdapterSingleSourceOfTruthContracts() {
+  for (const adapter of ADAPTERS) {
+    const sampleUrl = adapter.homeRootUrl || `https://${adapter.domains[0]}/`;
+    const pub = getAdapterPublicInfo(sampleUrl);
+    assert.ok(pub, `getAdapterPublicInfo should resolve for ${adapter.id}`);
+    assert.equal(pub.id, adapter.id);
+    assert.ok(Array.isArray(pub.homePaths) && pub.homePaths.length > 0);
+    assert.ok(Array.isArray(pub.homeExcludedHosts));
+    assert.ok(pub.domSelectors && typeof pub.domSelectors === "object", `${adapter.id} missing domSelectors`);
+
+    if (pub.domSelectors.titleSuffixRegex) {
+      assert.doesNotThrow(
+        () => new RegExp(pub.domSelectors.titleSuffixRegex, "i"),
+        `${adapter.id}.domSelectors.titleSuffixRegex invalid`
+      );
+    }
+    if (pub.domSelectors.creatorHrefRegex) {
+      assert.doesNotThrow(
+        () => new RegExp(pub.domSelectors.creatorHrefRegex, "i"),
+        `${adapter.id}.domSelectors.creatorHrefRegex invalid`
+      );
+    }
+  }
+
+  const zhuanlanPub = getAdapterPublicInfo("https://zhuanlan.zhihu.com/p/123456");
+  assert.equal(zhuanlanPub?.id, "zhihu");
+  assert.equal(zhuanlanPub?.isHomepage, false);
+  assert.ok(zhuanlanPub?.homeExcludedHosts.includes("zhuanlan.zhihu.com"));
+
+  const portalLinks = buildPortalLinks(
+    {
+      creators: [
+        { site: "youtube", id: "@3blue1brown", name: "3Blue1Brown" },
+        { site: "youtube", id: "@3blue1brown", name: "3Blue1Brown Duplicate" },
+        { site: "zhihu", id: "column:quantum", name: "Quantum Col" },
+      ],
+      urls: [
+        "BV1xx411c7mD",
+        { pattern: "yt:aircAruvnKk", label: "Deep Learning" },
+        { pattern: "arxiv.org/list/quant-ph/new", label: "arXiv quant-ph" },
+      ],
+    },
+    "ja",
+    6
+  );
+  assert.equal(portalLinks.length, 5);
+  assert.equal(portalLinks[0].href, "https://www.youtube.com/@3blue1brown");
+  assert.ok(portalLinks[0].label.includes("3Blue1Brown"));
+  assert.equal(portalLinks[1].href, "https://zhuanlan.zhihu.com/quantum");
+  assert.equal(portalLinks[2].href, "https://www.bilibili.com/video/BV1xx411c7mD");
+  assert.equal(portalLinks[3].href, "https://www.youtube.com/watch?v=aircAruvnKk");
+  assert.equal(portalLinks[4].href, "https://arxiv.org/list/quant-ph/new");
 }
 
 function testDomainAndGroupMatching() {
@@ -544,6 +604,7 @@ function testPresetsImportValidationAndRelaxChecks() {
 
 testI18nParity();
 testCustomLocalePacksAndSharing();
+testAdapterSingleSourceOfTruthContracts();
 testDomainAndGroupMatching();
 testAllFourteenSiteAdapters();
 testWhitelistAllAdapters();
@@ -551,4 +612,4 @@ testMultiGroupIsolationAndLifecycle();
 testFinishEarlyExtensionStudyRewardAndStreak();
 testPresetsImportValidationAndRelaxChecks();
 
-console.log("ALL FOCUSBRAKE V2.3 LOGIC, ADAPTER, LOCALE PACK & I18N TESTS PASSED!");
+console.log("ALL FOCUSBRAKE V2.4 LOGIC, ADAPTER, SSOT, LOCALE PACK & I18N TESTS PASSED!");
