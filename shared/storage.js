@@ -1,4 +1,5 @@
 import { DEFAULT_GROUPS, DEFAULT_SETTINGS } from "./constants.js";
+import { isValidLangCode, validateLocalePack } from "./i18n.js";
 import { createInitialState, ensureDayConsistency, normalizeDomain } from "./logic.js";
 
 const SETTINGS_KEY = "focusbrake_settings";
@@ -13,7 +14,21 @@ function cloneDefaultGroups() {
 }
 
 export function normalizeLanguageSetting(val) {
-  return val === "en" || val === "zh" || val === "auto" ? val : "auto";
+  const s = String(val || "auto").trim().toLowerCase();
+  if (s === "auto") return "auto";
+  return isValidLangCode(s) ? s : "auto";
+}
+
+export function sanitizeCustomLocales(rawMap) {
+  const out = {};
+  if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) return out;
+  for (const [code, pack] of Object.entries(rawMap)) {
+    const res = validateLocalePack({ ...pack, meta: { ...(pack?.meta || {}), code: pack?.meta?.code || code } });
+    if (res.ok && res.pack) {
+      out[res.pack.meta.code] = res.pack;
+    }
+  }
+  return out;
 }
 
 export function mergeSettings(raw) {
@@ -48,6 +63,7 @@ export function mergeSettings(raw) {
     ...DEFAULT_SETTINGS,
     ...s,
     language: normalizeLanguageSetting(s.language),
+    customLocales: sanitizeCustomLocales(s.customLocales),
     groups,
     whitelist: {
       creators,

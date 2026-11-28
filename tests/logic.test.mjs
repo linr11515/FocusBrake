@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { ADAPTERS, buildCreatorPortalLink, getAdapterForUrl } from "../adapters/registry.js";
+import { BUILTIN_LOCALES } from "../locales/registry.js";
 import { DEFAULT_SETTINGS, SCENARIO_PRESETS } from "../shared/constants.js";
-import { CHALLENGE_SENTENCES, MESSAGES, getChallengeSentence, resolveLang, t } from "../shared/i18n.js";
+import {
+  CHALLENGE_SENTENCES,
+  MESSAGES,
+  exportLocaleTemplate,
+  getAvailableLocales,
+  getChallengeSentence,
+  getContentMessages,
+  resolveLang,
+  t,
+  validateLocalePack,
+} from "../shared/i18n.js";
 import {
   advanceAllGroupsTick,
   aggregateHourlyStats,
@@ -32,17 +43,100 @@ function cloneSettings() {
 }
 
 function testI18nParity() {
-  const enKeys = Object.keys(MESSAGES.en).sort();
-  const zhKeys = Object.keys(MESSAGES.zh).sort();
-  assert.deepEqual(enKeys, zhKeys, "MESSAGES.en and MESSAGES.zh must have identical keys");
+  const enMsgKeys = Object.keys(MESSAGES.en).sort();
+  const enContentKeys = Object.keys(getContentMessages("en")).sort();
+
+  assert.equal(BUILTIN_LOCALES.length, 4, "Should have 4 built-in locales: en, zh, ja, ko");
+  for (const loc of BUILTIN_LOCALES) {
+    const code = loc.meta.code;
+    assert.deepEqual(
+      Object.keys(loc.messages).sort(),
+      enMsgKeys,
+      `MESSAGES.${code} must have identical keys to MESSAGES.en`
+    );
+    assert.deepEqual(
+      Object.keys(loc.content).sort(),
+      enContentKeys,
+      `content.${code} must have identical keys to content.en`
+    );
+    assert.ok(loc.meta.challengeSentence.length > 0, `${code} must define challengeSentence`);
+  }
+
+  for (const adapter of ADAPTERS) {
+    for (const field of ["name", "shortTag", "creatorLabel", "creatorPlaceholder"]) {
+      for (const lang of ["en", "zh", "ja", "ko"]) {
+        assert.ok(
+          typeof adapter[field]?.[lang] === "string" && adapter[field][lang].length > 0,
+          `Adapter ${adapter.id}.${field}.${lang} missing`
+        );
+      }
+    }
+  }
+
   assert.equal(resolveLang("auto", "zh-CN"), "zh");
   assert.equal(resolveLang("auto", "en-US"), "en");
-  assert.equal(resolveLang("auto", "ja-JP"), "en");
+  assert.equal(resolveLang("auto", "ja-JP"), "ja");
+  assert.equal(resolveLang("auto", "ko-KR"), "ko");
+  assert.equal(resolveLang("auto", "de-DE"), "en");
   assert.equal(resolveLang("en", "zh-CN"), "en");
   assert.equal(resolveLang("zh", "en-US"), "zh");
+  assert.equal(resolveLang("ja", "en-US"), "ja");
+  assert.equal(resolveLang("ko", "en-US"), "ko");
+
   assert.notEqual(getChallengeSentence("en"), getChallengeSentence("zh"));
+  assert.notEqual(getChallengeSentence("ja"), getChallengeSentence("ko"));
   assert.equal(getChallengeSentence("zh"), CHALLENGE_SENTENCES.zh);
-  assert.ok(t("popup.badgeReady", {}, "en").length > 0);
+  assert.equal(getChallengeSentence("ja"), CHALLENGE_SENTENCES.ja);
+  assert.equal(getChallengeSentence("ko"), CHALLENGE_SENTENCES.ko);
+  assert.ok(t("popup.badgeReady", {}, "ja").length > 0);
+  assert.ok(t("popup.badgeReady", {}, "ko").length > 0);
+}
+
+function testCustomLocalePacksAndSharing() {
+  const partialFr = {
+    schemaVersion: "2.3.0",
+    type: "focusbrake-locale",
+    meta: {
+      code: "fr",
+      name: "Français",
+      htmlLang: "fr",
+      challengeSentence: "Je prends une pause et je reste maître de mon temps.",
+    },
+    messages: {
+      "popup.badgeReady": "Prêt",
+      "options.saveBtn": "Enregistrer",
+    },
+    content: {
+      mhTitle: "Accueil minimal de concentration",
+    },
+  };
+
+  const valid = validateLocalePack(partialFr, "en");
+  assert.equal(valid.ok, true);
+  assert.equal(valid.pack.meta.code, "fr");
+  assert.ok(valid.coverage > 0 && valid.coverage < 100);
+
+  const customLocales = { fr: valid.pack };
+  assert.equal(resolveLang("fr", "en-US", customLocales), "fr");
+  assert.equal(resolveLang("auto", "fr-FR", customLocales), "fr");
+  assert.equal(t("popup.badgeReady", {}, "fr", customLocales), "Prêt");
+  // Missing keys fall back cleanly to English
+  assert.equal(t("common.loading", {}, "fr", customLocales), "Loading…");
+  assert.equal(getContentMessages("fr", customLocales).mhTitle, "Accueil minimal de concentration");
+  assert.equal(getContentMessages("fr", customLocales).curtainTitle.length > 0, true);
+  assert.ok(getAvailableLocales(customLocales).some((l) => l.code === "fr" && l.isCustom));
+
+  // Built-in language code conflict or malformed packs rejected
+  assert.equal(validateLocalePack({ meta: { code: "ja", name: "X" }, messages: { a: "b" } }, "en").ok, false);
+  assert.equal(validateLocalePack({ meta: { code: "auto", name: "X" }, messages: { a: "b" } }, "en").ok, false);
+  assert.equal(validateLocalePack({ meta: { code: "es", name: "Español" } }, "en").ok, false);
+
+  const tpl = exportLocaleTemplate("ja");
+  assert.equal(tpl.type, "focusbrake-locale");
+  assert.equal(tpl.schemaVersion, "2.3.0");
+  assert.equal(tpl.meta.code, "ja");
+  assert.ok(Object.keys(tpl.messages).length > 50);
+  assert.ok(Object.keys(tpl.content).length > 20);
 }
 
 function testDomainAndGroupMatching() {
@@ -397,8 +491,18 @@ function testPresetsImportValidationAndRelaxChecks() {
   assert.equal(SCENARIO_PRESETS.length, 3);
   const base = cloneSettings();
 
-  // Switching language alone must NOT count as relaxing
-  const langChanged = { ...cloneSettings(), language: "en" };
+  // Switching language or importing custom language packs alone must NOT count as relaxing
+  const langChanged = {
+    ...cloneSettings(),
+    language: "ja",
+    customLocales: {
+      fr: {
+        meta: { code: "fr", name: "Français" },
+        messages: { "popup.badgeReady": "Prêt" },
+        content: {},
+      },
+    },
+  };
   assert.equal(isRelaxingSettings(base, langChanged, true, "en").relaxing, false);
 
   // Removing a domain triggers relaxation
@@ -439,6 +543,7 @@ function testPresetsImportValidationAndRelaxChecks() {
 }
 
 testI18nParity();
+testCustomLocalePacksAndSharing();
 testDomainAndGroupMatching();
 testAllFourteenSiteAdapters();
 testWhitelistAllAdapters();
@@ -446,4 +551,4 @@ testMultiGroupIsolationAndLifecycle();
 testFinishEarlyExtensionStudyRewardAndStreak();
 testPresetsImportValidationAndRelaxChecks();
 
-console.log("ALL FOCUSBRAKE V2.1 LOGIC, ADAPTER & I18N TESTS PASSED!");
+console.log("ALL FOCUSBRAKE V2.3 LOGIC, ADAPTER, LOCALE PACK & I18N TESTS PASSED!");

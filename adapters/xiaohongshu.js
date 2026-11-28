@@ -2,13 +2,15 @@ import { hostMatches } from "./helpers.js";
 
 export default {
   id: "xiaohongshu",
-  name: { en: "Xiaohongshu", zh: "小红书" },
-  shortTag: { en: "XHS", zh: "小红书" },
+  name: { en: "Xiaohongshu", zh: "小红书", ja: "Xiaohongshu", ko: "Xiaohongshu" },
+  shortTag: { en: "XHS", zh: "小红书", ja: "XHS", ko: "XHS" },
   domains: ["xiaohongshu.com"],
-  creatorLabel: { en: "Creator", zh: "小红书博主" },
+  creatorLabel: { en: "Creator", zh: "小红书博主", ja: "クリエイター", ko: "크리에이터" },
   creatorPlaceholder: {
     en: "Profile URL / user ID or creator name",
     zh: "博主主页链接 / 用户 ID 或昵称",
+    ja: "プロフィールURL / ID または表示名",
+    ko: "프로필 URL / ID 또는 닉네임",
   },
   whitelistReasonKey: "wl.creatorXhs",
   searchTemplate: "https://www.xiaohongshu.com/search_result?keyword={q}",

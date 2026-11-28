@@ -41,13 +41,15 @@ import { hostMatches } from "./helpers.js";
 
 export default {
   id: "mysite",
-  name: { en: "MySite", zh: "我的站点" },
-  shortTag: { en: "MS", zh: "MS" },
+  name: { en: "MySite", zh: "我的站点", ja: "マイサイト", ko: "내 사이트" },
+  shortTag: { en: "MS", zh: "MS", ja: "MS", ko: "MS" },
   domains: ["mysite.com"],
-  creatorLabel: { en: "Creator", zh: "创作者" },
+  creatorLabel: { en: "Creator", zh: "创作者", ja: "クリエイター", ko: "크리에이터" },
   creatorPlaceholder: {
     en: "Creator URL or @handle",
     zh: "创作者链接或 @handle",
+    ja: "クリエイターURL または @handle",
+    ko: "크리에이터 URL 또는 @handle",
   },
   whitelistReasonKey: "wl.creatorGeneric",
   searchTemplate: "https://mysite.com/search?q={q}",
@@ -98,3 +100,30 @@ Because `content.js` runs as a dynamically registered classic content script wit
 ### Step 4: Add Unit Tests
 
 Add URL detection, homepage detection, creator normalization, and whitelist matching assertions to `tests/logic.test.mjs`, then run `node scripts/verify.mjs` and `node tests/logic.test.mjs`.
+
+---
+
+## 5-Minute Guide: Add or Share a New Language Pack
+
+FocusBrake supports both **zero-code shareable JSON packs** and **built-in PR translations**.
+
+### Option A: Zero-Code Custom / Shareable JSON Language Pack
+
+1. Open FocusBrake **Options → Language & Shareable Community Language Packs**.
+2. Click **Export Locale Template JSON** to download `focusbrake-locale-template-<lang>.json`.
+3. Edit:
+   - `meta.code`: BCP-47 tag that does not collide with built-ins (`en`, `zh`, `ja`, `ko`), e.g. `"fr"`, `"es"`, `"de"`.
+   - `meta.name`: Display name shown in the header dropdown, e.g. `"Français"`.
+   - `meta.htmlLang`: Document language code (e.g. `"fr"`).
+   - `meta.challengeSentence`: The Calm Challenge confirmation sentence in that language.
+   - `messages` & `content`: Translate as many keys as you like (missing keys automatically fall back to English).
+4. Test immediately by clicking **Import Language Pack JSON** in Options—it applies live across Popup, Options, Blocked pages, and open tabs without triggering the Calm Challenge.
+5. Share your `.json` file with friends or open a **[Translation Issue](.github/ISSUE_TEMPLATE/translation.yml)** so the community can import it!
+
+### Option B: Contribute a Built-in Language via PR
+
+1. Add `locales/<code>.js` (using `locales/en.js` as reference) and `_locales/<code>/messages.json` (`extName`, `extDescription`).
+2. Register the locale in `locales/registry.js`.
+3. Add `<code>` keys to `adapters/*.js` (`name`, `shortTag`, `creatorLabel`, `creatorPlaceholder`) and `shared/constants.js` (`SITE_PRESETS`, `SCENARIO_PRESETS`).
+4. Add `README_<code>.md` and update the top language switcher bar across README files.
+5. Add the Chrome locale folder to `scripts/verify.mjs` and run `node scripts/verify.mjs && node tests/logic.test.mjs`.

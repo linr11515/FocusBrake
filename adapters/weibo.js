@@ -4,13 +4,15 @@ const HOME_PATHS = new Set(["", "/", "/index.html", "/hot", "/mygroups", "/newlo
 
 export default {
   id: "weibo",
-  name: { en: "Weibo", zh: "微博" },
-  shortTag: { en: "WB", zh: "微博" },
+  name: { en: "Weibo", zh: "微博", ja: "Weibo", ko: "Weibo" },
+  shortTag: { en: "WB", zh: "微博", ja: "WB", ko: "WB" },
   domains: ["weibo.com", "s.weibo.com"],
-  creatorLabel: { en: "Blogger", zh: "微博博主" },
+  creatorLabel: { en: "Blogger", zh: "微博博主", ja: "投稿者", ko: "블로거" },
   creatorPlaceholder: {
     en: "Profile URL /u/uid or /n/name",
     zh: "博主主页链接（/u/UID 或 /n/昵称）",
+    ja: "プロフィールURL (/u/uid または /n/name)",
+    ko: "프로필 URL (/u/uid 또는 /n/name)",
   },
   whitelistReasonKey: "wl.creatorWeibo",
   searchTemplate: "https://s.weibo.com/weibo?q={q}",

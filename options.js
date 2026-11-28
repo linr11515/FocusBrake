@@ -7,7 +7,16 @@ import {
   SITE_PRESETS,
   STUDY_PARTITION_PRESETS,
 } from "./shared/constants.js";
-import { applyDomI18n, pickLocalized, resolveLang, t } from "./shared/i18n.js";
+import {
+  applyDomI18n,
+  exportLocaleTemplate,
+  getLocalePack,
+  pickLocalized,
+  populateLangSelect,
+  resolveLang,
+  t,
+  validateLocalePack,
+} from "./shared/i18n.js";
 import {
   aggregateHourlyStats,
   applyScenarioPreset,
@@ -19,7 +28,7 @@ import {
 
 const groupsContainer = document.getElementById("groups-container");
 const btnAddGroup = document.getElementById("btn-add-group");
-const btnLangToggle = document.getElementById("btn-lang-toggle");
+const langSelect = document.getElementById("lang-select");
 
 const inReset = document.getElementById("in-reset");
 const inGrace = document.getElementById("in-grace");
@@ -69,14 +78,25 @@ const hourlyChartWrap = document.getElementById("hourly-chart-wrap");
 const presetsContainer = document.getElementById("presets-container");
 const btnExport = document.getElementById("btn-export");
 const fileImport = document.getElementById("file-import");
+const btnExportLocale = document.getElementById("btn-export-locale");
+const fileImportLocale = document.getElementById("file-import-locale");
+const listCustomLocales = document.getElementById("list-custom-locales");
 const toastMsg = document.getElementById("toast-msg");
 
 let latestStatus = null;
 let draftGroups = [];
 
+function currentCustomLocales() {
+  return latestStatus?.settings?.customLocales || {};
+}
+
 function currentLang() {
   if (latestStatus?.lang) return latestStatus.lang;
-  return resolveLang(latestStatus?.settings?.language || "auto");
+  return resolveLang(latestStatus?.settings?.language || "auto", null, currentCustomLocales());
+}
+
+function tr(key, vars = {}) {
+  return t(key, vars, currentLang(), currentCustomLocales());
 }
 
 function sendBg(msg) {
@@ -102,11 +122,12 @@ function cloneGroups(groups) {
 
 function syncLanguageDom() {
   const lang = currentLang();
-  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  document.title = t("options.pageTitle", {}, lang);
-  applyDomI18n(document, lang);
-  btnLangToggle.textContent = t("common.langToggle", {}, lang);
-  btnLangToggle.title = t("common.langToggleTitle", {}, lang);
+  const customLocales = currentCustomLocales();
+  const pack = getLocalePack(lang, customLocales);
+  document.documentElement.lang = pack.meta.htmlLang || lang;
+  document.title = tr("options.pageTitle");
+  applyDomI18n(document, lang, customLocales);
+  populateLangSelect(langSelect, latestStatus?.settings?.language || "auto", lang, customLocales);
 
   // Update adapter <select> options & placeholder
   const prevSite = creatorSiteSelect.value || "bilibili";
@@ -199,13 +220,13 @@ function renderGroups() {
       <div class="preset-mini-wrap"></div>
     `;
 
-    card.querySelector(".g-enabled").title = t("options.enableGroupTitle", {}, lang);
-    card.querySelector(".g-del").textContent = t("options.deleteGroup", {}, lang);
-    card.querySelector(".lbl-session").textContent = t("options.sessionLabel", {}, lang);
-    card.querySelector(".lbl-daily").textContent = t("options.dailyLabel", {}, lang);
-    card.querySelector(".lbl-cooldown").textContent = t("options.cooldownLabel", {}, lang);
-    card.querySelector(".g-domain-in").placeholder = t("options.domainPlaceholder", {}, lang);
-    card.querySelector(".g-add-dom").textContent = t("options.addDomain", {}, lang);
+    card.querySelector(".g-enabled").title = tr("options.enableGroupTitle");
+    card.querySelector(".g-del").textContent = tr("options.deleteGroup");
+    card.querySelector(".lbl-session").textContent = tr("options.sessionLabel");
+    card.querySelector(".lbl-daily").textContent = tr("options.dailyLabel");
+    card.querySelector(".lbl-cooldown").textContent = tr("options.cooldownLabel");
+    card.querySelector(".g-domain-in").placeholder = tr("options.domainPlaceholder");
+    card.querySelector(".g-add-dom").textContent = tr("options.addDomain");
 
     const nameInput = card.querySelector(".g-name");
     nameInput.value = g.name;
@@ -239,14 +260,14 @@ function renderGroups() {
 
     const chipsWrap = card.querySelector(".domain-chips");
     if ((g.domains || []).length === 0) {
-      chipsWrap.innerHTML = `<span style="font-size:11px;color:#9e9e9e;">${t("options.emptyDomains", {}, lang)}</span>`;
+      chipsWrap.innerHTML = `<span style="font-size:11px;color:#9e9e9e;">${tr("options.emptyDomains")}</span>`;
     } else {
       for (const dom of g.domains) {
         const chip = document.createElement("span");
         chip.className = "domain-chip";
         chip.innerHTML = `<span></span><button type="button">×</button>`;
         chip.querySelector("span").textContent = dom;
-        chip.querySelector("button").title = t("options.removeDomainTitle", {}, lang);
+        chip.querySelector("button").title = tr("options.removeDomainTitle");
         chip.querySelector("button").addEventListener("click", () => {
           draftGroups[idx].domains = draftGroups[idx].domains.filter((d) => d !== dom);
           renderGroups();
@@ -260,7 +281,7 @@ function renderGroups() {
     const addDom = (raw) => {
       const nd = normalizeDomain(raw);
       if (!nd) {
-        showToast(t("options.invalidDomain", {}, lang));
+        showToast(tr("options.invalidDomain"));
         return;
       }
       if (!draftGroups[idx].domains.includes(nd)) {
@@ -293,6 +314,7 @@ function renderGroups() {
 function updateDiffBanner() {
   if (!latestStatus) return;
   const lang = currentLang();
+  const customLocales = currentCustomLocales();
   const oldS = latestStatus.settings;
   const cand = readFormCandidate();
   const changed =
@@ -300,18 +322,18 @@ function updateDiffBanner() {
 
   diffBanner.classList.remove("tighten", "relax");
   if (!changed) {
-    diffBanner.textContent = t("options.diffUnchanged", {}, lang);
+    diffBanner.textContent = tr("options.diffUnchanged");
     return;
   }
 
-  const check = isRelaxingSettings(oldS, cand, latestStatus.anyGroupLocked, lang);
+  const check = isRelaxingSettings(oldS, cand, latestStatus.anyGroupLocked, lang, customLocales);
   if (check.relaxing) {
-    const sep = lang === "zh" ? "；" : "; ";
+    const sep = getLocalePack(lang, customLocales).meta.listSep || "; ";
     diffBanner.classList.add("relax");
-    diffBanner.textContent = t("options.diffRelax", { reasons: check.reasons.join(sep) }, lang);
+    diffBanner.textContent = tr("options.diffRelax", { reasons: check.reasons.join(sep) });
   } else {
     diffBanner.classList.add("tighten");
-    diffBanner.textContent = t("options.diffTighten", {}, lang);
+    diffBanner.textContent = tr("options.diffTighten");
   }
 }
 
@@ -320,11 +342,11 @@ function renderWhitelists() {
   const lang = currentLang();
   const wl = latestStatus.settings.whitelist;
 
-  // Creators across all 6 adapters
+  // Creators across all built-in adapters
   listCreator.innerHTML = "";
   const creators = wl.creators || [];
   if (creators.length === 0) {
-    listCreator.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${t("options.creatorEmpty", {}, lang)}</li>`;
+    listCreator.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.creatorEmpty")}</li>`;
   } else {
     for (const c of creators) {
       const adapter = getAdapterById(c.site || "bilibili");
@@ -334,7 +356,7 @@ function renderWhitelists() {
       li.innerHTML = `<div class="item-meta"><strong></strong><span class="item-sub"></span></div><button type="button" class="btn-del"></button>`;
       li.querySelector("strong").textContent = `[${siteTag}] ${c.name || c.id}`;
       li.querySelector(".item-sub").textContent = c.id ? `ID: ${c.id}` : "";
-      li.querySelector(".btn-del").textContent = t("common.remove", {}, lang);
+      li.querySelector(".btn-del").textContent = tr("common.remove");
       li.querySelector(".btn-del").addEventListener("click", async () => {
         const resp = await sendBg({
           type: "REMOVE_WHITELIST",
@@ -374,14 +396,14 @@ function renderWhitelists() {
 
   listPartition.innerHTML = "";
   if (wl.partitions.length === 0) {
-    listPartition.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${t("options.partEmpty", {}, lang)}</li>`;
+    listPartition.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.partEmpty")}</li>`;
   } else {
     for (const p of wl.partitions) {
       const li = document.createElement("li");
       li.className = "item-row";
       li.innerHTML = `<div class="item-meta"><strong></strong></div><button type="button" class="btn-del"></button>`;
       li.querySelector("strong").textContent = p;
-      li.querySelector(".btn-del").textContent = t("common.remove", {}, lang);
+      li.querySelector(".btn-del").textContent = tr("common.remove");
       li.querySelector(".btn-del").addEventListener("click", async () => {
         const resp = await sendBg({ type: "REMOVE_WHITELIST", kind: "partition", key: p });
         if (resp?.ok) {
@@ -396,7 +418,7 @@ function renderWhitelists() {
   // URLs
   listUrl.innerHTML = "";
   if (wl.urls.length === 0) {
-    listUrl.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${t("options.urlEmpty", {}, lang)}</li>`;
+    listUrl.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.urlEmpty")}</li>`;
   } else {
     for (const item of wl.urls) {
       const pattern = typeof item === "string" ? item : item.pattern;
@@ -406,7 +428,7 @@ function renderWhitelists() {
       li.innerHTML = `<div class="item-meta"><strong></strong><span class="item-sub"></span></div><button type="button" class="btn-del"></button>`;
       li.querySelector("strong").textContent = label;
       li.querySelector(".item-sub").textContent = pattern !== label ? pattern : "";
-      li.querySelector(".btn-del").textContent = t("common.remove", {}, lang);
+      li.querySelector(".btn-del").textContent = tr("common.remove");
       li.querySelector(".btn-del").addEventListener("click", async () => {
         const resp = await sendBg({ type: "REMOVE_WHITELIST", kind: "url", key: pattern });
         if (resp?.ok) {
@@ -422,14 +444,14 @@ function renderWhitelists() {
   listKeyword.innerHTML = "";
   const kws = wl.keywords || [];
   if (kws.length === 0) {
-    listKeyword.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${t("options.kwEmpty", {}, lang)}</li>`;
+    listKeyword.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.kwEmpty")}</li>`;
   } else {
     for (const k of kws) {
       const li = document.createElement("li");
       li.className = "item-row";
       li.innerHTML = `<div class="item-meta"><strong></strong></div><button type="button" class="btn-del"></button>`;
       li.querySelector("strong").textContent = k;
-      li.querySelector(".btn-del").textContent = t("common.remove", {}, lang);
+      li.querySelector(".btn-del").textContent = tr("common.remove");
       li.querySelector(".btn-del").addEventListener("click", async () => {
         const resp = await sendBg({ type: "REMOVE_WHITELIST", kind: "keyword", key: k });
         if (resp?.ok) {
@@ -477,22 +499,25 @@ function renderPresets() {
     }
 
     const applyBtn = card.querySelector(".preset-apply-btn");
-    applyBtn.textContent = t("options.presetApplyBtn", {}, lang);
+    applyBtn.textContent = tr("options.presetApplyBtn");
     applyBtn.addEventListener("click", async () => {
       if (!latestStatus) return;
-      const candidate = applyScenarioPreset(latestStatus.settings, preset.id, lang);
+      const customLocales = currentCustomLocales();
+      const candidate = applyScenarioPreset(latestStatus.settings, preset.id, lang, customLocales);
       if (!candidate) return;
       const check = isRelaxingSettings(
         latestStatus.settings,
         candidate,
         latestStatus.anyGroupLocked,
-        lang
+        lang,
+        customLocales
       );
       let challengePassed = false;
       if (check.relaxing) {
         challengePassed = await runCalmChallenge({
           lang,
-          title: t("options.relaxModalTitle", {}, lang),
+          customLocales,
+          title: tr("options.relaxModalTitle"),
           reasons: check.reasons,
           seconds: latestStatus.settings.challengeSeconds,
         });
@@ -508,9 +533,9 @@ function renderPresets() {
         latestStatus = resp.status;
         fillFormFromSettings(latestStatus.settings);
         renderAll();
-        showToast(t("options.presetApplied", { name: pickLocalized(preset.name, lang) }, lang));
+        showToast(tr("options.presetApplied", { name: pickLocalized(preset.name, lang) }));
       } else {
-        showToast(resp?.error || t("options.saveFail", {}, lang));
+        showToast(resp?.error || tr("options.saveFail"));
       }
     });
 
@@ -518,18 +543,101 @@ function renderPresets() {
   }
 }
 
+function renderCustomLocales() {
+  if (!listCustomLocales || !latestStatus) return;
+  const customLocales = currentCustomLocales();
+  const entries = Object.entries(customLocales);
+  const activeCode = currentLang();
+  listCustomLocales.innerHTML = "";
+
+  if (entries.length === 0) {
+    listCustomLocales.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.langCustomEmpty")}</li>`;
+    return;
+  }
+
+  for (const [code, pack] of entries) {
+    const li = document.createElement("li");
+    li.className = "item-row";
+    li.innerHTML = `
+      <div class="item-meta">
+        <strong></strong>
+        <span class="locale-badge"></span>
+        <span class="item-sub"></span>
+      </div>
+      <div class="locale-actions"></div>
+    `;
+    li.querySelector("strong").textContent = `${pack.meta?.name || code} (${code})`;
+    li.querySelector(".locale-badge").textContent = tr("options.langCustomBadge");
+    if (typeof pack.coverage === "number") {
+      li.querySelector(".item-sub").textContent = tr("options.langCoverage", { pct: pack.coverage });
+    }
+
+    const actions = li.querySelector(".locale-actions");
+    if (activeCode === code) {
+      const pill = document.createElement("span");
+      pill.className = "locale-active-pill";
+      pill.textContent = tr("options.langActivePill");
+      actions.appendChild(pill);
+    } else {
+      const useBtn = document.createElement("button");
+      useBtn.type = "button";
+      useBtn.className = "btn-secondary";
+      useBtn.textContent = tr("options.langActivateBtn");
+      useBtn.addEventListener("click", async () => {
+        const resp = await sendBg({
+          type: "UPDATE_SETTINGS",
+          settings: { ...latestStatus.settings, language: code },
+          challengePassed: false,
+        });
+        if (resp?.ok && resp.status) {
+          latestStatus = resp.status;
+          renderAll();
+        }
+      });
+      actions.appendChild(useBtn);
+    }
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn-del";
+    delBtn.textContent = tr("common.remove");
+    delBtn.addEventListener("click", async () => {
+      const nextCustom = { ...currentCustomLocales() };
+      delete nextCustom[code];
+      const nextLangSetting =
+        latestStatus.settings.language === code ? "auto" : latestStatus.settings.language;
+      const resp = await sendBg({
+        type: "UPDATE_SETTINGS",
+        settings: {
+          ...latestStatus.settings,
+          language: nextLangSetting,
+          customLocales: nextCustom,
+        },
+        challengePassed: false,
+      });
+      if (resp?.ok && resp.status) {
+        latestStatus = resp.status;
+        renderAll();
+        showToast(tr("options.langRemovedToast", { code }));
+      }
+    });
+    actions.appendChild(delBtn);
+
+    listCustomLocales.appendChild(li);
+  }
+}
+
 function renderLockPill() {
   if (!latestStatus) return;
-  const lang = currentLang();
   const lockedNames = (latestStatus.groupSummaries || [])
     .filter((s) => s.groupState.lockMode !== "none")
     .map((s) => s.groupConfig.name);
   if (lockedNames.length > 0) {
-    lockPill.textContent = t("options.lockActive", { names: lockedNames.join(", ") }, lang);
+    lockPill.textContent = tr("options.lockActive", { names: lockedNames.join(", ") });
     lockPill.style.background = "#fef2f2";
     lockPill.style.color = PALETTE.urgent;
   } else {
-    lockPill.textContent = t("options.lockAllNormal", {}, lang);
+    lockPill.textContent = tr("options.lockAllNormal");
     lockPill.style.background = "#eff6ff";
     lockPill.style.color = PALETTE.primary;
   }
@@ -537,24 +645,19 @@ function renderLockPill() {
 
 function renderAnalytics() {
   if (!latestStatus) return;
-  const lang = currentLang();
   const { state, settings, nowMs } = latestStatus;
   const agg = aggregateHourlyStats(state, settings, nowMs, 7);
 
-  analyticsSubtitle.textContent = t(
-    "options.analyticsSubtitle",
-    {
-      start: String(agg.peakHour).padStart(2, "0"),
-      end: String((agg.peakHour + 1) % 24).padStart(2, "0"),
-    },
-    lang
-  );
+  analyticsSubtitle.textContent = tr("options.analyticsSubtitle", {
+    start: String(agg.peakHour).padStart(2, "0"),
+    end: String((agg.peakHour + 1) % 24).padStart(2, "0"),
+  });
 
   analyticsKpis.innerHTML = `
-    <span class="kpi-pill">${t("options.kpiStreak", { n: state.streakDays || 0, best: state.bestStreakDays || 0 }, lang)}</span>
-    <span class="kpi-pill">${t("options.kpiBlocked", { n: agg.totalBlocked }, lang)}</span>
-    <span class="kpi-pill">${t("options.kpiIntent", { n: agg.totalIntentSaved }, lang)}</span>
-    <span class="kpi-pill">${t("options.kpiStudy", { n: agg.totalStudyMin }, lang)}</span>
+    <span class="kpi-pill">${tr("options.kpiStreak", { n: state.streakDays || 0, best: state.bestStreakDays || 0 })}</span>
+    <span class="kpi-pill">${tr("options.kpiBlocked", { n: agg.totalBlocked })}</span>
+    <span class="kpi-pill">${tr("options.kpiIntent", { n: agg.totalIntentSaved })}</span>
+    <span class="kpi-pill">${tr("options.kpiStudy", { n: agg.totalStudyMin })}</span>
   `;
 
   const maxMin = Math.max(...agg.usageMinByHour, 10);
@@ -604,18 +707,21 @@ function renderAll() {
   renderLockPill();
   renderWhitelists();
   renderPresets();
+  renderCustomLocales();
   renderAnalytics();
   updateDiffBanner();
 }
 
 async function addWhitelistWithGate(kind, item) {
   const lang = currentLang();
+  const customLocales = currentCustomLocales();
   let challengePassed = false;
   if (latestStatus?.anyGroupLocked) {
     challengePassed = await runCalmChallenge({
       lang,
-      title: t("popup.wlGateTitle", {}, lang),
-      reasons: [t("popup.wlGateReason", {}, lang)],
+      customLocales,
+      title: tr("popup.wlGateTitle"),
+      reasons: [tr("popup.wlGateReason")],
       seconds: latestStatus.settings.challengeSeconds,
     });
     if (!challengePassed) return false;
@@ -625,15 +731,15 @@ async function addWhitelistWithGate(kind, item) {
   if (resp?.ok && resp.status) {
     latestStatus = resp.status;
     renderAll();
-    showToast(t("options.wlAddedToast", {}, lang));
+    showToast(tr("options.wlAddedToast"));
     return true;
   }
   return false;
 }
 
-btnLangToggle.addEventListener("click", async () => {
+langSelect.addEventListener("change", async () => {
   if (!latestStatus?.settings) return;
-  const nextLang = currentLang() === "zh" ? "en" : "zh";
+  const nextLang = langSelect.value || "auto";
   const resp = await sendBg({
     type: "UPDATE_SETTINGS",
     settings: { ...latestStatus.settings, language: nextLang },
@@ -649,11 +755,10 @@ btnLangToggle.addEventListener("click", async () => {
 creatorSiteSelect.addEventListener("change", syncCreatorPlaceholder);
 
 btnAddGroup.addEventListener("click", () => {
-  const lang = currentLang();
   const idx = draftGroups.length + 1;
   draftGroups.push({
     id: `custom_${Date.now().toString(36)}`,
-    name: t("options.customGroupDefault", { idx }, lang),
+    name: tr("options.customGroupDefault", { idx }),
     enabled: true,
     domains: [],
     sessionLimitMin: 15,
@@ -696,14 +801,22 @@ btnResetForm.addEventListener("click", () => {
 btnSave.addEventListener("click", async () => {
   if (!latestStatus) return;
   const lang = currentLang();
+  const customLocales = currentCustomLocales();
   const candidate = readFormCandidate();
-  const check = isRelaxingSettings(latestStatus.settings, candidate, latestStatus.anyGroupLocked, lang);
+  const check = isRelaxingSettings(
+    latestStatus.settings,
+    candidate,
+    latestStatus.anyGroupLocked,
+    lang,
+    customLocales
+  );
   let challengePassed = false;
 
   if (check.relaxing) {
     challengePassed = await runCalmChallenge({
       lang,
-      title: t("options.relaxModalTitle", {}, lang),
+      customLocales,
+      title: tr("options.relaxModalTitle"),
       reasons: check.reasons,
       seconds: latestStatus.settings.challengeSeconds,
     });
@@ -719,14 +832,13 @@ btnSave.addEventListener("click", async () => {
     latestStatus = resp.status;
     fillFormFromSettings(latestStatus.settings);
     renderAll();
-    showToast(t("options.saveSuccess", {}, lang));
+    showToast(tr("options.saveSuccess"));
   } else {
-    showToast(resp?.error || t("options.saveFail", {}, lang));
+    showToast(resp?.error || tr("options.saveFail"));
   }
 });
 
 btnAddCreator.addEventListener("click", async () => {
-  const lang = currentLang();
   const site = creatorSiteSelect.value;
   const adapter = getAdapterById(site);
   const raw = creatorIdInput.value.trim();
@@ -735,7 +847,7 @@ btnAddCreator.addEventListener("click", async () => {
     adapter && typeof adapter.normalizeCreatorId === "function" ? adapter.normalizeCreatorId(raw) : raw;
   const id = normalized || raw;
   if (!id && !name) {
-    showToast(t("options.creatorInvalid", {}, lang));
+    showToast(tr("options.creatorInvalid"));
     return;
   }
   const ok = await addWhitelistWithGate("creator", { site, id, name: name || id });
@@ -753,11 +865,10 @@ btnAddPart.addEventListener("click", async () => {
 });
 
 btnAddUrl.addEventListener("click", async () => {
-  const lang = currentLang();
   const raw = urlInput.value.trim();
   const pattern = normalizeUrlWhitelistEntry(raw);
   if (!pattern) {
-    showToast(t("options.urlInvalid", {}, lang));
+    showToast(tr("options.urlInvalid"));
     return;
   }
   const label = urlLabelInput.value.trim() || pattern;
@@ -778,7 +889,7 @@ btnAddKw.addEventListener("click", async () => {
 btnExport.addEventListener("click", () => {
   if (!latestStatus) return;
   const payload = {
-    schemaVersion: "2.2.0",
+    schemaVersion: "2.3.0",
     exportedAt: new Date().toISOString(),
     settings: latestStatus.settings,
   };
@@ -788,7 +899,7 @@ btnExport.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "focusbrake-settings-v2.2.0.json";
+  a.download = "focusbrake-settings-v2.3.0.json";
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -797,12 +908,13 @@ fileImport.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file || !latestStatus) return;
   const lang = currentLang();
+  const customLocales = currentCustomLocales();
   try {
     const text = await file.text();
     const parsed = JSON.parse(text);
-    const validated = validateImportedConfig(parsed, lang);
+    const validated = validateImportedConfig(parsed, lang, customLocales);
     if (!validated.ok) {
-      showToast(validated.error || t("options.importFail", {}, lang));
+      showToast(validated.error || tr("options.importFail"));
       fileImport.value = "";
       return;
     }
@@ -811,13 +923,15 @@ fileImport.addEventListener("change", async (e) => {
       latestStatus.settings,
       validated.settings,
       latestStatus.anyGroupLocked,
-      lang
+      lang,
+      customLocales
     );
     let challengePassed = false;
     if (check.relaxing) {
       challengePassed = await runCalmChallenge({
         lang,
-        title: t("options.importModalTitle", {}, lang),
+        customLocales,
+        title: tr("options.importModalTitle"),
         reasons: check.reasons,
         seconds: latestStatus.settings.challengeSeconds,
       });
@@ -835,14 +949,75 @@ fileImport.addEventListener("change", async (e) => {
       latestStatus = resp.status;
       fillFormFromSettings(latestStatus.settings);
       renderAll();
-      showToast(t("options.importSuccess", {}, lang));
+      showToast(tr("options.importSuccess"));
     } else {
-      showToast(resp?.error || t("options.importFail", {}, lang));
+      showToast(resp?.error || tr("options.importFail"));
     }
   } catch {
-    showToast(t("options.importInvalidJson", {}, lang));
+    showToast(tr("options.importInvalidJson"));
   } finally {
     fileImport.value = "";
+  }
+});
+
+btnExportLocale.addEventListener("click", () => {
+  const lang = currentLang();
+  const payload = exportLocaleTemplate(lang, currentCustomLocales());
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `focusbrake-locale-template-${lang}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+fileImportLocale.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file || !latestStatus) return;
+  const lang = currentLang();
+  const customLocales = currentCustomLocales();
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const validated = validateLocalePack(parsed, lang, customLocales);
+    if (!validated.ok || !validated.pack) {
+      showToast(validated.error || tr("options.importFail"));
+      return;
+    }
+    const code = validated.pack.meta.code;
+    const nextCustom = {
+      ...customLocales,
+      [code]: validated.pack,
+    };
+    const resp = await sendBg({
+      type: "UPDATE_SETTINGS",
+      settings: {
+        ...latestStatus.settings,
+        language: code,
+        customLocales: nextCustom,
+      },
+      challengePassed: false,
+    });
+    if (resp?.ok && resp.status) {
+      latestStatus = resp.status;
+      renderAll();
+      showToast(
+        tr("options.langImportSuccess", {
+          name: validated.pack.meta.name,
+          code,
+          pct: validated.coverage ?? validated.pack.coverage ?? 100,
+        })
+      );
+    } else {
+      showToast(resp?.error || tr("options.importFail"));
+    }
+  } catch {
+    showToast(tr("options.importInvalidJson"));
+  } finally {
+    fileImportLocale.value = "";
   }
 });
 

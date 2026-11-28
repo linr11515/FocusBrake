@@ -25,6 +25,7 @@ RUNTIME_DIRS = [
     "_locales",
     "adapters",
     "icons",
+    "locales",
     "shared",
 ]
 

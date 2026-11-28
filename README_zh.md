@@ -4,9 +4,9 @@
 
 # FocusBrake
 
-**轻量级、中英双语、支持任意自定义网站的多分组防沉迷专注刹车扩展（Chrome / Edge Manifest V3）**
+**轻量级、多语言可分享、支持任意自定义网站的多分组防沉迷专注刹车扩展（Chrome / Edge Manifest V3）**
 
-[English](README.md) | **简体中文**
+[English](README.md) | **简体中文** | [日本語](README_ja.md) | [한국어](README_ko.md)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/linr11515/FocusBrake/ci.yml?branch=main&label=CI&logo=github)](https://github.com/linr11515/FocusBrake/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/linr11515/FocusBrake?label=Release&color=0C5DA5)](https://github.com/linr11515/FocusBrake/releases)
@@ -15,7 +15,7 @@
 [![纯本地](https://img.shields.io/badge/%E9%9A%90%E7%A7%81-100%25%20%E6%9C%AC%E5%9C%B0%E5%AD%98%E5%82%A8-00B945.svg)](PRIVACY.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-474747.svg)](LICENSE)
 
-*按分组共享配额 · 首页不计时 · 极简专注首页 · 5 秒意图拦截 · 白名单学习抵扣 · 30 秒冷静门槛 · 一键中英切换*
+*按分组共享配额 · 首页不计时 · 极简专注首页 · 5 秒意图拦截 · 白名单学习抵扣 · 30 秒冷静门槛 · 中/英/日/韩与可分享语言包*
 
 </div>
 
@@ -34,7 +34,7 @@
 - **白名单免计时 + 学习抵扣**：白名单创作者、频道、Subreddit、B站分区、URL 前缀与标题关键词全站免计时且锁定期间照常放行；专注看白名单内容还能赚取本组娱乐额度（如每学 30 分钟奖 +5 分钟）。
 - **30 秒防粘贴冷静门槛**：收紧限制或新增受控网站立即生效；放宽规则、删站、续命或导入更宽松配置必须等满 30 秒（切离页面暂停）并手动输入完整确认句（禁止粘贴）。
 - **提前结束本轮**：还剩最后几十秒但随时想停下来开启下一个任务？在悬浮卡片或 Popup 点一下 **结束本轮 · 进冷却** 即可立刻关页复位。
-- **原生中英双语切换**：默认自动跟随浏览器语言，Popup / 设置页 / 拦截页顶部支持一键 `EN / 中文` 切换。
+- **多语言切换 + 社区可分享语言包**：原生内置 `English / 简体中文 / 日本語 / 한국어` 4 语下拉切换（Popup、设置页、拦截页及已打开标签页实时同步）；在设置页还可导出标准 `.json` 语言模板、修改任意提示文案，或直接导入他人分享的社区语言包。
 
 ---
 
@@ -88,6 +88,14 @@
 
 ---
 
+## 多语言支持与社区共享语言包
+
+- **内置 4 种语言**：`English`、`简体中文`、`日本語`、`한국어`（默认自动跟随浏览器语言，也可通过顶部下拉框手动固定）。
+- **零代码自改文案 / 共享新语言包**：打开 **设置 → 语言与可分享社区语言包**，点击 **导出语言模板 JSON**，即可修改词条或翻译成任意新语言（如 `fr` / `es` / `de`）；他人只需点击 **导入语言包 JSON** 即可立即生效，未翻译词条会自动回退到英文，且切换/导入语言不触发冷静门槛。
+- **提交内置语言 PR**：欢迎按 [CONTRIBUTING.md](CONTRIBUTING.md) 新增 `locales/<code>.js`，或通过 [语言翻译 Issue 模板](.github/ISSUE_TEMPLATE/translation.yml) 分享你制作的语言包！
+
+---
+
 ## 实机界面截图
 
 ### 1. Popup 多分组状态面板、一键加白名单与 7 天/24h 图表
@@ -118,7 +126,7 @@
 2. 将 `.zip` 解压到本地固定文件夹（加载后请勿删除该文件夹）。
 3. 打开 Chrome（`chrome://extensions/`）或 Edge（`edge://extensions/`），开启右上角 **开发者模式**。
 4. 点击 **加载已解压的扩展程序**，选择解压后的文件夹（包含 `manifest.json`）。
-5. 将 **FocusBrake** 固定到工具栏，按需选择预设、分组网站或随时在顶部切换 `EN / 中文`。
+5. 将 **FocusBrake** 固定到工具栏，按需选择预设、分组网站，或随时在顶部切换 `English / 中文 / 日本語 / 한국어` 与社区语言包。
 
 ---
 
@@ -131,7 +139,7 @@
   node tests/logic.test.mjs
   python3 scripts/package_release.py --out dist
   ```
-- **参与贡献**：欢迎提交新站点适配器、双语优化或新功能 PR！详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+- **参与贡献**：欢迎提交新站点适配器、社区语言包或新功能 PR！详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 开源协议
 

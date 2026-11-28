@@ -19,13 +19,15 @@ const RESERVED_PATHS = new Set([
 
 export default {
   id: "x",
-  name: { en: "X / Twitter", zh: "X / Twitter" },
-  shortTag: { en: "X", zh: "X" },
+  name: { en: "X / Twitter", zh: "X / Twitter", ja: "X / Twitter", ko: "X / Twitter" },
+  shortTag: { en: "X", zh: "X", ja: "X", ko: "X" },
   domains: ["x.com", "twitter.com"],
-  creatorLabel: { en: "Account", zh: "账号" },
+  creatorLabel: { en: "Account", zh: "账号", ja: "アカウント", ko: "계정" },
   creatorPlaceholder: {
     en: "Account URL or @handle (e.g. @karpathy)",
     zh: "主页链接或 @handle（如 @karpathy）",
+    ja: "アカウントURL または @handle（例：@karpathy）",
+    ko: "계정 URL 또는 @handle (예: @karpathy)",
   },
   whitelistReasonKey: "wl.creatorX",
   searchTemplate: "https://x.com/search?q={q}",

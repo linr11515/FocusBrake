@@ -2,13 +2,15 @@ import { hostMatches } from "./helpers.js";
 
 export default {
   id: "douyin",
-  name: { en: "Douyin", zh: "抖音" },
-  shortTag: { en: "DY", zh: "抖音" },
+  name: { en: "Douyin", zh: "抖音", ja: "Douyin", ko: "Douyin" },
+  shortTag: { en: "DY", zh: "抖音", ja: "DY", ko: "DY" },
   domains: ["douyin.com"],
-  creatorLabel: { en: "Creator", zh: "抖音作者" },
+  creatorLabel: { en: "Creator", zh: "抖音作者", ja: "クリエイター", ko: "크리에이터" },
   creatorPlaceholder: {
     en: "User URL / sec_uid or creator name",
     zh: "作者主页链接 / sec_uid 或作者昵称",
+    ja: "ユーザーURL / sec_uid または表示名",
+    ko: "사용자 URL / sec_uid 또는 닉네임",
   },
   whitelistReasonKey: "wl.creatorDouyin",
   searchTemplate: "https://www.douyin.com/search/{q}",

@@ -2,13 +2,15 @@ import { extractYouTubeIds, hostMatches } from "./helpers.js";
 
 export default {
   id: "youtube",
-  name: { en: "YouTube", zh: "YouTube" },
-  shortTag: { en: "YT", zh: "YT" },
+  name: { en: "YouTube", zh: "YouTube", ja: "YouTube", ko: "YouTube" },
+  shortTag: { en: "YT", zh: "YT", ja: "YT", ko: "YT" },
   domains: ["youtube.com", "youtu.be"],
-  creatorLabel: { en: "Channel", zh: "频道" },
+  creatorLabel: { en: "Channel", zh: "频道", ja: "チャンネル", ko: "채널" },
   creatorPlaceholder: {
     en: "Channel URL or @handle (e.g. @3blue1brown)",
     zh: "频道链接或 @handle（如 @3blue1brown）",
+    ja: "チャンネルURL または @handle（例：@3blue1brown）",
+    ko: "채널 URL 또는 @handle (예: @3blue1brown)",
   },
   whitelistReasonKey: "wl.creatorYoutube",
   searchTemplate: "https://www.youtube.com/results?search_query={q}",

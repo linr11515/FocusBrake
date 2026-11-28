@@ -4,13 +4,15 @@ const GLOBAL_SUBREDDITS = new Set(["popular", "all"]);
 
 export default {
   id: "reddit",
-  name: { en: "Reddit", zh: "Reddit" },
-  shortTag: { en: "Reddit", zh: "Reddit" },
+  name: { en: "Reddit", zh: "Reddit", ja: "Reddit", ko: "Reddit" },
+  shortTag: { en: "Reddit", zh: "Reddit", ja: "Reddit", ko: "Reddit" },
   domains: ["reddit.com", "old.reddit.com"],
-  creatorLabel: { en: "Subreddit", zh: "Subreddit 版块" },
+  creatorLabel: { en: "Subreddit", zh: "Subreddit 版块", ja: "Subreddit", ko: "Subreddit" },
   creatorPlaceholder: {
     en: "Subreddit URL or r/name (e.g. r/AskPhysics)",
     zh: "版块链接或 r/名称（如 r/AskPhysics）",
+    ja: "Subreddit URL または r/name（例：r/AskPhysics）",
+    ko: "Subreddit URL 또는 r/name (예: r/AskPhysics)",
   },
   whitelistReasonKey: "wl.creatorReddit",
   searchTemplate: "https://www.reddit.com/search/?q={q}",

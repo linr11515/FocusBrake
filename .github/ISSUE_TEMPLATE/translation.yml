@@ -1,0 +1,30 @@
+name: Share or Request a Language Pack
+description: Share a community translation JSON pack, request a new built-in language, or fix an existing translation
+title: "[Translation]: "
+labels: ["translation"]
+body:
+  - type: input
+    id: lang_code
+    attributes:
+      label: Language Name & Code
+      placeholder: "e.g. Français (fr), Español (es), Deutsch (de)"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Contribution Type
+      options:
+        - Share a custom JSON language pack (exported from Options)
+        - Request a new built-in language
+        - Improve / fix an existing translation (en / zh / ja / ko)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / Gist or JSON Language Pack
+      description: Paste your exported/edited focusbrake-locale-template JSON or describe the translation update.
+      placeholder: "{\n  \"schemaVersion\": \"2.3.0\",\n  \"type\": \"focusbrake-locale\",\n  \"meta\": { \"code\": \"fr\", \"name\": \"Français\" }\n}"
+    validations:
+      required: true

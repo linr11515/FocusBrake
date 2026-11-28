@@ -4,13 +4,15 @@ const HOME_PATHS = new Set(["", "/", "/index.html", "/brilliant", "/new-reco"]);
 
 export default {
   id: "kuaishou",
-  name: { en: "Kuaishou", zh: "快手" },
-  shortTag: { en: "KS", zh: "快手" },
+  name: { en: "Kuaishou", zh: "快手", ja: "Kuaishou", ko: "Kuaishou" },
+  shortTag: { en: "KS", zh: "快手", ja: "KS", ko: "KS" },
   domains: ["kuaishou.com"],
-  creatorLabel: { en: "Creator", zh: "快手作者" },
+  creatorLabel: { en: "Creator", zh: "快手作者", ja: "クリエイター", ko: "크리에이터" },
   creatorPlaceholder: {
     en: "Profile URL (/profile/id) or creator name",
     zh: "作者主页链接（/profile/ID）或昵称",
+    ja: "プロフィールURL (/profile/id) または表示名",
+    ko: "프로필 URL (/profile/id) 또는 닉네임",
   },
   whitelistReasonKey: "wl.creatorKuaishou",
   searchTemplate: "https://www.kuaishou.com/search/video?searchKey={q}",

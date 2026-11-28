@@ -2,6 +2,14 @@
 
 All notable changes to FocusBrake will be documented in this file.
 
+## [2.3.0] - 2026-11-28
+
+### Added
+- **Full Japanese (`ja`) & Korean (`ko`) Localizations**: Added complete translations in `locales/ja.js` and `locales/ko.js`, Chrome MV3 `_locales/ja/messages.json` and `_locales/ko/messages.json`, all 14 `adapters/*.js`, `SITE_PRESETS`, `SCENARIO_PRESETS`, plus `README_ja.md` and `README_ko.md`.
+- **Universal Language Selector**: Replaced the binary EN/ZH toggle button with a unified `<select id="lang-select">` dropdown (`Auto`, `English`, `简体中文`, `日本語`, `한국어`, plus imported custom packs) across Popup, Options, and Blocked pages, synced live to open content overlays and the toolbar badge.
+- **Modular `locales/` Engine & Shareable Community Language Packs**: Added `locales/{en,zh,ja,ko,registry}.js` and a new **Language & Shareable Community Language Packs** section in Options (`exportLocaleTemplate`, `validateLocalePack`) allowing users to customize wording or export/import shareable `.json` language packs with automatic English fallback and zero Calm Challenge friction.
+- **Community Translation Tooling & Tests**: Added `.github/ISSUE_TEMPLATE/translation.yml`, a 5-minute language pack guide in `CONTRIBUTING.md`, updated `scripts/package_release.py` (`locales/`) and `scripts/verify.mjs`, and added 4-language parity + custom locale pack unit tests in `tests/logic.test.mjs`.
+
 ## [2.2.0] - 2026-11-28
 
 ### Added

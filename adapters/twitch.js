@@ -23,13 +23,15 @@ const RESERVED_PATHS = new Set([
 
 export default {
   id: "twitch",
-  name: { en: "Twitch", zh: "Twitch" },
-  shortTag: { en: "Twitch", zh: "Twitch" },
+  name: { en: "Twitch", zh: "Twitch", ja: "Twitch", ko: "Twitch" },
+  shortTag: { en: "Twitch", zh: "Twitch", ja: "Twitch", ko: "Twitch" },
   domains: ["twitch.tv"],
-  creatorLabel: { en: "Channel", zh: "Twitch 频道" },
+  creatorLabel: { en: "Channel", zh: "Twitch 频道", ja: "チャンネル", ko: "채널" },
   creatorPlaceholder: {
     en: "Channel URL or name (e.g. theprimeagen)",
     zh: "频道链接或名称（如 theprimeagen）",
+    ja: "チャンネルURL またはチャンネル名",
+    ko: "채널 URL 또는 이름 (예: theprimeagen)",
   },
   whitelistReasonKey: "wl.creatorTwitch",
   searchTemplate: "https://www.twitch.tv/search?term={q}",

@@ -21,13 +21,15 @@ const RESERVED_PATHS = new Set([
 
 export default {
   id: "instagram",
-  name: { en: "Instagram", zh: "Instagram" },
-  shortTag: { en: "IG", zh: "IG" },
+  name: { en: "Instagram", zh: "Instagram", ja: "Instagram", ko: "Instagram" },
+  shortTag: { en: "IG", zh: "IG", ja: "IG", ko: "IG" },
   domains: ["instagram.com"],
-  creatorLabel: { en: "Account", zh: "Instagram 账号" },
+  creatorLabel: { en: "Account", zh: "Instagram 账号", ja: "アカウント", ko: "계정" },
   creatorPlaceholder: {
     en: "Profile URL or @handle (e.g. @nasa)",
     zh: "主页链接或 @handle（如 @nasa）",
+    ja: "プロフィールURL または @handle（例：@nasa）",
+    ko: "프로필 URL 또는 @handle (예: @nasa)",
   },
   whitelistReasonKey: "wl.creatorInstagram",
   searchTemplate: "https://www.instagram.com/explore/tags/{q}/",

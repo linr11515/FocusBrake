@@ -1,7 +1,14 @@
 import { getAdapterById } from "./adapters/registry.js";
 import { runCalmChallenge } from "./shared/challenge.js";
 import { PALETTE } from "./shared/constants.js";
-import { applyDomI18n, pickLocalized, resolveLang, t } from "./shared/i18n.js";
+import {
+  applyDomI18n,
+  getLocalePack,
+  pickLocalized,
+  populateLangSelect,
+  resolveLang,
+  t,
+} from "./shared/i18n.js";
 import {
   aggregateHourlyStats,
   formatHHMMSS,
@@ -12,7 +19,7 @@ import {
 
 const statusBadgeEl = document.getElementById("status-badge");
 const statusSubtitleEl = document.getElementById("status-subtitle");
-const btnLangToggle = document.getElementById("btn-lang-toggle");
+const langSelect = document.getElementById("lang-select");
 const groupStripEl = document.getElementById("group-strip");
 const heroLabelEl = document.getElementById("hero-label");
 const heroTimeEl = document.getElementById("hero-time");
@@ -49,11 +56,19 @@ let latestStatus = null;
 let activeTabId = null;
 let selectedGroupId = null;
 let activeChartMode = "7d";
-let lastRenderedLang = "";
+let lastRenderedLangSig = "";
+
+function customLocalesMap() {
+  return latestStatus?.settings?.customLocales || {};
+}
 
 function currentLang() {
   if (latestStatus?.lang) return latestStatus.lang;
-  return resolveLang(latestStatus?.settings?.language || "auto");
+  return resolveLang(latestStatus?.settings?.language || "auto", null, customLocalesMap());
+}
+
+function tr(key, vars = {}) {
+  return t(key, vars, currentLang(), customLocalesMap());
 }
 
 function sendBg(msg) {
@@ -65,15 +80,19 @@ function sendBg(msg) {
 }
 
 function syncStaticI18n(lang) {
-  if (lastRenderedLang === lang) return;
-  lastRenderedLang = lang;
-  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  applyDomI18n(document, lang);
-  btnLangToggle.textContent = t("common.langToggle", {}, lang);
-  btnLangToggle.title = t("common.langToggleTitle", {}, lang);
+  const custom = customLocalesMap();
+  const langSetting = latestStatus?.settings?.language || "auto";
+  const sig = `${lang}|${langSetting}|${Object.keys(custom).join(",")}`;
+  if (lastRenderedLangSig === sig) return;
+  lastRenderedLangSig = sig;
+  const pack = getLocalePack(lang, custom);
+  document.documentElement.lang = pack.meta.htmlLang || lang;
+  applyDomI18n(document, lang, custom);
+  populateLangSelect(langSelect, langSetting, lang, custom);
 }
 
 function render7DayChart(history, settings, nowMs, lang) {
+  const custom = customLocalesMap();
   const totalDailyCap =
     (settings.groups || [])
       .filter((g) => g.enabled !== false)
@@ -82,7 +101,8 @@ function render7DayChart(history, settings, nowMs, lang) {
   chartLegendEl.innerHTML = `<i class="legend-line"></i>${t(
     "popup.chartLegend7d",
     { min: totalDailyCap },
-    lang
+    lang,
+    custom
   )}`;
   chartNoteEl.style.display = "none";
 
@@ -129,14 +149,17 @@ function render7DayChart(history, settings, nowMs, lang) {
 }
 
 function render24hChart(state, settings, nowMs, lang) {
+  const custom = customLocalesMap();
   chartLegendEl.innerHTML = `<span style="color:${PALETTE.primary};font-weight:700;">■</span>${t(
     "popup.chartLegendTime",
     {},
-    lang
+    lang,
+    custom
   )} <span style="color:${PALETTE.urgent};font-weight:700;margin-left:4px;">●</span>${t(
     "popup.chartLegendBlocked",
     {},
-    lang
+    lang,
+    custom
   )}`;
   const agg = aggregateHourlyStats(state, settings, nowMs, 7);
   const maxMin = Math.max(...agg.usageMinByHour, 10);
@@ -181,11 +204,12 @@ function render24hChart(state, settings, nowMs, lang) {
   chartNoteEl.textContent = t(
     "popup.chartNote24h",
     { hour: String(agg.peakHour).padStart(2, "0"), total: agg.totalBlocked },
-    lang
+    lang,
+    custom
   );
 }
 
-function renderGroupStrip(groupSummaries, activeId, lang) {
+function renderGroupStrip(groupSummaries, activeId) {
   groupStripEl.innerHTML = "";
   const enabledSummaries = (groupSummaries || []).filter((s) => s.groupConfig.enabled !== false);
   for (const s of enabledSummaries) {
@@ -199,9 +223,9 @@ function renderGroupStrip(groupSummaries, activeId, lang) {
 
     let timeText = formatMMSS(rem.effectiveRemainingSec);
     if (gs.lockMode === "cooldown") {
-      timeText = t("popup.gpCooldown", { time: formatMMSS(rem.cooldownRemainingSec) }, lang);
+      timeText = tr("popup.gpCooldown", { time: formatMMSS(rem.cooldownRemainingSec) });
     } else if (gs.lockMode === "daily") {
-      timeText = t("popup.gpDaily", {}, lang);
+      timeText = tr("popup.gpDaily");
     } else if (gs.lockMode === "grace") {
       timeText = `${rem.graceRemainingSec}s`;
     }
@@ -239,23 +263,21 @@ function renderStatus() {
   if (!activeGroup || !gs) return;
   if (!selectedGroupId) selectedGroupId = activeGroup.id;
 
-  renderGroupStrip(groupSummaries, activeGroup.id, lang);
+  renderGroupStrip(groupSummaries, activeGroup.id);
 
   const sessionUsedMin = (gs.sessionUsedSec / 60).toFixed(1);
   const dailyUsedMin = (gs.dailyUsedSec / 60).toFixed(1);
   const dailyBudgetMin =
     activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0);
 
-  sessionTextEl.textContent = t(
-    "popup.progressRatio",
-    { used: sessionUsedMin, total: activeGroup.sessionLimitMin },
-    lang
-  );
-  dailyTextEl.textContent = t(
-    "popup.progressRatio",
-    { used: dailyUsedMin, total: dailyBudgetMin },
-    lang
-  );
+  sessionTextEl.textContent = tr("popup.progressRatio", {
+    used: sessionUsedMin,
+    total: activeGroup.sessionLimitMin,
+  });
+  dailyTextEl.textContent = tr("popup.progressRatio", {
+    used: dailyUsedMin,
+    total: dailyBudgetMin,
+  });
 
   const sessionPct = Math.min(100, (gs.sessionUsedSec / remaining.sessionTotalSec) * 100);
   const dailyPct = Math.min(100, (gs.dailyUsedSec / remaining.dailyTotalSec) * 100);
@@ -268,54 +290,51 @@ function renderStatus() {
   sessionBarEl.style.backgroundColor = barColor;
   dailyBarEl.style.backgroundColor = remaining.dailyRemainingSec <= 300 ? PALETTE.warning : PALETTE.accent;
 
-  insStreakEl.textContent = t("popup.streakVal", { n: state.streakDays || 0 }, lang);
-  insStreakSubEl.textContent = t("popup.streakBest", { n: state.bestStreakDays || 0 }, lang);
-  insBlockedEl.textContent = t("popup.blockedVal", { n: gs.blockedAttemptsToday || 0 }, lang);
-  insBlockedSubEl.textContent = t("popup.intentSavedSub", { n: gs.intentSavedToday || 0 }, lang);
-  insStudyEl.textContent = t("popup.studyVal", { n: gs.studyRewardMinToday || 0 }, lang);
-  insStudySubEl.textContent = t(
-    "popup.studySub",
-    { n: Math.floor((gs.studyUsedSecToday || 0) / 60) },
-    lang
-  );
+  insStreakEl.textContent = tr("popup.streakVal", { n: state.streakDays || 0 });
+  insStreakSubEl.textContent = tr("popup.streakBest", { n: state.bestStreakDays || 0 });
+  insBlockedEl.textContent = tr("popup.blockedVal", { n: gs.blockedAttemptsToday || 0 });
+  insBlockedSubEl.textContent = tr("popup.intentSavedSub", { n: gs.intentSavedToday || 0 });
+  insStudyEl.textContent = tr("popup.studyVal", { n: gs.studyRewardMinToday || 0 });
+  insStudySubEl.textContent = tr("popup.studySub", {
+    n: Math.floor((gs.studyUsedSecToday || 0) / 60),
+  });
 
   const extLeft = Math.max(0, settings.dailyMaxExtensions - state.extensionsUsedToday);
   const isViewingMatchedGroup = currentMatchedGroupId === activeGroup.id;
 
   if (gs.lockMode === "cooldown") {
-    statusBadgeEl.textContent = t("popup.badgeCooldown", {}, lang);
+    statusBadgeEl.textContent = tr("popup.badgeCooldown");
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = t("popup.subCooldown", { name: activeGroup.name }, lang);
-    heroLabelEl.textContent = t("popup.heroCooldown", {}, lang);
+    statusSubtitleEl.textContent = tr("popup.subCooldown", { name: activeGroup.name });
+    heroLabelEl.textContent = tr("popup.heroCooldown");
     heroTimeEl.textContent = formatMMSS(remaining.cooldownRemainingSec);
     heroTimeEl.style.color = PALETTE.urgent;
     btnExtend.style.display = "inline-block";
-    btnExtend.textContent = t("popup.extendBtn", { min: settings.extendMinutes, left: extLeft }, lang);
+    btnExtend.textContent = tr("popup.extendBtn", { min: settings.extendMinutes, left: extLeft });
     btnExtend.disabled = extLeft <= 0;
     btnFinishSession.style.display = "none";
   } else if (gs.lockMode === "daily") {
-    statusBadgeEl.textContent = t("popup.badgeDaily", {}, lang);
+    statusBadgeEl.textContent = tr("popup.badgeDaily");
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = t(
-      "popup.subDaily",
-      { name: activeGroup.name, hour: String(settings.resetHour).padStart(2, "0") },
-      lang
-    );
-    heroLabelEl.textContent = t("popup.heroReset", {}, lang);
+    statusSubtitleEl.textContent = tr("popup.subDaily", {
+      name: activeGroup.name,
+      hour: String(settings.resetHour).padStart(2, "0"),
+    });
+    heroLabelEl.textContent = tr("popup.heroReset");
     heroTimeEl.textContent = formatHHMMSS(Math.max(0, Math.ceil((nextResetAt - nowMs) / 1000)));
     heroTimeEl.style.color = PALETTE.urgent;
     btnExtend.style.display = "inline-block";
-    btnExtend.textContent = t("popup.extendBtn", { min: settings.extendMinutes, left: extLeft }, lang);
+    btnExtend.textContent = tr("popup.extendBtn", { min: settings.extendMinutes, left: extLeft });
     btnExtend.disabled = extLeft <= 0;
     btnFinishSession.style.display = "none";
   } else if (gs.lockMode === "grace") {
-    statusBadgeEl.textContent = t("popup.badgeGrace", {}, lang);
+    statusBadgeEl.textContent = tr("popup.badgeGrace");
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = t("popup.subGrace", { name: activeGroup.name }, lang);
-    heroLabelEl.textContent = t("popup.heroGrace", {}, lang);
+    statusSubtitleEl.textContent = tr("popup.subGrace", { name: activeGroup.name });
+    heroLabelEl.textContent = tr("popup.heroGrace");
     heroTimeEl.textContent = `${remaining.graceRemainingSec}s`;
     heroTimeEl.style.color = PALETTE.urgent;
     btnExtend.style.display = "none";
@@ -324,29 +343,25 @@ function renderStatus() {
     btnExtend.style.display = "none";
     btnFinishSession.style.display = gs.sessionUsedSec > 0 ? "inline-block" : "none";
     if (isViewingMatchedGroup && currentWhitelistMatch?.matched) {
-      statusBadgeEl.textContent = t("popup.badgeWhitelist", {}, lang);
+      statusBadgeEl.textContent = tr("popup.badgeWhitelist");
       statusBadgeEl.style.background = "#ecfdf5";
       statusBadgeEl.style.color = PALETTE.safe;
       statusSubtitleEl.textContent = currentWhitelistMatch.reason;
     } else if (isViewingMatchedGroup && latestStatus.isPausedOnHomepage) {
-      statusBadgeEl.textContent = t("popup.badgePausedHome", {}, lang);
+      statusBadgeEl.textContent = tr("popup.badgePausedHome");
       statusBadgeEl.style.background = "#f1f5f9";
       statusBadgeEl.style.color = "#475569";
-      statusSubtitleEl.textContent = t("popup.subHomePaused", { name: activeGroup.name }, lang);
+      statusSubtitleEl.textContent = tr("popup.subHomePaused", { name: activeGroup.name });
     } else {
-      statusBadgeEl.textContent = t(
-        isViewingMatchedGroup ? "popup.badgeTiming" : "popup.badgeGroupReady",
-        {},
-        lang
+      statusBadgeEl.textContent = tr(
+        isViewingMatchedGroup ? "popup.badgeTiming" : "popup.badgeGroupReady"
       );
       statusBadgeEl.style.background = "#eff6ff";
       statusBadgeEl.style.color = PALETTE.primary;
       statusSubtitleEl.textContent = `${activeGroup.name} · ${activeGroup.domains.join(", ")}`;
     }
-    heroLabelEl.textContent = t(
-      remaining.effectiveReason === "daily" ? "popup.heroDailyLeft" : "popup.heroSessionLeft",
-      {},
-      lang
+    heroLabelEl.textContent = tr(
+      remaining.effectiveReason === "daily" ? "popup.heroDailyLeft" : "popup.heroSessionLeft"
     );
     heroTimeEl.textContent = formatMMSS(remaining.effectiveRemainingSec);
     heroTimeEl.style.color =
@@ -363,53 +378,46 @@ function renderStatus() {
     metaTitleEl.textContent = currentTabMeta.title || currentTabMeta.url;
     const site = currentTabMeta.site || "generic";
     const adapter = getAdapterById(site);
-    wlStatusEl.textContent = currentWhitelistMatch?.matched ? t("popup.quickWlActive", {}, lang) : "";
+    wlStatusEl.textContent = currentWhitelistMatch?.matched ? tr("popup.quickWlActive") : "";
 
     if (site === "bilibili") {
       const parts = resolvePartitionNames(currentTabMeta.tid, currentTabMeta.partition, currentTabMeta.tnameV2);
-      const partDisplay = currentTabMeta.partition || parts[0] || t("popup.metaUnidentified", {}, lang);
+      const partDisplay = currentTabMeta.partition || parts[0] || tr("popup.metaUnidentified");
       const upDisplay =
         currentTabMeta.creatorName ||
-        (currentTabMeta.creatorId ? `UID ${currentTabMeta.creatorId}` : t("popup.metaUnidentified", {}, lang));
-      metaSubEl.textContent = t("popup.metaBilibili", { creator: upDisplay, part: partDisplay }, lang);
+        (currentTabMeta.creatorId ? `UID ${currentTabMeta.creatorId}` : tr("popup.metaUnidentified"));
+      metaSubEl.textContent = tr("popup.metaBilibili", { creator: upDisplay, part: partDisplay });
 
       btnWlCreator.style.display = "inline-block";
-      btnWlCreator.textContent = t(
-        "popup.wlBtnCreator",
-        { label: pickLocalized(adapter.creatorLabel, lang) },
-        lang
-      );
+      btnWlCreator.textContent = tr("popup.wlBtnCreator", {
+        label: pickLocalized(adapter.creatorLabel, lang),
+      });
       btnWlCreator.disabled = !(currentTabMeta.creatorId || currentTabMeta.creatorName);
 
       btnWlPart.style.display = "inline-block";
       btnWlPart.disabled = !(currentTabMeta.partition || parts.length > 0);
-      btnWlUrl.textContent = t("popup.wlAddVideo", {}, lang);
+      btnWlUrl.textContent = tr("popup.wlAddVideo");
     } else if (adapter) {
       const creatorLabel = pickLocalized(adapter.creatorLabel, lang);
       const creatorDisplay =
-        currentTabMeta.creatorName || currentTabMeta.creatorId || t("popup.metaUnidentified", {}, lang);
-      metaSubEl.textContent = t(
-        "popup.metaAdapter",
-        {
-          site: pickLocalized(adapter.name, lang),
-          label: creatorLabel,
-          creator: creatorDisplay,
-        },
-        lang
-      );
+        currentTabMeta.creatorName || currentTabMeta.creatorId || tr("popup.metaUnidentified");
+      metaSubEl.textContent = tr("popup.metaAdapter", {
+        site: pickLocalized(adapter.name, lang),
+        label: creatorLabel,
+        creator: creatorDisplay,
+      });
 
       btnWlCreator.style.display = "inline-block";
-      btnWlCreator.textContent = t("popup.wlBtnCreator", { label: creatorLabel }, lang);
+      btnWlCreator.textContent = tr("popup.wlBtnCreator", { label: creatorLabel });
       btnWlCreator.disabled = !(currentTabMeta.creatorId || currentTabMeta.creatorName);
 
       btnWlPart.style.display = "none";
-      btnWlUrl.textContent =
-        site === "youtube" ? t("popup.wlAddVideo", {}, lang) : t("popup.wlAddPage", {}, lang);
+      btnWlUrl.textContent = site === "youtube" ? tr("popup.wlAddVideo") : tr("popup.wlAddPage");
     } else {
-      metaSubEl.textContent = t("popup.metaDomain", { domain: currentTabMeta.domain || "" }, lang);
+      metaSubEl.textContent = tr("popup.metaDomain", { domain: currentTabMeta.domain || "" });
       btnWlCreator.style.display = "none";
       btnWlPart.style.display = "none";
-      btnWlUrl.textContent = t("popup.wlAddPage", {}, lang);
+      btnWlUrl.textContent = tr("popup.wlAddPage");
     }
   } else {
     quickWlCard.style.display = "none";
@@ -431,9 +439,9 @@ document.querySelectorAll(".chart-tab").forEach((btn) => {
   });
 });
 
-btnLangToggle.addEventListener("click", async () => {
+langSelect.addEventListener("change", async () => {
   if (!latestStatus?.settings) return;
-  const nextLang = currentLang() === "zh" ? "en" : "zh";
+  const nextLang = langSelect.value || "auto";
   const resp = await sendBg({
     type: "UPDATE_SETTINGS",
     settings: { ...latestStatus.settings, language: nextLang },
@@ -447,12 +455,14 @@ btnLangToggle.addEventListener("click", async () => {
 
 async function addWhitelistWithGate(kind, item) {
   const lang = currentLang();
+  const customLocales = customLocalesMap();
   let challengePassed = false;
   if (latestStatus?.anyGroupLocked) {
     challengePassed = await runCalmChallenge({
       lang,
-      title: t("popup.wlGateTitle", {}, lang),
-      reasons: [t("popup.wlGateReason", {}, lang)],
+      customLocales,
+      title: tr("popup.wlGateTitle"),
+      reasons: [tr("popup.wlGateReason")],
       seconds: latestStatus.settings.challengeSeconds,
     });
     if (!challengePassed) return;
@@ -517,17 +527,16 @@ btnFinishSession.addEventListener("click", async () => {
 btnExtend.addEventListener("click", async () => {
   if (!latestStatus?.activeGroup) return;
   const lang = currentLang();
+  const customLocales = customLocalesMap();
   const gid = latestStatus.activeGroup.id;
   const ok = await runCalmChallenge({
     lang,
-    title: t(
-      "popup.extendModalTitle",
-      { name: latestStatus.activeGroup.name, min: latestStatus.settings.extendMinutes },
-      lang
-    ),
-    reasons: [
-      t("popup.extendModalReason", { max: latestStatus.settings.dailyMaxExtensions }, lang),
-    ],
+    customLocales,
+    title: tr("popup.extendModalTitle", {
+      name: latestStatus.activeGroup.name,
+      min: latestStatus.settings.extendMinutes,
+    }),
+    reasons: [tr("popup.extendModalReason", { max: latestStatus.settings.dailyMaxExtensions })],
     seconds: latestStatus.settings.challengeSeconds,
   });
   if (!ok) return;

@@ -59,20 +59,22 @@ body {
   margin-bottom: 6px;
 }
 
-.lang-toggle {
-  padding: 3px 9px;
+.lang-select {
+  padding: 3px 8px;
   border-radius: 999px;
   border: 1px solid #cbd5e1;
   background: #ffffff;
   color: var(--dark);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
+  max-width: 120px;
+  outline: none;
   flex-shrink: 0;
 }
 
-.lang-toggle:hover {
+.lang-select:hover,
+.lang-select:focus {
   border-color: var(--primary);
   color: var(--primary);
 }

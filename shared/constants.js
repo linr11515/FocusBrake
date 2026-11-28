@@ -16,28 +16,28 @@ export const PALETTE = {
 
 export const SITE_PRESETS = {
   video: [
-    { domain: "bilibili.com", label: { en: "Bilibili", zh: "B站" } },
-    { domain: "youtube.com", label: { en: "YouTube", zh: "YouTube" } },
-    { domain: "douyin.com", label: { en: "Douyin", zh: "抖音" } },
-    { domain: "kuaishou.com", label: { en: "Kuaishou", zh: "快手" } },
-    { domain: "tiktok.com", label: { en: "TikTok", zh: "TikTok" } },
-    { domain: "twitch.tv", label: { en: "Twitch", zh: "Twitch" } },
-    { domain: "v.qq.com", label: { en: "Tencent Video", zh: "腾讯视频" } },
-    { domain: "iqiyi.com", label: { en: "iQIYI", zh: "爱奇艺" } },
-    { domain: "youku.com", label: { en: "Youku", zh: "优酷" } },
+    { domain: "bilibili.com", label: { en: "Bilibili", zh: "B站", ja: "Bilibili", ko: "Bilibili" } },
+    { domain: "youtube.com", label: { en: "YouTube", zh: "YouTube", ja: "YouTube", ko: "YouTube" } },
+    { domain: "douyin.com", label: { en: "Douyin", zh: "抖音", ja: "Douyin", ko: "Douyin" } },
+    { domain: "kuaishou.com", label: { en: "Kuaishou", zh: "快手", ja: "Kuaishou", ko: "Kuaishou" } },
+    { domain: "tiktok.com", label: { en: "TikTok", zh: "TikTok", ja: "TikTok", ko: "TikTok" } },
+    { domain: "twitch.tv", label: { en: "Twitch", zh: "Twitch", ja: "Twitch", ko: "Twitch" } },
+    { domain: "v.qq.com", label: { en: "Tencent Video", zh: "腾讯视频", ja: "Tencent Video", ko: "Tencent Video" } },
+    { domain: "iqiyi.com", label: { en: "iQIYI", zh: "爱奇艺", ja: "iQIYI", ko: "iQIYI" } },
+    { domain: "youku.com", label: { en: "Youku", zh: "优酷", ja: "Youku", ko: "Youku" } },
   ],
   social: [
-    { domain: "xiaohongshu.com", label: { en: "Xiaohongshu", zh: "小红书" } },
-    { domain: "zhihu.com", label: { en: "Zhihu", zh: "知乎" } },
-    { domain: "weibo.com", label: { en: "Weibo", zh: "微博" } },
-    { domain: "x.com", label: { en: "X / Twitter", zh: "X / Twitter" } },
-    { domain: "reddit.com", label: { en: "Reddit", zh: "Reddit" } },
-    { domain: "instagram.com", label: { en: "Instagram", zh: "Instagram" } },
-    { domain: "facebook.com", label: { en: "Facebook", zh: "Facebook" } },
-    { domain: "news.ycombinator.com", label: { en: "Hacker News", zh: "Hacker News" } },
-    { domain: "v2ex.com", label: { en: "V2EX", zh: "V2EX" } },
-    { domain: "tieba.baidu.com", label: { en: "Tieba", zh: "贴吧" } },
-    { domain: "douban.com", label: { en: "Douban", zh: "豆瓣" } },
+    { domain: "xiaohongshu.com", label: { en: "Xiaohongshu", zh: "小红书", ja: "Xiaohongshu", ko: "Xiaohongshu" } },
+    { domain: "zhihu.com", label: { en: "Zhihu", zh: "知乎", ja: "Zhihu", ko: "Zhihu" } },
+    { domain: "weibo.com", label: { en: "Weibo", zh: "微博", ja: "Weibo", ko: "Weibo" } },
+    { domain: "x.com", label: { en: "X / Twitter", zh: "X / Twitter", ja: "X / Twitter", ko: "X / Twitter" } },
+    { domain: "reddit.com", label: { en: "Reddit", zh: "Reddit", ja: "Reddit", ko: "Reddit" } },
+    { domain: "instagram.com", label: { en: "Instagram", zh: "Instagram", ja: "Instagram", ko: "Instagram" } },
+    { domain: "facebook.com", label: { en: "Facebook", zh: "Facebook", ja: "Facebook", ko: "Facebook" } },
+    { domain: "news.ycombinator.com", label: { en: "Hacker News", zh: "Hacker News", ja: "Hacker News", ko: "Hacker News" } },
+    { domain: "v2ex.com", label: { en: "V2EX", zh: "V2EX", ja: "V2EX", ko: "V2EX" } },
+    { domain: "tieba.baidu.com", label: { en: "Tieba", zh: "贴吧", ja: "Tieba", ko: "Tieba" } },
+    { domain: "douban.com", label: { en: "Douban", zh: "豆瓣", ja: "Douban", ko: "Douban" } },
   ],
 };
 
@@ -80,7 +80,8 @@ export const DEFAULT_GROUPS = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  language: "auto", // "auto" | "en" | "zh"
+  language: "auto", // "auto" | "en" | "zh" | "ja" | "ko" | <custom>
+  customLocales: {}, // Record<code, LocalePack>
   resetHour: 8,
   graceSeconds: 10,
   extendMinutes: 10,
@@ -107,16 +108,18 @@ export const DEFAULT_SETTINGS = {
 export const SCENARIO_PRESETS = [
   {
     id: "grad_research",
-    badge: { en: "Academic", zh: "学术冲刺" },
-    name: { en: "Grad & Research", zh: "科研 / 考研模式" },
+    badge: { en: "Academic", zh: "学术冲刺", ja: "学術・研究", ko: "학술·연구" },
+    name: { en: "Grad & Research", zh: "科研 / 考研模式", ja: "研究・試験集中", ko: "연구 / 시험 집중" },
     desc: {
       en: "Strict quotas for video & feeds + Study-to-Earn enabled (30m -> +5m) & research keywords.",
       zh: "适度放宽视频查资料、收紧社区摸鱼，开启学习抵扣（30m 换 +5m）并预设科研关键词。",
+      ja: "学習向け動画や論文検索に配慮しつつSNSを制限。学習ボーナス（30分→+5分）有効。",
+      ko: "연구 영상은 배려하고 SNS를 엄격 제한. 학습 보상(30분→+5분) 및 연구 키워드 자동 활성화.",
     },
     groups: [
       {
         id: "video",
-        name: { en: "🎬 Video & Streams", zh: "🎬 视频娱乐组" },
+        name: { en: "🎬 Video & Streams", zh: "🎬 视频娱乐组", ja: "🎬 動画・配信", ko: "🎬 동영상·스트리밍" },
         enabled: true,
         domains: ["bilibili.com", "youtube.com", "douyin.com"],
         sessionLimitMin: 15,
@@ -125,7 +128,7 @@ export const SCENARIO_PRESETS = [
       },
       {
         id: "social",
-        name: { en: "💬 Social & Feeds", zh: "💬 社区摸鱼组" },
+        name: { en: "💬 Social & Feeds", zh: "💬 社区摸鱼组", ja: "💬 SNS・掲示板", ko: "💬 SNS·커뮤니티" },
         enabled: true,
         domains: ["xiaohongshu.com", "zhihu.com", "weibo.com", "reddit.com"],
         sessionLimitMin: 10,
@@ -147,16 +150,18 @@ export const SCENARIO_PRESETS = [
   },
   {
     id: "deep_work",
-    badge: { en: "Engineering", zh: "深度编码" },
-    name: { en: "Deep Work / Dev", zh: "程序员深度工作" },
+    badge: { en: "Engineering", zh: "深度编码", ja: "開発集中", ko: "개발 집중" },
+    name: { en: "Deep Work / Dev", zh: "程序员深度工作", ja: "ディープワーク", ko: "개발자 딥워크" },
     desc: {
       en: "Short 8–10 min breaks, 45 min cooldowns covering X, Reddit, YouTube, Bilibili & V2EX.",
       zh: "严格缩短单次窗口（8–10m）与 45m 长冷却，覆盖 YouTube/B站/X/Reddit/知乎/V2EX。",
+      ja: "1回8〜10分の短い枠と45分の長い休憩を設定。YouTube・X・Reddit・技術SNS向け。",
+      ko: "8–10분 짧은 세션과 45분 긴 쿨다운으로 YouTube·X·Reddit·커뮤니티를 엄격히 관리합니다.",
     },
     groups: [
       {
         id: "video",
-        name: { en: "🎬 Video & Streams", zh: "🎬 视频与直播组" },
+        name: { en: "🎬 Video & Streams", zh: "🎬 视频与直播组", ja: "🎬 動画・配信", ko: "🎬 동영상·스트리밍" },
         enabled: true,
         domains: ["youtube.com", "bilibili.com", "twitch.tv"],
         sessionLimitMin: 10,
@@ -165,7 +170,7 @@ export const SCENARIO_PRESETS = [
       },
       {
         id: "social",
-        name: { en: "💬 Dev & Social Feeds", zh: "💬 技术摸鱼社区" },
+        name: { en: "💬 Dev & Social Feeds", zh: "💬 技术摸鱼社区", ja: "💬 技術SNS", ko: "💬 개발·소셜 피드" },
         enabled: true,
         domains: ["x.com", "reddit.com", "zhihu.com", "weibo.com", "v2ex.com"],
         sessionLimitMin: 8,
@@ -187,16 +192,18 @@ export const SCENARIO_PRESETS = [
   },
   {
     id: "global_minimal",
-    badge: { en: "Global", zh: "全球站点" },
-    name: { en: "Global Minimal", zh: "全球极简模式" },
+    badge: { en: "Global", zh: "全球站点", ja: "グローバル", ko: "글로벌" },
+    name: { en: "Global Minimal", zh: "全球极简模式", ja: "グローバル最小", ko: "글로벌 미니멀" },
     desc: {
       en: "Curated for international sites (YouTube, Twitch, TikTok, X, Reddit, Instagram) with balanced quotas.",
       zh: "针对海外主流视频与社交站（YouTube/Twitch/TikTok/X/Reddit/Instagram）的均衡防护预设。",
+      ja: "YouTube・Twitch・TikTok・X・Reddit・Instagram 向けのバランス型プリセット。",
+      ko: "YouTube·Twitch·TikTok·X·Reddit·Instagram 등 글로벌 주요 사이트용 균형 프리셋입니다.",
     },
     groups: [
       {
         id: "video",
-        name: { en: "🎬 Video Platforms", zh: "🎬 海外视频平台" },
+        name: { en: "🎬 Video Platforms", zh: "🎬 海外视频平台", ja: "🎬 動画プラットフォーム", ko: "🎬 동영상 플랫폼" },
         enabled: true,
         domains: ["youtube.com", "twitch.tv", "tiktok.com"],
         sessionLimitMin: 15,
@@ -205,7 +212,7 @@ export const SCENARIO_PRESETS = [
       },
       {
         id: "social",
-        name: { en: "💬 Global Social", zh: "💬 海外社交信息流" },
+        name: { en: "💬 Global Social", zh: "💬 海外社交信息流", ja: "💬 SNSフィード", ko: "💬 글로벌 소셜" },
         enabled: true,
         domains: ["x.com", "reddit.com", "instagram.com"],
         sessionLimitMin: 10,

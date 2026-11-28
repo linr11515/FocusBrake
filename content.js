@@ -192,129 +192,66 @@
     },
   ];
 
-  const CONTENT_I18N = {
-    en: {
-      curtainTitle: "FocusBrake is verifying whitelist status…",
-      curtainSub: "This group is resting / locked — only whitelisted study content is allowed",
-      mhTitle: "Minimal Focus Homepage",
-      mhSub: "Algorithmic recommendations hidden. Search directly or jump to your whitelisted study portals.",
-      mhInputPlaceholder: "Search directly by keyword…",
-      mhSearchBtn: "Search",
-      mhStreak: "🔥 {n}d streak",
-      mhBlocked: "🛡️ {n} blocked",
-      mhReward: "🎓 Study +{n}m",
-      mhQuota: "{name} · Session {session} · Daily {daily}",
-      mhBypassPaused: "Temporarily view original homepage (timer paused)",
-      mhBypassTiming: "Temporarily view original homepage (starts timer)",
-      intentBadge: "{name} · Intent Gate ({sec}s)",
-      intentTitle: "Wait — what is your intent right now?",
-      intentDesc: "Pause briefly to separate purposeful study from mindless scrolling. Timer is paused.",
-      intentInputPlaceholder: "Search study / tech topic directly…",
-      intentSearchBtn: "Search",
-      intentClose: "Never mind — close tab & get back to work",
-      intentProceedWait: "Proceed for a break ({sec}s)",
-      intentProceedReady: "Proceed for a break (start {min} min session)",
-      intentStats: "{name} · Today {used}/{total} min · Blocked {blocked} · 🔥 {streak}d streak",
-      warnBadge5: "{name} · Under 5 Min Left",
-      warnBadge1: "{name} · Final 1 Min",
-      warnTitle5: "Wrap up soon — break time is approaching",
-      warnTitle1: "Tabs in this group will close automatically soon",
-      warnDesc5: "{rem} remaining in this group. Start wrapping up your current item.",
-      warnDesc1: "{sec}s grace window after timer hits zero, then non-whitelisted tabs in this group close.",
-      warnAck5: "Got it, wrapping up",
-      warnAck1: "Got it — final minute",
-      warnRest: "Close Now & Rest",
-      graceTitle: "Quota reached — closing non-whitelisted tabs soon",
-      graceSub: "Save bookmarks or progress now; non-whitelisted tabs in this group will auto-close at zero.",
-      graceCloseNow: "Close Now",
-      graceReasonDaily: "{name} reached its {total}m daily limit — closing soon",
-      graceReasonSession: "{name} finished {session}m session — entering {cooldown}m cooldown",
-      hudCardTitle: "Drag to reposition",
-      hudFinishBtn: "End Round · Cooldown",
-      hudCollapseTitle: "Minimize to pill",
-      hudExpandTitle: "Expand timer card",
-      compactTitle: "Click to expand, drag to move",
-      hudWhitelistLabel: "{name} · Whitelist",
-      hudStudyMax: "Daily study bonus maxed (+{min}m)",
-      hudStudyNext: "{min}m more study for +{reward}m",
-      hudWhitelistAllow: "Whitelisted · Untimed",
-      compactExempt: "Exempt",
-      compactTagWl: "Whitelist",
-      hudMinimal: "{name} · Minimal Home",
-      hudHomePaused: "{name} · Home Paused",
-      hudIntentWait: "{name} · Intent Gate",
-      hudClosingSoon: "Closing Soon",
-      hudGroupLeft: "{name} · {kind}",
-      hudDailyLeft: "Daily",
-      hudSessionLeft: "Session",
-      hudFooter: "Daily left {daily} · 🔥 {streak}d",
-      compactGrace: "Closing",
-      compactPaused: "Paused",
-      studyToastTitle: "🎓 Study Bonus Earned!",
-      studyToastBody: "{name} study milestone reached! Daily bonus is now +{min} min",
-      defaultGroupName: "Monitored Group",
-    },
-    zh: {
-      curtainTitle: "FocusBrake 正在核验白名单状态…",
-      curtainSub: "该分组处于休息/冷却期，仅放行白名单学习内容",
-      mhTitle: "极简专注首页",
-      mhSub: "已屏蔽推荐信息流。需要查资料请直接搜索，或点击下方白名单快捷入口。",
-      mhInputPlaceholder: "输入关键词直接搜索…",
-      mhSearchBtn: "搜索",
-      mhStreak: "🔥 连续自律 {n} 天",
-      mhBlocked: "🛡️ 本组拦截 {n} 次",
-      mhReward: "🎓 学习抵扣 +{n}m",
-      mhQuota: "{name} · 本次可用 {session} · 今日可用 {daily}",
-      mhBypassPaused: "本次临时查看原版首页（首页不计时）",
-      mhBypassTiming: "本次临时查看原版首页（进入计时）",
-      intentBadge: "{name} · 意图拦截 {sec}秒",
-      intentTitle: "等一下，这次打开想做什么？",
-      intentDesc: "停顿几秒区分“查资料”和“无意识刷内容”。当前计时已暂停。",
-      intentInputPlaceholder: "搜学习/技术关键词直接跳转…",
-      intentSearchBtn: "去搜索",
-      intentClose: "算了，关掉回去干活",
-      intentProceedWait: "确定放松一下 ({sec}s)",
-      intentProceedReady: "确定放松一下（开始本轮 {min} 分钟）",
-      intentStats: "{name} · 今日已用 {used}/{total} 分钟 · 今日拦截 {blocked} 次 · 🔥 {streak} 天",
-      warnBadge5: "{name} · 剩余不足 5 分钟",
-      warnBadge1: "{name} · 最后 1 分钟",
-      warnTitle5: "注意收尾，快到本轮休息时间了",
-      warnTitle1: "即将到点自动关闭本组页面",
-      warnDesc5: "本组可用剩余 {rem}，请逐步收尾当前内容。",
-      warnDesc1: "倒计时归零后将给 {sec} 秒保存缓冲，随后自动关闭本组非白名单标签页。",
-      warnAck5: "知道了，准备收尾",
-      warnAck1: "收到，最后 1 分钟",
-      warnRest: "提前关闭并休息",
-      graceTitle: "时长已到，即将关闭当前分组页面",
-      graceSub: "可趁最后几秒收藏或保存进度，倒计时结束将自动关闭本组非白名单标签页",
-      graceCloseNow: "立即关闭",
-      graceReasonDaily: "{name} 今日 {total} 分钟额度已用完，即将关闭",
-      graceReasonSession: "{name} 单次 {session} 分钟已到，即将冷却 {cooldown} 分钟",
-      hudCardTitle: "按住可拖拽位置",
-      hudFinishBtn: "结束本轮 · 进冷却",
-      hudCollapseTitle: "收起为胶囊",
-      hudExpandTitle: "展开倒计时卡片",
-      compactTitle: "点击展开详情，按住可拖拽",
-      hudWhitelistLabel: "{name} · 白名单",
-      hudStudyMax: "学习抵扣已满 +{min}m",
-      hudStudyNext: "再学 {min}m 奖+{reward}m",
-      hudWhitelistAllow: "免计时放行",
-      compactExempt: "免计时",
-      compactTagWl: "白名单",
-      hudMinimal: "{name} · 极简首页",
-      hudHomePaused: "{name} · 首页暂停",
-      hudIntentWait: "{name} · 意图确认",
-      hudClosingSoon: "即将自动关闭",
-      hudGroupLeft: "{name} · {kind}",
-      hudDailyLeft: "今日剩",
-      hudSessionLeft: "本次剩",
-      hudFooter: "今日剩 {daily} · 🔥{streak}天",
-      compactGrace: "即将关闭",
-      compactPaused: "暂停",
-      studyToastTitle: "🎓 白名单学习抵扣到账",
-      studyToastBody: "{name} 专注学习达标！今日额外额度已累计至 +{min} 分钟",
-      defaultGroupName: "受控分组",
-    },
+  const FALLBACK_CONTENT_I18N = {
+    curtainTitle: "FocusBrake is verifying whitelist status…",
+    curtainSub: "This group is resting / locked — only whitelisted study content is allowed",
+    mhTitle: "Minimal Focus Homepage",
+    mhSub: "Algorithmic recommendations hidden. Search directly or jump to your whitelisted study portals.",
+    mhInputPlaceholder: "Search directly by keyword…",
+    mhSearchBtn: "Search",
+    mhStreak: "🔥 {n}d streak",
+    mhBlocked: "🛡️ {n} blocked",
+    mhReward: "🎓 Study +{n}m",
+    mhQuota: "{name} · Session {session} · Daily {daily}",
+    mhBypassPaused: "Temporarily view original homepage (timer paused)",
+    mhBypassTiming: "Temporarily view original homepage (starts timer)",
+    intentBadge: "{name} · Intent Gate ({sec}s)",
+    intentTitle: "Wait — what is your intent right now?",
+    intentDesc: "Pause briefly to separate purposeful study from mindless scrolling. Timer is paused.",
+    intentInputPlaceholder: "Search study / tech topic directly…",
+    intentSearchBtn: "Search",
+    intentClose: "Never mind — close tab & get back to work",
+    intentProceedWait: "Proceed for a break ({sec}s)",
+    intentProceedReady: "Proceed for a break (start {min} min session)",
+    intentStats: "{name} · Today {used}/{total} min · Blocked {blocked} · 🔥 {streak}d streak",
+    warnBadge5: "{name} · Under 5 Min Left",
+    warnBadge1: "{name} · Final 1 Min",
+    warnTitle5: "Wrap up soon — break time is approaching",
+    warnTitle1: "Tabs in this group will close automatically soon",
+    warnDesc5: "{rem} remaining in this group. Start wrapping up your current item.",
+    warnDesc1: "{sec}s grace window after timer hits zero, then non-whitelisted tabs in this group close.",
+    warnAck5: "Got it, wrapping up",
+    warnAck1: "Got it — final minute",
+    warnRest: "Close Now & Rest",
+    graceTitle: "Quota reached — closing non-whitelisted tabs soon",
+    graceSub: "Save bookmarks or progress now; non-whitelisted tabs in this group will auto-close at zero.",
+    graceCloseNow: "Close Now",
+    graceReasonDaily: "{name} reached its {total}m daily limit — closing soon",
+    graceReasonSession: "{name} finished {session}m session — entering {cooldown}m cooldown",
+    hudCardTitle: "Drag to reposition",
+    hudFinishBtn: "End Round · Cooldown",
+    hudCollapseTitle: "Minimize to pill",
+    hudExpandTitle: "Expand timer card",
+    compactTitle: "Click to expand, drag to move",
+    hudWhitelistLabel: "{name} · Whitelist",
+    hudStudyMax: "Daily study bonus maxed (+{min}m)",
+    hudStudyNext: "{min}m more study for +{reward}m",
+    hudWhitelistAllow: "Whitelisted · Untimed",
+    compactExempt: "Exempt",
+    compactTagWl: "Whitelist",
+    hudMinimal: "{name} · Minimal Home",
+    hudHomePaused: "{name} · Home Paused",
+    hudIntentWait: "{name} · Intent Gate",
+    hudClosingSoon: "Closing Soon",
+    hudGroupLeft: "{name} · {kind}",
+    hudDailyLeft: "Daily",
+    hudSessionLeft: "Session",
+    hudFooter: "Daily left {daily} · 🔥 {streak}d",
+    compactGrace: "Closing",
+    compactPaused: "Paused",
+    studyToastTitle: "🎓 Study Bonus Earned!",
+    studyToastBody: "{name} study milestone reached! Daily bonus is now +{min} min",
+    defaultGroupName: "Monitored Group",
   };
 
   let port = null;
@@ -380,16 +317,19 @@
   let dragState = null;
 
   function resolveContentLang() {
-    if (latestStatus?.lang === "en" || latestStatus?.lang === "zh") return latestStatus.lang;
+    if (latestStatus?.lang) return latestStatus.lang;
     const sLang = latestStatus?.settings?.language;
-    if (sLang === "en" || sLang === "zh") return sLang;
+    if (sLang && sLang !== "auto") return sLang;
     const nav = String(navigator.language || "en").toLowerCase();
-    return nav.startsWith("zh") ? "zh" : "en";
+    if (nav.startsWith("zh")) return "zh";
+    if (nav.startsWith("ja")) return "ja";
+    if (nav.startsWith("ko")) return "ko";
+    return "en";
   }
 
   function ct(key, vars = {}) {
-    const lang = resolveContentLang();
-    let tpl = (CONTENT_I18N[lang] && CONTENT_I18N[lang][key]) || CONTENT_I18N.en[key] || key;
+    const dict = latestStatus?.contentI18n;
+    let tpl = (dict && dict[key]) || FALLBACK_CONTENT_I18N[key] || key;
     for (const [k, v] of Object.entries(vars)) {
       tpl = tpl.replaceAll(`{${k}}`, String(v));
     }
@@ -534,9 +474,9 @@
 
   function applyContentI18n(force = false) {
     if (!shadow) return;
-    const lang = resolveContentLang();
-    if (!force && lang === lastAppliedLang) return;
-    lastAppliedLang = lang;
+    const sig = `${resolveContentLang()}|${latestStatus?.contentI18n?.mhTitle || ""}`;
+    if (!force && sig === lastAppliedLang) return;
+    lastAppliedLang = sig;
 
     const map = {
       "fb-curtain-title": "curtainTitle",

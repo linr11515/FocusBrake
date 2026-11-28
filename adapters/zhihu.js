@@ -4,13 +4,15 @@ const HOME_PATHS = new Set(["", "/", "/index.html", "/follow", "/hot", "/zvideo"
 
 export default {
   id: "zhihu",
-  name: { en: "Zhihu", zh: "知乎" },
-  shortTag: { en: "知乎", zh: "知乎" },
+  name: { en: "Zhihu", zh: "知乎", ja: "Zhihu", ko: "Zhihu" },
+  shortTag: { en: "Zhihu", zh: "知乎", ja: "Zhihu", ko: "Zhihu" },
   domains: ["zhihu.com"],
-  creatorLabel: { en: "Author / Topic", zh: "答主 / 专栏 / 话题" },
+  creatorLabel: { en: "Author / Topic", zh: "答主 / 专栏 / 话题", ja: "投稿者 / トピック", ko: "작성자 / 주제" },
   creatorPlaceholder: {
     en: "Profile URL, /people/slug, /topic/id, or column",
     zh: "主页/专栏/话题链接或 ID（如 /people/xxx）",
+    ja: "プロフィール・トピックURL または ID",
+    ko: "프로필 / 토픽 URL 또는 ID",
   },
   whitelistReasonKey: "wl.creatorZhihu",
   searchTemplate: "https://www.zhihu.com/search?type=content&q={q}",

@@ -4,7 +4,13 @@ import {
   getAdapterPublicInfo,
 } from "./adapters/registry.js";
 import { PALETTE } from "./shared/constants.js";
-import { resolveLang, t } from "./shared/i18n.js";
+import {
+  getAvailableLocales,
+  getContentMessages,
+  getLocalePack,
+  resolveLang,
+  t,
+} from "./shared/i18n.js";
 import {
   advanceAllGroupsTick,
   applyGroupEmergencyExtension,
@@ -259,11 +265,13 @@ async function resolveTabMeta(tabId, url, domMeta = null) {
 function buildStatusPayload(tabId = null, tabMeta = null, extraEvents = [], selectedGroupId = null) {
   const nowMs = Date.now();
   const mergedSettings = mergeSettings(settings);
-  const lang = resolveLang(mergedSettings.language);
+  const customLocales = mergedSettings.customLocales || {};
+  const lang = resolveLang(mergedSettings.language, null, customLocales);
+  const pack = getLocalePack(lang, customLocales);
   const meta = tabMeta || (tabId !== null ? tabMetaMap.get(tabId) || null : null);
   const matchedGroup = meta?.url ? getMatchedGroupForUrl(meta.url) : null;
   const wlMatch = meta
-    ? matchWhitelist(meta, mergedSettings.whitelist, lang)
+    ? matchWhitelist(meta, mergedSettings.whitelist, lang, customLocales)
     : { matched: false, reason: "" };
 
   const groupSummaries = mergedSettings.groups.map((gc) => {
@@ -297,6 +305,9 @@ function buildStatusPayload(tabId = null, tabMeta = null, extraEvents = [], sele
   return {
     nowMs,
     lang,
+    htmlLang: pack.meta.htmlLang || lang,
+    contentI18n: getContentMessages(lang, customLocales),
+    availableLocales: getAvailableLocales(customLocales),
     state,
     settings: mergedSettings,
     groupSummaries,
@@ -355,7 +366,8 @@ async function getActiveMonitoredContext() {
     if (!meta || meta.url !== activeTab.url) {
       meta = await resolveTabMeta(activeTab.id, activeTab.url, null);
     }
-    const whitelistMatch = matchWhitelist(meta, settings.whitelist, resolveLang(settings.language));
+    const lang = resolveLang(settings.language, null, settings.customLocales);
+    const whitelistMatch = matchWhitelist(meta, settings.whitelist, lang, settings.customLocales);
     return { onMonitored: true, windowFocused, group, tab: activeTab, meta, whitelistMatch };
   } catch {
     return { onMonitored: false, windowFocused: false, group: null, tab: null, meta: null, whitelistMatch: { matched: false, reason: "" } };
@@ -399,7 +411,8 @@ async function enforceLockOnTab(tab) {
   if (!gs || (gs.lockMode !== "cooldown" && gs.lockMode !== "daily")) return false;
 
   const meta = await resolveTabMeta(tab.id, tab.url, null);
-  const wl = matchWhitelist(meta, settings.whitelist, resolveLang(settings.language));
+  const lang = resolveLang(settings.language, null, settings.customLocales);
+  const wl = matchWhitelist(meta, settings.whitelist, lang, settings.customLocales);
   if (wl.matched) return false;
 
   await redirectToBlocked(tab.id, group.id, gs.lockMode, tab.url);
@@ -424,7 +437,12 @@ async function closeGroupNonWhitelistedTabs(groupId) {
     if (!grp || grp.id !== groupId) continue;
 
     const meta = await resolveTabMeta(tab.id, tab.url, null);
-    const wl = matchWhitelist(meta, settings.whitelist, resolveLang(settings.language));
+    const wl = matchWhitelist(
+      meta,
+      settings.whitelist,
+      resolveLang(settings.language, null, settings.customLocales),
+      settings.customLocales
+    );
     if (!wl.matched) {
       toClose.push(tab.id);
     }
@@ -483,18 +501,20 @@ async function updateBadge(ctx) {
   const gs = state.groups[ctx.group.id];
   const rem = computeGroupRemaining(gs, ctx.group, settings, Date.now());
 
-  const lang = resolveLang(settings?.language);
+  const customLocales = settings?.customLocales || {};
+  const lang = resolveLang(settings?.language, null, customLocales);
+  const pack = getLocalePack(lang, customLocales);
 
   if (gs?.lockMode === "grace") {
     await setBadge(`${rem.graceRemainingSec}s`, PALETTE.urgent);
     return;
   }
   if (gs?.lockMode === "cooldown" || gs?.lockMode === "daily") {
-    await setBadge(lang === "zh" ? "休" : "OFF", PALETTE.urgent);
+    await setBadge(pack.meta.badgeCooldown || "OFF", PALETTE.urgent);
     return;
   }
   if (ctx.whitelistMatch.matched) {
-    await setBadge(lang === "zh" ? "白" : "WL", PALETTE.safe);
+    await setBadge(pack.meta.badgeWhitelist || "WL", PALETTE.safe);
     return;
   }
 
@@ -738,7 +758,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await runTick();
 
       const gs = state.groups[grp.id];
-      const wl = matchWhitelist(meta, settings.whitelist, resolveLang(settings.language));
+      const wl = matchWhitelist(
+        meta,
+        settings.whitelist,
+        resolveLang(settings.language, null, settings.customLocales),
+        settings.customLocales
+      );
       if (gs && (gs.lockMode === "cooldown" || gs.lockMode === "daily") && !wl.matched) {
         await redirectToBlocked(tabId, grp.id, gs.lockMode, url);
         return { ok: true, monitored: true, redirected: true, status: buildStatusPayload(tabId, meta) };
@@ -771,16 +796,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.type === "UPDATE_SETTINGS") {
-      const prevLang = resolveLang(settings.language);
+      const prevLang = resolveLang(settings.language, null, settings.customLocales);
+      const prevCustomSig = JSON.stringify(settings.customLocales || {});
       const candidate = mergeSettings(msg.settings);
-      const nextLang = resolveLang(candidate.language);
-      const check = isRelaxingSettings(settings, candidate, getAnyGroupLocked(), nextLang);
+      const nextCustom = candidate.customLocales || {};
+      const nextLang = resolveLang(candidate.language, null, nextCustom);
+      const check = isRelaxingSettings(settings, candidate, getAnyGroupLocked(), nextLang, nextCustom);
       if (check.relaxing && !msg.challengePassed) {
         return {
           ok: false,
           needChallenge: true,
           reasons: check.reasons,
-          error: t("err.challengeRelax", {}, nextLang),
+          error: t("err.challengeRelax", {}, nextLang, nextCustom),
         };
       }
       settings = await saveSettings(candidate);
@@ -788,20 +815,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await injectContentIntoMonitoredTabs();
       await runTick(true);
       await enforceLockOnAllTabs();
-      if (prevLang !== nextLang) {
+      if (prevLang !== nextLang || prevCustomSig !== JSON.stringify(nextCustom)) {
         broadcastToPorts([{ type: "LANGUAGE_CHANGED" }]);
       }
       return { ok: true, status: buildStatusPayload(sender.tab?.id ?? null) };
     }
 
     if (msg.type === "ADD_WHITELIST") {
-      const uiLang = resolveLang(settings.language);
+      const uiCustom = settings.customLocales || {};
+      const uiLang = resolveLang(settings.language, null, uiCustom);
       if (getAnyGroupLocked() && !msg.challengePassed) {
         return {
           ok: false,
           needChallenge: true,
-          reasons: [t("err.challengeWhitelistReason", {}, uiLang)],
-          error: t("err.challengeWhitelist", {}, uiLang),
+          reasons: [t("err.challengeWhitelistReason", {}, uiLang, uiCustom)],
+          error: t("err.challengeWhitelist", {}, uiLang, uiCustom),
         };
       }
 
@@ -882,12 +910,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.type === "REQUEST_EXTENSION") {
-      const uiLang = resolveLang(settings.language);
+      const uiCustom = settings.customLocales || {};
+      const uiLang = resolveLang(settings.language, null, uiCustom);
       if (!msg.challengePassed) {
-        return { ok: false, error: t("err.challengeExtend", {}, uiLang) };
+        return { ok: false, error: t("err.challengeExtend", {}, uiLang, uiCustom) };
       }
       const groupId = msg.groupId || settings.groups[0]?.id;
-      const res = applyGroupEmergencyExtension(state, settings, groupId, Date.now(), uiLang);
+      const res = applyGroupEmergencyExtension(state, settings, groupId, Date.now(), uiLang, uiCustom);
       if (!res.ok) return { ok: false, error: res.error };
 
       state = await saveState(res.state);

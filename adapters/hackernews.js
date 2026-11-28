@@ -15,13 +15,15 @@ const HOME_PATHS = new Set([
 
 export default {
   id: "hackernews",
-  name: { en: "Hacker News", zh: "Hacker News" },
-  shortTag: { en: "HN", zh: "HN" },
+  name: { en: "Hacker News", zh: "Hacker News", ja: "Hacker News", ko: "Hacker News" },
+  shortTag: { en: "HN", zh: "HN", ja: "HN", ko: "HN" },
   domains: ["news.ycombinator.com"],
-  creatorLabel: { en: "Submitter", zh: "作者账号" },
+  creatorLabel: { en: "Submitter", zh: "作者账号", ja: "投稿ユーザー", ko: "작성자" },
   creatorPlaceholder: {
     en: "User URL or username (e.g. pg)",
     zh: "用户链接或用户名（如 pg）",
+    ja: "ユーザーURL またはユーザー名（例：pg）",
+    ko: "사용자 URL 또는 사용자명 (예: pg)",
   },
   whitelistReasonKey: "wl.creatorHackernews",
   searchTemplate: "https://hn.algolia.com/?q={q}",

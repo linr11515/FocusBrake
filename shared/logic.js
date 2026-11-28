@@ -11,7 +11,7 @@ import {
   DEFAULT_SETTINGS,
   SCENARIO_PRESETS,
 } from "./constants.js";
-import { pickLocalized, resolveLang, t } from "./i18n.js";
+import { isValidLangCode, pickLocalized, resolveLang, t, validateLocalePack } from "./i18n.js";
 
 function pad2(n) {
   return String(n).padStart(2, "0");
@@ -220,12 +220,12 @@ export function resolvePartitionNames(tid, tname = "", tnameV2 = "") {
 /**
  * Matches page metadata against unified multi-site whitelist rules using pluggable adapters.
  */
-export function matchWhitelist(pageMeta, whitelist, lang = "en") {
+export function matchWhitelist(pageMeta, whitelist, lang = "en", customLocales = {}) {
   if (!pageMeta || !whitelist) {
     return { matched: false, reason: "" };
   }
 
-  const resolvedLang = resolveLang(lang);
+  const resolvedLang = resolveLang(lang, null, customLocales);
   const creators = Array.isArray(whitelist.creators) ? whitelist.creators : [];
   const legacyUpIds = Array.isArray(whitelist.upIds) ? whitelist.upIds : [];
   const allCreators = [
@@ -248,7 +248,12 @@ export function matchWhitelist(pageMeta, whitelist, lang = "en") {
         const displayName = c.name || c.id || "";
         return {
           matched: true,
-          reason: t(adapter.whitelistReasonKey || "wl.creatorGeneric", { name: displayName }, resolvedLang),
+          reason: t(
+            adapter.whitelistReasonKey || "wl.creatorGeneric",
+            { name: displayName },
+            resolvedLang,
+            customLocales
+          ),
           type: "creator",
         };
       }
@@ -275,7 +280,7 @@ export function matchWhitelist(pageMeta, whitelist, lang = "en") {
         if (cp.toLowerCase() === normalizedWp) {
           return {
             matched: true,
-            reason: t("wl.partition", { name: cp }, resolvedLang),
+            reason: t("wl.partition", { name: cp }, resolvedLang, customLocales),
             type: "partition",
           };
         }
@@ -297,7 +302,12 @@ export function matchWhitelist(pageMeta, whitelist, lang = "en") {
       if (pageBvid && pageBvid === normPattern) {
         return {
           matched: true,
-          reason: t("wl.video", { name: item?.label || normPattern.toUpperCase() }, resolvedLang),
+          reason: t(
+            "wl.video",
+            { name: item?.label || normPattern.toUpperCase() },
+            resolvedLang,
+            customLocales
+          ),
           type: "url",
         };
       }
@@ -306,14 +316,14 @@ export function matchWhitelist(pageMeta, whitelist, lang = "en") {
       if (pageYtId && pageYtId === id) {
         return {
           matched: true,
-          reason: t("wl.video", { name: item?.label || id }, resolvedLang),
+          reason: t("wl.video", { name: item?.label || id }, resolvedLang, customLocales),
           type: "url",
         };
       }
     } else if (normalizedPageUrl && normalizedPageUrl.startsWith(normPattern)) {
       return {
         matched: true,
-        reason: t("wl.url", { name: item?.label || normPattern }, resolvedLang),
+        reason: t("wl.url", { name: item?.label || normPattern }, resolvedLang, customLocales),
         type: "url",
       };
     }
@@ -327,7 +337,7 @@ export function matchWhitelist(pageMeta, whitelist, lang = "en") {
       if (k && titleLower.includes(k.toLowerCase())) {
         return {
           matched: true,
-          reason: t("wl.keyword", { name: k }, resolvedLang),
+          reason: t("wl.keyword", { name: k }, resolvedLang, customLocales),
           type: "keyword",
         };
       }
@@ -354,86 +364,85 @@ function whitelistSignatureSet(whitelist) {
 
 /**
  * Checks whether transitioning from `oldSettings` to `newSettings` relaxes rules.
- * Note: Changing UI `language` alone is never treated as relaxing restrictions.
+ * Note: Changing UI `language` or `customLocales` never counts as relaxing restrictions.
  */
-export function isRelaxingSettings(oldSettings, newSettings, anyGroupLocked = false, lang = "en") {
-  const resolvedLang = resolveLang(lang);
+export function isRelaxingSettings(
+  oldSettings,
+  newSettings,
+  anyGroupLocked = false,
+  lang = "en",
+  customLocales = {}
+) {
+  const resolvedLang = resolveLang(lang, null, customLocales);
+  const msg = (k, v = {}) => t(k, v, resolvedLang, customLocales);
   const reasons = [];
 
   if (Number(newSettings.graceSeconds) > Number(oldSettings.graceSeconds)) {
-    reasons.push(t("relax.grace", { old: oldSettings.graceSeconds, next: newSettings.graceSeconds }, resolvedLang));
+    reasons.push(msg("relax.grace", { old: oldSettings.graceSeconds, next: newSettings.graceSeconds }));
   }
   if (Number(newSettings.extendMinutes) > Number(oldSettings.extendMinutes)) {
-    reasons.push(t("relax.extendMin", { old: oldSettings.extendMinutes, next: newSettings.extendMinutes }, resolvedLang));
+    reasons.push(msg("relax.extendMin", { old: oldSettings.extendMinutes, next: newSettings.extendMinutes }));
   }
   if (Number(newSettings.dailyMaxExtensions) > Number(oldSettings.dailyMaxExtensions)) {
-    reasons.push(t("relax.extendMax", { old: oldSettings.dailyMaxExtensions, next: newSettings.dailyMaxExtensions }, resolvedLang));
+    reasons.push(msg("relax.extendMax", { old: oldSettings.dailyMaxExtensions, next: newSettings.dailyMaxExtensions }));
   }
   if (Number(newSettings.challengeSeconds) < Number(oldSettings.challengeSeconds)) {
-    reasons.push(t("relax.challengeSec", { old: oldSettings.challengeSeconds, next: newSettings.challengeSeconds }, resolvedLang));
+    reasons.push(msg("relax.challengeSec", { old: oldSettings.challengeSeconds, next: newSettings.challengeSeconds }));
   }
   if (Number(newSettings.resetHour) !== Number(oldSettings.resetHour)) {
     reasons.push(
-      t(
-        "relax.resetHour",
-        { old: pad2(oldSettings.resetHour), next: pad2(newSettings.resetHour) },
-        resolvedLang
-      )
+      msg("relax.resetHour", { old: pad2(oldSettings.resetHour), next: pad2(newSettings.resetHour) })
     );
   }
   if (Boolean(oldSettings.intentGateEnabled) && !Boolean(newSettings.intentGateEnabled)) {
-    reasons.push(t("relax.intentDisable", {}, resolvedLang));
+    reasons.push(msg("relax.intentDisable"));
   }
   if (
     Boolean(newSettings.intentGateEnabled) &&
     Number(newSettings.intentGateSeconds) < Number(oldSettings.intentGateSeconds)
   ) {
     reasons.push(
-      t(
-        "relax.intentShorten",
-        { old: oldSettings.intentGateSeconds, next: newSettings.intentGateSeconds },
-        resolvedLang
-      )
+      msg("relax.intentShorten", {
+        old: oldSettings.intentGateSeconds,
+        next: newSettings.intentGateSeconds,
+      })
     );
   }
   if (Boolean(oldSettings.popupWarnEnabled) && !Boolean(newSettings.popupWarnEnabled)) {
-    reasons.push(t("relax.popupWarnDisable", {}, resolvedLang));
+    reasons.push(msg("relax.popupWarnDisable"));
   }
   if (anyGroupLocked && Boolean(oldSettings.minimalHomeEnabled) && !Boolean(newSettings.minimalHomeEnabled)) {
-    reasons.push(t("relax.minimalDisable", {}, resolvedLang));
+    reasons.push(msg("relax.minimalDisable"));
   }
   if (anyGroupLocked && !Boolean(oldSettings.pauseOnHomeEnabled) && Boolean(newSettings.pauseOnHomeEnabled)) {
-    reasons.push(t("relax.pauseHomeEnable", {}, resolvedLang));
+    reasons.push(msg("relax.pauseHomeEnable"));
   }
   if (Boolean(newSettings.studyRewardEnabled)) {
     if (!Boolean(oldSettings.studyRewardEnabled)) {
-      reasons.push(t("relax.studyEnable", {}, resolvedLang));
+      reasons.push(msg("relax.studyEnable"));
     } else {
       if (Number(newSettings.studyMinutesPerReward) < Number(oldSettings.studyMinutesPerReward)) {
         reasons.push(
-          t(
-            "relax.studyUnit",
-            { old: oldSettings.studyMinutesPerReward, next: newSettings.studyMinutesPerReward },
-            resolvedLang
-          )
+          msg("relax.studyUnit", {
+            old: oldSettings.studyMinutesPerReward,
+            next: newSettings.studyMinutesPerReward,
+          })
         );
       }
       if (Number(newSettings.rewardMinutesPerUnit) > Number(oldSettings.rewardMinutesPerUnit)) {
         reasons.push(
-          t(
-            "relax.rewardUnit",
-            { old: oldSettings.rewardMinutesPerUnit, next: newSettings.rewardMinutesPerUnit },
-            resolvedLang
-          )
+          msg("relax.rewardUnit", {
+            old: oldSettings.rewardMinutesPerUnit,
+            next: newSettings.rewardMinutesPerUnit,
+          })
         );
       }
       if (Number(newSettings.maxDailyStudyRewardMin) > Number(oldSettings.maxDailyStudyRewardMin)) {
         reasons.push(
-          t(
-            "relax.rewardCap",
-            { old: oldSettings.maxDailyStudyRewardMin, next: newSettings.maxDailyStudyRewardMin },
-            resolvedLang
-          )
+          msg("relax.rewardCap", {
+            old: oldSettings.maxDailyStudyRewardMin,
+            next: newSettings.maxDailyStudyRewardMin,
+          })
         );
       }
     }
@@ -445,33 +454,37 @@ export function isRelaxingSettings(oldSettings, newSettings, anyGroupLocked = fa
     const ng = newGroupMap.get(og.id);
     if (!ng) {
       if (og.enabled !== false && (og.domains || []).length > 0) {
-        reasons.push(t("relax.deleteGroup", { name: og.name }, resolvedLang));
+        reasons.push(msg("relax.deleteGroup", { name: og.name }));
       }
       continue;
     }
     if (og.enabled !== false && ng.enabled === false) {
-      reasons.push(t("relax.disableGroup", { name: og.name }, resolvedLang));
+      reasons.push(msg("relax.disableGroup", { name: og.name }));
     }
     const newDomSet = new Set((ng.domains || []).map(normalizeDomain));
     for (const od of og.domains || []) {
       const nd = normalizeDomain(od);
       if (nd && !newDomSet.has(nd)) {
-        reasons.push(t("relax.removeDomain", { name: og.name, domain: nd }, resolvedLang));
+        reasons.push(msg("relax.removeDomain", { name: og.name, domain: nd }));
       }
     }
     if (Number(ng.sessionLimitMin) > Number(og.sessionLimitMin)) {
       reasons.push(
-        t("relax.groupSession", { name: og.name, old: og.sessionLimitMin, next: ng.sessionLimitMin }, resolvedLang)
+        msg("relax.groupSession", {
+          name: og.name,
+          old: og.sessionLimitMin,
+          next: ng.sessionLimitMin,
+        })
       );
     }
     if (Number(ng.dailyLimitMin) > Number(og.dailyLimitMin)) {
       reasons.push(
-        t("relax.groupDaily", { name: og.name, old: og.dailyLimitMin, next: ng.dailyLimitMin }, resolvedLang)
+        msg("relax.groupDaily", { name: og.name, old: og.dailyLimitMin, next: ng.dailyLimitMin })
       );
     }
     if (Number(ng.cooldownMin) < Number(og.cooldownMin)) {
       reasons.push(
-        t("relax.groupCooldown", { name: og.name, old: og.cooldownMin, next: ng.cooldownMin }, resolvedLang)
+        msg("relax.groupCooldown", { name: og.name, old: og.cooldownMin, next: ng.cooldownMin })
       );
     }
   }
@@ -481,25 +494,25 @@ export function isRelaxingSettings(oldSettings, newSettings, anyGroupLocked = fa
     const newSig = whitelistSignatureSet(newSettings.whitelist);
     for (const k of newSig.cSet) {
       if (!oldSig.cSet.has(k)) {
-        reasons.push(t("relax.lockWhitelistCreator", {}, resolvedLang));
+        reasons.push(msg("relax.lockWhitelistCreator"));
         break;
       }
     }
     for (const k of newSig.pSet) {
       if (!oldSig.pSet.has(k)) {
-        reasons.push(t("relax.lockWhitelistPart", {}, resolvedLang));
+        reasons.push(msg("relax.lockWhitelistPart"));
         break;
       }
     }
     for (const k of newSig.uSet) {
       if (!oldSig.uSet.has(k)) {
-        reasons.push(t("relax.lockWhitelistUrl", {}, resolvedLang));
+        reasons.push(msg("relax.lockWhitelistUrl"));
         break;
       }
     }
     for (const k of newSig.kSet) {
       if (!oldSig.kSet.has(k)) {
-        reasons.push(t("relax.lockWhitelistKw", {}, resolvedLang));
+        reasons.push(msg("relax.lockWhitelistKw"));
         break;
       }
     }
@@ -512,12 +525,12 @@ export function isRelaxingSettings(oldSettings, newSettings, anyGroupLocked = fa
 }
 
 /**
- * Validates and sanitizes an imported JSON configuration payload (v2.0 or v2.1 wrapped format).
+ * Validates and sanitizes an imported JSON configuration payload (v2.0 / v2.1 / v2.2 / v2.3 wrapped format).
  */
-export function validateImportedConfig(raw, lang = "en") {
-  const resolvedLang = resolveLang(lang);
+export function validateImportedConfig(raw, lang = "en", customLocales = {}) {
+  const resolvedLang = resolveLang(lang, null, customLocales);
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { ok: false, error: t("err.importInvalid", {}, resolvedLang) };
+    return { ok: false, error: t("err.importInvalid", {}, resolvedLang, customLocales) };
   }
 
   const source =
@@ -526,7 +539,7 @@ export function validateImportedConfig(raw, lang = "en") {
       : raw;
 
   if (!Array.isArray(source.groups) || source.groups.length === 0) {
-    return { ok: false, error: t("err.importNoGroups", {}, resolvedLang) };
+    return { ok: false, error: t("err.importNoGroups", {}, resolvedLang, customLocales) };
   }
 
   const sanitizedGroups = [];
@@ -587,11 +600,24 @@ export function validateImportedConfig(raw, lang = "en") {
     new Set((Array.isArray(wl.keywords) ? wl.keywords : []).map((k) => String(k || "").trim()).filter(Boolean))
   );
 
+  const importedCustomLocales = {};
+  if (source.customLocales && typeof source.customLocales === "object" && !Array.isArray(source.customLocales)) {
+    for (const [k, pack] of Object.entries(source.customLocales)) {
+      const checked = validateLocalePack(
+        { ...pack, meta: { ...(pack?.meta || {}), code: pack?.meta?.code || k } },
+        resolvedLang,
+        customLocales
+      );
+      if (checked.ok && checked.pack) {
+        importedCustomLocales[checked.pack.meta.code] = checked.pack;
+      }
+    }
+  }
+
+  const cleanLang = String(source.language || "auto").trim().toLowerCase();
   const sanitized = {
-    language:
-      source.language === "en" || source.language === "zh" || source.language === "auto"
-        ? source.language
-        : "auto",
+    language: cleanLang === "auto" || isValidLangCode(cleanLang) ? cleanLang : "auto",
+    customLocales: importedCustomLocales,
     resetHour: clampInt(source.resetHour, 0, 23, DEFAULT_SETTINGS.resetHour),
     graceSeconds: clampInt(source.graceSeconds, 3, 60, DEFAULT_SETTINGS.graceSeconds),
     extendMinutes: clampInt(source.extendMinutes, 1, 60, DEFAULT_SETTINGS.extendMinutes),
@@ -651,10 +677,10 @@ export function validateImportedConfig(raw, lang = "en") {
 /**
  * Applies a curated scenario preset on top of `currentSettings` while preserving user language and existing whitelist entries.
  */
-export function applyScenarioPreset(currentSettings, presetId, lang = "en") {
+export function applyScenarioPreset(currentSettings, presetId, lang = "en", customLocales = {}) {
   const preset = SCENARIO_PRESETS.find((p) => p.id === presetId);
   if (!preset) return null;
-  const resolvedLang = resolveLang(lang);
+  const resolvedLang = resolveLang(lang, null, customLocales);
   const base = currentSettings || DEFAULT_SETTINGS;
 
   const groups = preset.groups.map((g) => ({
@@ -1115,15 +1141,16 @@ export function applyGroupEmergencyExtension(
   settings,
   groupId,
   nowMs = Date.now(),
-  lang = "en"
+  lang = "en",
+  customLocales = {}
 ) {
-  const resolvedLang = resolveLang(lang);
+  const resolvedLang = resolveLang(lang, null, customLocales);
   const state = ensureDayConsistency(prevState, settings, nowMs);
   const maxExt = Math.max(0, Number(settings.dailyMaxExtensions || 0));
   if (state.extensionsUsedToday >= maxExt) {
     return {
       ok: false,
-      error: t("err.maxExtensions", { max: maxExt }, resolvedLang),
+      error: t("err.maxExtensions", { max: maxExt }, resolvedLang, customLocales),
       state,
     };
   }
@@ -1131,7 +1158,7 @@ export function applyGroupEmergencyExtension(
   const gc = (settings?.groups || []).find((g) => g.id === groupId);
   const gs = state.groups[groupId];
   if (!gc || !gs) {
-    return { ok: false, error: t("err.groupNotFound", {}, resolvedLang), state };
+    return { ok: false, error: t("err.groupNotFound", {}, resolvedLang, customLocales), state };
   }
 
   const extendMin = Math.max(1, Number(settings.extendMinutes || 10));

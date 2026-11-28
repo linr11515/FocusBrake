@@ -2,13 +2,15 @@ import { extractBilibiliIds, hostMatches } from "./helpers.js";
 
 export default {
   id: "bilibili",
-  name: { en: "Bilibili", zh: "B站" },
-  shortTag: { en: "Bili", zh: "B站" },
+  name: { en: "Bilibili", zh: "B站", ja: "Bilibili", ko: "Bilibili" },
+  shortTag: { en: "Bili", zh: "B站", ja: "Bili", ko: "Bili" },
   domains: ["bilibili.com"],
-  creatorLabel: { en: "Creator (UP)", zh: "UP 主" },
+  creatorLabel: { en: "Creator (UP)", zh: "UP 主", ja: "投稿者 (UP)", ko: "업로더 (UP)" },
   creatorPlaceholder: {
     en: "Space URL or UID (e.g. 946974)",
     zh: "UID 或主页链接（如 946974）",
+    ja: "Space URL または UID（例：946974）",
+    ko: "Space URL 또는 UID (예: 946974)",
   },
   whitelistReasonKey: "wl.creatorBilibili",
   searchTemplate: "https://search.bilibili.com/all?keyword={q}",

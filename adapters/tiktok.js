@@ -4,13 +4,15 @@ const HOME_PATHS = new Set(["", "/", "/index.html", "/foryou", "/following", "/e
 
 export default {
   id: "tiktok",
-  name: { en: "TikTok", zh: "TikTok" },
-  shortTag: { en: "TT", zh: "TT" },
+  name: { en: "TikTok", zh: "TikTok", ja: "TikTok", ko: "TikTok" },
+  shortTag: { en: "TT", zh: "TT", ja: "TT", ko: "TT" },
   domains: ["tiktok.com"],
-  creatorLabel: { en: "Creator", zh: "TikTok 作者" },
+  creatorLabel: { en: "Creator", zh: "TikTok 作者", ja: "クリエイター", ko: "크리에이터" },
   creatorPlaceholder: {
     en: "Profile URL or @handle (e.g. @3blue1brown)",
     zh: "作者主页链接或 @handle",
+    ja: "プロフィールURL または @handle",
+    ko: "프로필 URL 또는 @handle",
   },
   whitelistReasonKey: "wl.creatorTiktok",
   searchTemplate: "https://www.tiktok.com/search?q={q}",

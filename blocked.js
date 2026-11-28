@@ -1,12 +1,19 @@
 import { buildCreatorPortalLink } from "./adapters/registry.js";
 import { runCalmChallenge } from "./shared/challenge.js";
 import { PALETTE } from "./shared/constants.js";
-import { applyDomI18n, pickLocalized, resolveLang, t } from "./shared/i18n.js";
+import {
+  applyDomI18n,
+  getLocalePack,
+  pickLocalized,
+  populateLangSelect,
+  resolveLang,
+  t,
+} from "./shared/i18n.js";
 import { formatHHMMSS, formatMMSS } from "./shared/logic.js";
 
 const lockPillEl = document.getElementById("lock-pill");
 const lockTitleEl = document.getElementById("lock-title");
-const btnLangToggle = document.getElementById("btn-lang-toggle");
+const langSelect = document.getElementById("lang-select");
 const countdownLabelEl = document.getElementById("countdown-label");
 const countdownValueEl = document.getElementById("countdown-value");
 const usageSummaryEl = document.getElementById("usage-summary");
@@ -21,11 +28,19 @@ const groupId = params.get("group") || "";
 const fromUrl = params.get("from") || "https://www.bilibili.com";
 
 let latestStatus = null;
-let lastRenderedLang = "";
+let lastRenderedLangSig = "";
+
+function customLocalesMap() {
+  return latestStatus?.settings?.customLocales || {};
+}
 
 function currentLang() {
   if (latestStatus?.lang) return latestStatus.lang;
-  return resolveLang(latestStatus?.settings?.language || "auto");
+  return resolveLang(latestStatus?.settings?.language || "auto", null, customLocalesMap());
+}
+
+function tr(key, vars = {}) {
+  return t(key, vars, currentLang(), customLocalesMap());
 }
 
 function sendBg(msg) {
@@ -37,13 +52,16 @@ function sendBg(msg) {
 }
 
 function syncStaticI18n(lang) {
-  if (lastRenderedLang === lang) return;
-  lastRenderedLang = lang;
-  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  document.title = t("blocked.pageTitle", {}, lang);
-  applyDomI18n(document, lang);
-  btnLangToggle.textContent = t("common.langToggle", {}, lang);
-  btnLangToggle.title = t("common.langToggleTitle", {}, lang);
+  const custom = customLocalesMap();
+  const langSetting = latestStatus?.settings?.language || "auto";
+  const sig = `${lang}|${langSetting}|${Object.keys(custom).join(",")}`;
+  if (lastRenderedLangSig === sig) return;
+  lastRenderedLangSig = sig;
+  const pack = getLocalePack(lang, custom);
+  document.documentElement.lang = pack.meta.htmlLang || lang;
+  document.title = t("blocked.pageTitle", {}, lang, custom);
+  applyDomI18n(document, lang, custom);
+  populateLangSelect(langSelect, langSetting, lang, custom);
 }
 
 function renderPortalLinks(settings, lang) {
@@ -81,8 +99,8 @@ function renderPortalLinks(settings, lang) {
     if (kws.length > 0) hints.push(kws.join(", "));
     const hintText =
       hints.length > 0
-        ? t("blocked.portalEmptyHint", { hints: hints.join(" / ") }, lang)
-        : t("blocked.portalNoRules", {}, lang);
+        ? tr("blocked.portalEmptyHint", { hints: hints.join(" / ") })
+        : tr("blocked.portalNoRules");
     portalLinksEl.innerHTML = `<span class="portal-empty">${hintText}</span>`;
     return;
   }
@@ -109,67 +127,61 @@ function renderStatus() {
     activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0);
   const resetStr = String(settings.resetHour).padStart(2, "0");
 
-  usageSummaryEl.textContent = t(
-    "blocked.usageSummary",
-    { name: activeGroup.name, used: dailyUsedMin, total: dailyBudgetMin, hour: resetStr },
-    lang
-  );
+  usageSummaryEl.textContent = tr("blocked.usageSummary", {
+    name: activeGroup.name,
+    used: dailyUsedMin,
+    total: dailyBudgetMin,
+    hour: resetStr,
+  });
 
   const studyHint = settings.studyRewardEnabled
-    ? t(
-        "blocked.studyHint",
-        { unit: settings.studyMinutesPerReward, reward: settings.rewardMinutesPerUnit },
-        lang
-      )
+    ? tr("blocked.studyHint", {
+        unit: settings.studyMinutesPerReward,
+        reward: settings.rewardMinutesPerUnit,
+      })
     : "";
-  streakSummaryEl.textContent = t(
-    "blocked.streakSummary",
-    {
-      blocked: gs.blockedAttemptsToday || 0,
-      streak: state.streakDays || 0,
-      studyHint,
-    },
-    lang
-  );
+  streakSummaryEl.textContent = tr("blocked.streakSummary", {
+    blocked: gs.blockedAttemptsToday || 0,
+    streak: state.streakDays || 0,
+    studyHint,
+  });
 
   const extLeft = Math.max(0, settings.dailyMaxExtensions - state.extensionsUsedToday);
-  btnExtend.textContent = t(
-    "blocked.btnExtend",
-    { min: settings.extendMinutes, left: extLeft },
-    lang
-  );
+  btnExtend.textContent = tr("blocked.btnExtend", {
+    min: settings.extendMinutes,
+    left: extLeft,
+  });
   btnExtend.disabled = extLeft <= 0 || gs.lockMode === "none";
 
   if (gs.lockMode === "cooldown") {
-    lockPillEl.textContent = t(
-      "blocked.pillCooldown",
-      { name: activeGroup.name, limit: activeGroup.sessionLimitMin },
-      lang
-    );
+    lockPillEl.textContent = tr("blocked.pillCooldown", {
+      name: activeGroup.name,
+      limit: activeGroup.sessionLimitMin,
+    });
     lockPillEl.style.background = "#fef2f2";
     lockPillEl.style.color = PALETTE.urgent;
-    lockTitleEl.textContent = t("blocked.titleCooldown", {}, lang);
-    countdownLabelEl.textContent = t("blocked.labelCooldown", {}, lang);
+    lockTitleEl.textContent = tr("blocked.titleCooldown");
+    countdownLabelEl.textContent = tr("blocked.labelCooldown");
     countdownValueEl.textContent = formatMMSS(remaining.cooldownRemainingSec);
     countdownValueEl.style.color = PALETTE.urgent;
     btnBack.style.display = "none";
     btnExtend.style.display = "inline-block";
   } else if (gs.lockMode === "daily") {
-    lockPillEl.textContent = t("blocked.pillDaily", { name: activeGroup.name }, lang);
+    lockPillEl.textContent = tr("blocked.pillDaily", { name: activeGroup.name });
     lockPillEl.style.background = "#fef2f2";
     lockPillEl.style.color = PALETTE.urgent;
-    lockTitleEl.textContent = t("blocked.titleDaily", {}, lang);
-    countdownLabelEl.textContent = t("blocked.labelDaily", { hour: resetStr }, lang);
+    lockTitleEl.textContent = tr("blocked.titleDaily");
+    countdownLabelEl.textContent = tr("blocked.labelDaily", { hour: resetStr });
     countdownValueEl.textContent = formatHHMMSS(Math.max(0, Math.ceil((nextResetAt - nowMs) / 1000)));
     countdownValueEl.style.color = PALETTE.urgent;
     btnBack.style.display = "none";
     btnExtend.style.display = "inline-block";
   } else {
-    lockPillEl.textContent = t("blocked.pillUnlocked", { name: activeGroup.name }, lang);
+    lockPillEl.textContent = tr("blocked.pillUnlocked", { name: activeGroup.name });
     lockPillEl.style.background = "#ecfdf5";
     lockPillEl.style.color = PALETTE.safe;
-    lockTitleEl.textContent = t("blocked.titleUnlocked", {}, lang);
-    countdownLabelEl.textContent = t("blocked.labelUnlocked", {}, lang);
+    lockTitleEl.textContent = tr("blocked.titleUnlocked");
+    countdownLabelEl.textContent = tr("blocked.labelUnlocked");
     countdownValueEl.textContent = formatMMSS(remaining.effectiveRemainingSec);
     countdownValueEl.style.color = PALETTE.safe;
     btnBack.style.display = "inline-block";
@@ -179,9 +191,9 @@ function renderStatus() {
   renderPortalLinks(settings, lang);
 }
 
-btnLangToggle.addEventListener("click", async () => {
+langSelect.addEventListener("change", async () => {
   if (!latestStatus?.settings) return;
-  const nextLang = currentLang() === "zh" ? "en" : "zh";
+  const nextLang = langSelect.value || "auto";
   const resp = await sendBg({
     type: "UPDATE_SETTINGS",
     settings: { ...latestStatus.settings, language: nextLang },
@@ -204,17 +216,16 @@ btnBack.addEventListener("click", () => {
 btnExtend.addEventListener("click", async () => {
   if (!latestStatus?.activeGroup) return;
   const lang = currentLang();
+  const customLocales = customLocalesMap();
   const gid = latestStatus.activeGroup.id;
   const ok = await runCalmChallenge({
     lang,
-    title: t(
-      "popup.extendModalTitle",
-      { name: latestStatus.activeGroup.name, min: latestStatus.settings.extendMinutes },
-      lang
-    ),
-    reasons: [
-      t("popup.extendModalReason", { max: latestStatus.settings.dailyMaxExtensions }, lang),
-    ],
+    customLocales,
+    title: tr("popup.extendModalTitle", {
+      name: latestStatus.activeGroup.name,
+      min: latestStatus.settings.extendMinutes,
+    }),
+    reasons: [tr("popup.extendModalReason", { max: latestStatus.settings.dailyMaxExtensions })],
     seconds: latestStatus.settings.challengeSeconds,
   });
   if (!ok) return;

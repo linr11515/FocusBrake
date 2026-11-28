@@ -1,5 +1,5 @@
 import { PALETTE } from "./constants.js";
-import { getChallengeSentence, resolveLang, t } from "./i18n.js";
+import { getChallengeSentence, getLocalePack, resolveLang, t } from "./i18n.js";
 
 let styleInjected = false;
 
@@ -146,23 +146,19 @@ function ensureChallengeStyles() {
   styleInjected = true;
 }
 
-/**
- * Opens an anti-impulse Calm Challenge modal.
- * Countdown pauses automatically if the tab/popup is hidden.
- * Paste/drop is blocked on the confirmation input.
- * Resolves `true` if user passes, `false` if cancelled.
- */
 export function runCalmChallenge({
   lang = "auto",
+  customLocales = {},
   title,
   reasons = [],
   seconds = 30,
   sentence,
 } = {}) {
   ensureChallengeStyles();
-  const resolvedLang = resolveLang(lang);
-  const effectiveTitle = title || t("challenge.title", {}, resolvedLang);
-  const effectiveSentence = sentence || getChallengeSentence(resolvedLang);
+  const resolvedLang = resolveLang(lang, null, customLocales);
+  const pack = getLocalePack(resolvedLang, customLocales);
+  const effectiveTitle = title || t("challenge.title", {}, resolvedLang, customLocales);
+  const effectiveSentence = sentence || getChallengeSentence(resolvedLang, customLocales);
 
   return new Promise((resolve) => {
     let remaining = Math.max(1, Math.round(Number(seconds) || 30));
@@ -174,11 +170,11 @@ export function runCalmChallenge({
     const card = document.createElement("div");
     card.className = "bg-ch-card";
 
-    const sep = resolvedLang === "zh" ? "；" : "; ";
+    const sep = pack.meta.listSep || "; ";
     const reasonText =
       Array.isArray(reasons) && reasons.length > 0
         ? reasons.join(sep)
-        : t("challenge.defaultReason", {}, resolvedLang);
+        : t("challenge.defaultReason", {}, resolvedLang, customLocales);
 
     card.innerHTML = `
       <h3 class="bg-ch-title">⏳ <span></span></h3>
@@ -199,8 +195,18 @@ export function runCalmChallenge({
 
     card.querySelector(".bg-ch-title span").textContent = effectiveTitle;
     card.querySelector(".bg-ch-reason").textContent = reasonText;
-    card.querySelector(".bg-ch-timer-status").textContent = t("challenge.timerThink", {}, resolvedLang);
-    card.querySelector(".bg-ch-label").textContent = t("challenge.inputLabel", {}, resolvedLang);
+    card.querySelector(".bg-ch-timer-status").textContent = t(
+      "challenge.timerThink",
+      {},
+      resolvedLang,
+      customLocales
+    );
+    card.querySelector(".bg-ch-label").textContent = t(
+      "challenge.inputLabel",
+      {},
+      resolvedLang,
+      customLocales
+    );
     card.querySelector(".bg-ch-quote").textContent = effectiveSentence;
 
     const timerStatusEl = card.querySelector(".bg-ch-timer-status");
@@ -210,9 +216,12 @@ export function runCalmChallenge({
     const cancelBtn = card.querySelector(".bg-ch-btn-cancel");
     const confirmBtn = card.querySelector(".bg-ch-btn-confirm");
 
-    inputEl.setAttribute("placeholder", t("challenge.inputPlaceholder", {}, resolvedLang));
-    cancelBtn.textContent = t("challenge.cancel", {}, resolvedLang);
-    confirmBtn.textContent = t("challenge.confirm", {}, resolvedLang);
+    inputEl.setAttribute(
+      "placeholder",
+      t("challenge.inputPlaceholder", {}, resolvedLang, customLocales)
+    );
+    cancelBtn.textContent = t("challenge.cancel", {}, resolvedLang, customLocales);
+    confirmBtn.textContent = t("challenge.confirm", {}, resolvedLang, customLocales);
 
     function updateButtonState() {
       const matched = inputEl.value.trim() === effectiveSentence;
@@ -220,13 +229,18 @@ export function runCalmChallenge({
       confirmBtn.disabled = !(matched && timerDone);
 
       if (timerDone && !matched) {
-        hintEl.textContent = t("challenge.hintNeedInput", {}, resolvedLang);
+        hintEl.textContent = t("challenge.hintNeedInput", {}, resolvedLang, customLocales);
         hintEl.style.color = PALETTE.warning;
       } else if (timerDone && matched) {
-        hintEl.textContent = t("challenge.hintReady", {}, resolvedLang);
+        hintEl.textContent = t("challenge.hintReady", {}, resolvedLang, customLocales);
         hintEl.style.color = PALETTE.safe;
       } else {
-        hintEl.textContent = t("challenge.hintWait", { sec: remaining }, resolvedLang);
+        hintEl.textContent = t(
+          "challenge.hintWait",
+          { sec: remaining },
+          resolvedLang,
+          customLocales
+        );
         hintEl.style.color = PALETTE.muted;
       }
     }
@@ -243,9 +257,9 @@ export function runCalmChallenge({
 
     function onVisChange() {
       if (document.hidden && remaining > 0) {
-        timerStatusEl.textContent = t("challenge.timerPaused", {}, resolvedLang);
+        timerStatusEl.textContent = t("challenge.timerPaused", {}, resolvedLang, customLocales);
       } else if (remaining > 0) {
-        timerStatusEl.textContent = t("challenge.timerThink", {}, resolvedLang);
+        timerStatusEl.textContent = t("challenge.timerThink", {}, resolvedLang, customLocales);
       }
     }
 
@@ -257,9 +271,9 @@ export function runCalmChallenge({
         remaining -= 1;
         timerNumEl.textContent = `${remaining}s`;
         if (remaining <= 0) {
-          timerNumEl.textContent = t("challenge.timerDoneWord", {}, resolvedLang);
+          timerNumEl.textContent = t("challenge.timerDoneWord", {}, resolvedLang, customLocales);
           timerNumEl.classList.add("done");
-          timerStatusEl.textContent = t("challenge.timerDone", {}, resolvedLang);
+          timerStatusEl.textContent = t("challenge.timerDone", {}, resolvedLang, customLocales);
         }
         updateButtonState();
       }
@@ -267,7 +281,7 @@ export function runCalmChallenge({
 
     inputEl.addEventListener("paste", (e) => {
       e.preventDefault();
-      hintEl.textContent = t("challenge.hintNoPaste", {}, resolvedLang);
+      hintEl.textContent = t("challenge.hintNoPaste", {}, resolvedLang, customLocales);
       hintEl.style.color = PALETTE.urgent;
     });
     inputEl.addEventListener("drop", (e) => {

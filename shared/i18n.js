@@ -1,510 +1,50 @@
-export const CHALLENGE_SENTENCES = {
-  zh: "我确认此次调整经过冷静思考，不会因此继续沉迷刷视频",
-  en: "I confirm this adjustment is deliberate and will not lead to mindless scrolling",
-};
+import { BUILTIN_LOCALES, BUILTIN_LOCALE_MAP, getBuiltinLocale } from "../locales/registry.js";
 
-export const MESSAGES = {
-  en: {
-    "common.loading": "Loading…",
-    "common.version": "v2.2.0",
-    "common.langToggle": "中文",
-    "common.langToggleTitle": "Switch to 简体中文",
-    "common.minsUnit": "min",
-    "common.minShort": "m",
-    "common.secShort": "s",
-    "common.days": "{n}d",
-    "common.times": "{n}",
-    "common.remove": "Remove",
-    "common.add": "Add",
+const BASE_LOCALE = BUILTIN_LOCALE_MAP.en;
+const LANG_CODE_REGEX = /^[a-z]{2,8}(?:-[a-z0-9]{2,8})?$/i;
 
-    // Challenge modal
-    "challenge.title": "Calm Confirmation",
-    "challenge.defaultReason": "You are relaxing restrictions or requesting an emergency extension.",
-    "challenge.timerThink": "Think carefully (pauses when tab is hidden)",
-    "challenge.timerPaused": "Page hidden, countdown paused…",
-    "challenge.timerDone": "Calm period complete",
-    "challenge.timerDoneWord": "Done",
-    "challenge.inputLabel": "Type the confirmation phrase below (paste disabled):",
-    "challenge.inputPlaceholder": "Type the exact phrase above…",
-    "challenge.hintWait": "Wait {sec}s and type the exact confirmation phrase",
-    "challenge.hintNeedInput": "Countdown complete — type the exact phrase above",
-    "challenge.hintReady": "Verified — ready to confirm",
-    "challenge.hintNoPaste": "Paste is disabled — please type manually",
-    "challenge.cancel": "Cancel & Stay Focused",
-    "challenge.confirm": "Confirm Action",
+export const CHALLENGE_SENTENCES = Object.fromEntries(
+  BUILTIN_LOCALES.map((loc) => [loc.meta.code, loc.meta.challengeSentence])
+);
 
-    // Logic & Whitelist reasons
-    "wl.creatorBilibili": "Whitelist Creator: {name}",
-    "wl.creatorYoutube": "Whitelist Channel: {name}",
-    "wl.creatorX": "Whitelist Account: {name}",
-    "wl.creatorReddit": "Whitelist Subreddit: {name}",
-    "wl.creatorDouyin": "Whitelist Creator: {name}",
-    "wl.creatorXhs": "Whitelist Creator: {name}",
-    "wl.creatorZhihu": "Whitelist Zhihu Author/Topic: {name}",
-    "wl.creatorWeibo": "Whitelist Weibo Blogger: {name}",
-    "wl.creatorKuaishou": "Whitelist Kuaishou Creator: {name}",
-    "wl.creatorTiktok": "Whitelist TikTok Creator: {name}",
-    "wl.creatorInstagram": "Whitelist Instagram Account: {name}",
-    "wl.creatorTwitch": "Whitelist Twitch Channel: {name}",
-    "wl.creatorFacebook": "Whitelist Facebook Page/Group: {name}",
-    "wl.creatorHackernews": "Whitelist HN Submitter: {name}",
-    "wl.creatorGeneric": "Whitelist Creator: {name}",
-    "wl.partition": "Whitelist Partition: {name}",
-    "wl.video": "Whitelist Video: {name}",
-    "wl.url": "Whitelist URL: {name}",
-    "wl.keyword": "Whitelist Keyword: {name}",
+export const MESSAGES = Object.fromEntries(
+  BUILTIN_LOCALES.map((loc) => [loc.meta.code, loc.messages])
+);
 
-    // Relax reasons
-    "relax.grace": "Grace period increased from {old}s to {next}s",
-    "relax.extendMin": "Extension duration increased from {old}m to {next}m",
-    "relax.extendMax": "Max daily extensions increased from {old} to {next}",
-    "relax.challengeSec": "Calm challenge wait shortened from {old}s to {next}s",
-    "relax.resetHour": "Daily reset hour changed from {old}:00 to {next}:00",
-    "relax.intentDisable": "Disabled Mindful Intent Gate",
-    "relax.intentShorten": "Intent Gate shortened from {old}s to {next}s",
-    "relax.popupWarnDisable": "Disabled 5m / 1m warning popups",
-    "relax.minimalDisable": "Disabled Minimal Homepage while a group is locked/active",
-    "relax.pauseHomeEnable": "Enabled Pause on Homepage while a group is locked/active",
-    "relax.studyEnable": "Enabled Study-to-Earn rewards",
-    "relax.studyUnit": "Study threshold lowered from {old}m to {next}m",
-    "relax.rewardUnit": "Reward per unit increased from {old}m to {next}m",
-    "relax.rewardCap": "Daily study reward cap increased from {old}m to {next}m",
-    "relax.deleteGroup": "Deleted monitored group \"{name}\"",
-    "relax.disableGroup": "Disabled monitored group \"{name}\"",
-    "relax.removeDomain": "Removed {domain} from \"{name}\"",
-    "relax.groupSession": "\"{name}\" session limit increased from {old}m to {next}m",
-    "relax.groupDaily": "\"{name}\" daily limit increased from {old}m to {next}m",
-    "relax.groupCooldown": "\"{name}\" cooldown shortened from {old}m to {next}m",
-    "relax.lockWhitelistCreator": "Added whitelisted creator/channel/subreddit during lock",
-    "relax.lockWhitelistPart": "Added whitelisted partition during lock",
-    "relax.lockWhitelistUrl": "Added whitelisted video/URL during lock",
-    "relax.lockWhitelistKw": "Added whitelisted keyword during lock",
+export function isValidLangCode(code) {
+  return typeof code === "string" && LANG_CODE_REGEX.test(code.trim()) && code.trim().toLowerCase() !== "auto";
+}
 
-    // Backend / import errors
-    "err.maxExtensions": "Daily emergency extensions exhausted (limit: {max})",
-    "err.groupNotFound": "Target group not found",
-    "err.challengeRelax": "Calm confirmation required when relaxing rules or removing monitored sites",
-    "err.challengeWhitelist": "Calm confirmation required to add whitelist entries while locked",
-    "err.challengeWhitelistReason": "Adding a whitelist rule while a group is locked requires calm confirmation",
-    "err.challengeExtend": "Calm confirmation is required for emergency extension",
-    "err.importInvalid": "Invalid configuration JSON structure",
-    "err.importNoGroups": "Configuration must include at least one valid site group",
+export function getAvailableLocales(customLocales = {}) {
+  const list = BUILTIN_LOCALES.map((loc) => ({
+    code: loc.meta.code,
+    name: loc.meta.name,
+    isCustom: false,
+  }));
+  if (customLocales && typeof customLocales === "object") {
+    for (const [code, pack] of Object.entries(customLocales)) {
+      if (!pack?.meta?.name || BUILTIN_LOCALE_MAP[code]) continue;
+      list.push({
+        code,
+        name: pack.meta.name,
+        isCustom: true,
+        coverage: pack.coverage ?? null,
+      });
+    }
+  }
+  return list;
+}
 
-    // Popup
-    "popup.subtitleDefault": "Mindful multi-site focus limiter",
-    "popup.badgeReady": "Ready",
-    "popup.badgeCooldown": "Cooldown",
-    "popup.badgeDaily": "Daily Cap",
-    "popup.badgeGrace": "Closing",
-    "popup.badgeWhitelist": "Whitelisted",
-    "popup.badgePausedHome": "Home Paused",
-    "popup.badgeTiming": "Timing",
-    "popup.badgeGroupReady": "Group Ready",
-    "popup.subCooldown": "{name} · Whitelisted study content only",
-    "popup.subDaily": "{name} · Resets daily at {hour}:00",
-    "popup.subGrace": "{name} · Closing tabs soon",
-    "popup.subHomePaused": "{name} · Homepage timer paused",
-    "popup.heroSessionLeft": "Session Remaining",
-    "popup.heroDailyLeft": "Daily Remaining",
-    "popup.heroCooldown": "Cooldown Remaining",
-    "popup.heroReset": "Next Daily Reset",
-    "popup.heroGrace": "Final Grace",
-    "popup.finishSession": "End Round · Cooldown",
-    "popup.extendBtn": "Extend +{min}m ({left})",
-    "popup.sessionProgress": "Session",
-    "popup.dailyProgress": "Daily",
-    "popup.progressRatio": "{used} / {total} min",
-    "popup.streakVal": "🔥 {n} d",
-    "popup.streakBest": "Best {n} d",
-    "popup.blockedVal": "🛡️ {n}",
-    "popup.intentSavedSub": "Intent saved {n}",
-    "popup.studyVal": "🎓 +{n}m",
-    "popup.studySub": "Studied {n} min",
-    "popup.quickWlTitle": "Quick Whitelist (Current Page)",
-    "popup.quickWlActive": "✓ Whitelisted",
-    "popup.metaLoading": "Reading current page metadata…",
-    "popup.wlAddPart": "+ Whitelist Partition",
-    "popup.wlAddVideo": "+ Whitelist Video",
-    "popup.wlAddPage": "+ Whitelist Page",
-    "popup.kwPlaceholder": "Add global title keyword (e.g. Tutorial / Quantum)",
-    "popup.kwBtn": "+ Keyword",
-    "popup.chart7d": "Last 7 Days",
-    "popup.chart24h": "24h Profile",
-    "popup.chartLegend7d": "All-group cap ({min}m)",
-    "popup.chartLegendTime": "Usage",
-    "popup.chartLegendBlocked": "Blocked",
-    "popup.chartNote24h": "7d peak {hour}:00 · {total} blocked",
-    "popup.footerOptions": "Manage Groups, Whitelist, Presets & 24h Analytics →",
-    "popup.gpCooldown": "Rest {time}",
-    "popup.gpDaily": "Cap",
-    "popup.extendModalTitle": "Extend \"{name}\" (+{min} min)",
-    "popup.extendModalReason": "Up to {max} emergency extensions per day across all groups. Unlocks this group and adds daily quota.",
-    "popup.wlGateTitle": "Add Whitelist During Lock",
-    "popup.wlGateReason": "A monitored group is currently locked or in cooldown. Confirm calmly before adding a whitelist rule.",
-    "popup.metaDomain": "Domain: {domain}",
-    "popup.metaUnidentified": "Unidentified",
-    "popup.metaBilibili": "Bilibili · UP: {creator} · Part: {part}",
-    "popup.metaAdapter": "{site} · {label}: {creator}",
-    "popup.wlBtnCreator": "+ Whitelist {label}",
+export function resolveLang(langSetting = "auto", browserLangOverride = null, customLocales = {}) {
+  const customMap = customLocales && typeof customLocales === "object" ? customLocales : {};
+  const clean = String(langSetting || "auto").trim().toLowerCase();
 
-    // Options
-    "options.pageTitle": "FocusBrake Settings, Groups & Analytics",
-    "options.heroTitle": "FocusBrake Settings, Site Groups & Whitelist",
-    "options.heroDesc": "Share quotas per group. Tightening rules or adding sites takes effect immediately; relaxing rules requires the Calm Challenge.",
-    "options.lockAllNormal": "All Monitored Groups: Normal",
-    "options.lockActive": "Locked: {names}",
-    "options.groupsTitle": "Site Groups & Shared Quotas",
-    "options.groupsHint": "Sites in the same group share session, daily, and cooldown quotas to prevent platform-hopping.",
-    "options.addGroup": "+ New Group",
-    "options.customGroupDefault": "Custom Group {idx}",
-    "options.deleteGroup": "Delete",
-    "options.enableGroupTitle": "Enable this group",
-    "options.sessionLabel": "Session (m)",
-    "options.dailyLabel": "Daily (m)",
-    "options.cooldownLabel": "Cooldown (m)",
-    "options.emptyDomains": "No domains yet — add via input or presets below",
-    "options.domainPlaceholder": "Add custom domain (e.g. youtube.com / news.ycombinator.com)",
-    "options.addDomain": "Add Site",
-    "options.removeDomainTitle": "Remove domain",
-    "options.invalidDomain": "Please enter a valid domain, e.g. reddit.com",
-    "options.rulesTitle": "Global Rules & Mindful Friction",
-    "options.resetHour": "Daily reset hour (0–23)",
-    "options.graceSec": "Grace countdown before tab close (sec)",
-    "options.extendMin": "Emergency extension duration (min)",
-    "options.extendMax": "Max emergency extensions per day",
-    "options.challengeSec": "Calm Challenge wait duration (sec)",
-    "options.habitsTitle": "Mindful Habits & Study-to-Earn",
-    "options.pauseHome": "Pause on Homepage (pause timer while browsing homepage feeds)",
-    "options.minimalHome": "Minimal Focus Homepage (hide algorithmic feeds, keep search & whitelist portals)",
-    "options.intentGate": "Mindful Intent Gate (pause before entering non-whitelisted pages)",
-    "options.popupWarn": "Centered warning modals at 5 min & 1 min remaining",
-    "options.studyReward": "Study-to-Earn Rewards (earn extra group quota on whitelisted content)",
-    "options.intentSec": "Intent gate delay (sec · rec. 5)",
-    "options.studyUnit": "Study per reward (min · rec. 30)",
-    "options.rewardUnit": "Reward per unit (min · rec. 5)",
-    "options.rewardCap": "Max daily reward (min · rec. 15)",
-    "options.diffUnchanged": "No pending rule changes",
-    "options.diffRelax": "Contains relaxations (Calm Challenge required): {reasons}",
-    "options.diffTighten": "Only tightening rules or adding monitored sites — applies immediately",
-    "options.resetForm": "Revert Changes",
-    "options.saveRules": "Save Groups & Rules",
-    "options.saveSuccess": "Groups & rules saved",
-    "options.saveFail": "Failed to save settings",
-    "options.wlTitle": "Unified Whitelist (Untimed & Bypassed During Lock)",
-    "options.tabCreator": "Creators / Channels",
-    "options.tabPartition": "Bilibili Partitions",
-    "options.tabUrl": "Videos / URLs",
-    "options.tabKeyword": "Title Keywords",
-    "options.creatorNamePlaceholder": "Label (optional)",
-    "options.creatorEmpty": "No whitelisted creators, channels, or subreddits yet",
-    "options.creatorInvalid": "Enter a valid creator ID / handle or display name",
-    "options.partPresetLabel": "Quick-toggle common learning/research partitions:",
-    "options.partInputPlaceholder": "Or type a Bilibili partition name (e.g. 科学科普)",
-    "options.partAdd": "Add Partition",
-    "options.partEmpty": "No whitelisted Bilibili partitions yet",
-    "options.urlInputPlaceholder": "Enter BV ID / YouTube URL / Reddit thread / URL prefix",
-    "options.urlLabelPlaceholder": "Label (optional)",
-    "options.urlAdd": "Add URL",
-    "options.urlInvalid": "Enter a valid video ID or URL prefix",
-    "options.urlEmpty": "No whitelisted videos or URLs yet",
-    "options.kwHint": "Pages whose title contains any keyword below are exempt from timing on all monitored sites (case-insensitive):",
-    "options.kwPlaceholder": "Add keyword (e.g. Quantum / Python / Lecture / Paper)",
-    "options.kwAdd": "Add Keyword",
-    "options.kwEmpty": "No title keyword rules yet",
-    "options.wlAddedToast": "Added to whitelist",
-    "options.relaxModalTitle": "Confirm Relaxing Rules",
-    "options.presetsTitle": "Scenario Presets & Config Backup",
-    "options.presetsHint": "Switch curated presets in one click or share portable JSON configs. Applying looser rules triggers the Calm Challenge.",
-    "options.presetApplyBtn": "Apply Preset",
-    "options.presetApplied": "Applied preset: {name}",
-    "options.exportBtn": "Export JSON",
-    "options.importBtn": "Import JSON",
-    "options.importModalTitle": "Import Contains Relaxed Rules",
-    "options.importSuccess": "Configuration imported successfully",
-    "options.importFail": "Failed to import configuration",
-    "options.importInvalidJson": "Invalid JSON file",
-    "options.analyticsTitle": "7-Day Review & 24h Peak Vulnerability Profile",
-    "options.analyticsSubtitle": "Peak hour over last 7 days: {start}:00–{end}:00 (Blue bars: usage min · Red dots: blocked attempts)",
-    "options.kpiStreak": "🔥 Streak <strong>{n}d</strong> (Best {best}d)",
-    "options.kpiBlocked": "🛡️ 7d Blocked <strong>{n}</strong>",
-    "options.kpiIntent": "✋ Intent Saved <strong>{n}</strong>",
-    "options.kpiStudy": "🎓 7d Study <strong>{n}m</strong>",
+  if (clean && clean !== "auto") {
+    if (BUILTIN_LOCALE_MAP[clean] || customMap[clean]) return clean;
+    const prefix = clean.split("-")[0];
+    if (BUILTIN_LOCALE_MAP[prefix] || customMap[prefix]) return prefix;
+  }
 
-    // Blocked page
-    "blocked.pageTitle": "Take a Break - FocusBrake",
-    "blocked.pillCooldown": "{name} · Session {limit}m reached · Cooling Down",
-    "blocked.titleCooldown": "Step away from distracting sites and reset your focus",
-    "blocked.labelCooldown": "Cooldown Ends In",
-    "blocked.pillDaily": "{name} · Daily Quota Exhausted",
-    "blocked.titleDaily": "Daily entertainment budget for this group is spent. See you tomorrow!",
-    "blocked.labelDaily": "Resets At {hour}:00 In",
-    "blocked.pillUnlocked": "{name} · Unlocked",
-    "blocked.titleUnlocked": "Cooldown finished or quota restored — you may return",
-    "blocked.labelUnlocked": "Available Remaining",
-    "blocked.usageSummary": "{name} · Used {used} / {total} min today (resets {hour}:00)",
-    "blocked.studyHint": " · Study-to-Earn: +{reward}m per {unit}m on whitelist",
-    "blocked.streakSummary": "🛡️ Blocked {blocked} impulsive visits today · 🔥 {streak}d streak{studyHint}",
-    "blocked.portalTitle": "Whitelisted Study Portals (Always Allowed)",
-    "blocked.portalHint": "Non-whitelisted pages in this group are locked. Direct access to your whitelisted learning content remains open:",
-    "blocked.portalEmptyHint": "Configured rules ({hints}) will be automatically allowed when visited directly.",
-    "blocked.portalNoRules": "No whitelisted creators or URLs yet — add learning channels in Settings.",
-    "blocked.btnOptions": "Open Settings & Whitelist",
-    "blocked.btnBack": "Unlocked — Return to Page",
-    "blocked.btnExtend": "Emergency Extend +{min}m ({left} left)",
-  },
-
-  zh: {
-    "common.loading": "读取中…",
-    "common.version": "v2.2.0",
-    "common.langToggle": "EN",
-    "common.langToggleTitle": "Switch to English",
-    "common.minsUnit": "分钟",
-    "common.minShort": "m",
-    "common.secShort": "s",
-    "common.days": "{n} 天",
-    "common.times": "{n} 次",
-    "common.remove": "移除",
-    "common.add": "添加",
-
-    // Challenge modal
-    "challenge.title": "冷静确认门槛",
-    "challenge.defaultReason": "你正在执行放宽限制或临时续命操作。",
-    "challenge.timerThink": "请冷静思考（切离页面会暂停计时）",
-    "challenge.timerPaused": "页面已隐藏，冷静计时暂停中…",
-    "challenge.timerDone": "冷静期结束",
-    "challenge.timerDoneWord": "完成",
-    "challenge.inputLabel": "请在下方手动输入确认句（禁止粘贴）：",
-    "challenge.inputPlaceholder": "请逐字输入上方确认句…",
-    "challenge.hintWait": "需等待冷静倒计时结束（还剩 {sec} 秒）并输入确认句",
-    "challenge.hintNeedInput": "倒计时已完成，请完整输入上方确认句",
-    "challenge.hintReady": "校验通过，可以确认",
-    "challenge.hintNoPaste": "已禁止粘贴，请手动逐字输入",
-    "challenge.cancel": "算了，保持自律",
-    "challenge.confirm": "确认执行",
-
-    // Logic & Whitelist reasons
-    "wl.creatorBilibili": "白名单 UP 主：{name}",
-    "wl.creatorYoutube": "白名单频道：{name}",
-    "wl.creatorX": "白名单账号：{name}",
-    "wl.creatorReddit": "白名单 Subreddit：{name}",
-    "wl.creatorDouyin": "白名单作者：{name}",
-    "wl.creatorXhs": "白名单博主：{name}",
-    "wl.creatorZhihu": "白名单知乎答主/专栏：{name}",
-    "wl.creatorWeibo": "白名单微博博主：{name}",
-    "wl.creatorKuaishou": "白名单快手作者：{name}",
-    "wl.creatorTiktok": "白名单 TikTok 作者：{name}",
-    "wl.creatorInstagram": "白名单 Instagram 账号：{name}",
-    "wl.creatorTwitch": "白名单 Twitch 频道：{name}",
-    "wl.creatorFacebook": "白名单 Facebook 主页/小组：{name}",
-    "wl.creatorHackernews": "白名单 HN 作者：{name}",
-    "wl.creatorGeneric": "白名单创作者：{name}",
-    "wl.partition": "白名单分区：{name}",
-    "wl.video": "白名单视频：{name}",
-    "wl.url": "白名单链接：{name}",
-    "wl.keyword": "白名单关键词：{name}",
-
-    // Relax reasons
-    "relax.grace": "缓冲时长从 {old} 秒放宽至 {next} 秒",
-    "relax.extendMin": "每次续命时长从 {old} 分钟提高至 {next} 分钟",
-    "relax.extendMax": "每日续命次数从 {old} 次提高至 {next} 次",
-    "relax.challengeSec": "冷静等待时长从 {old} 秒缩短至 {next} 秒",
-    "relax.resetHour": "每日重置时间从 {old}:00 修改为 {next}:00",
-    "relax.intentDisable": "关闭「意图拦截」功能",
-    "relax.intentShorten": "意图拦截缓冲从 {old} 秒缩短至 {next} 秒",
-    "relax.popupWarnDisable": "关闭「最后 5 分钟 / 1 分钟弹窗强提醒」",
-    "relax.minimalDisable": "锁定或倒计时期间关闭「极简首页模式」",
-    "relax.pauseHomeEnable": "锁定或倒计时期间开启「首页不计时」",
-    "relax.studyEnable": "开启「白名单学习抵扣奖励」",
-    "relax.studyUnit": "学习抵扣门槛从 {old} 分钟降低至 {next} 分钟",
-    "relax.rewardUnit": "单次学习奖励从 {old} 分钟提高至 {next} 分钟",
-    "relax.rewardCap": "每日学习抵扣上限从 {old} 分钟提高至 {next} 分钟",
-    "relax.deleteGroup": "删除受控分组「{name}」",
-    "relax.disableGroup": "关闭受控分组「{name}」",
-    "relax.removeDomain": "从「{name}」移除受控网站 {domain}",
-    "relax.groupSession": "「{name}」单次上限从 {old} 分钟放宽至 {next} 分钟",
-    "relax.groupDaily": "「{name}」每日上限从 {old} 分钟放宽至 {next} 分钟",
-    "relax.groupCooldown": "「{name}」冷却时长从 {old} 分钟缩短至 {next} 分钟",
-    "relax.lockWhitelistCreator": "锁定期间新增白名单 UP 主 / 频道 / 创作者",
-    "relax.lockWhitelistPart": "锁定期间新增白名单分区",
-    "relax.lockWhitelistUrl": "锁定期间新增白名单视频 / 链接",
-    "relax.lockWhitelistKw": "锁定期间新增白名单关键词",
-
-    // Backend / import errors
-    "err.maxExtensions": "今日临时续命次数已用完（上限 {max} 次）",
-    "err.groupNotFound": "未找到对应分组",
-    "err.challengeRelax": "放宽限制或移除受控网站需要完成冷静确认",
-    "err.challengeWhitelist": "需要冷静确认",
-    "err.challengeWhitelistReason": "锁定或倒计时期间新增白名单需要完成冷静确认",
-    "err.challengeExtend": "申请临时续命必须完成冷静确认",
-    "err.importInvalid": "配置文件格式无效，请检查是否为 FocusBrake 导出的 JSON",
-    "err.importNoGroups": "配置文件必须包含至少一个有效的受控分组",
-
-    // Popup
-    "popup.subtitleDefault": "多站点防沉迷专注刹车",
-    "popup.badgeReady": "就绪",
-    "popup.badgeCooldown": "冷却中",
-    "popup.badgeDaily": "今日已封顶",
-    "popup.badgeGrace": "即将关闭",
-    "popup.badgeWhitelist": "白名单放行",
-    "popup.badgePausedHome": "首页暂停",
-    "popup.badgeTiming": "自律计时中",
-    "popup.badgeGroupReady": "分组就绪",
-    "popup.subCooldown": "{name} · 仅白名单学习内容可访问",
-    "popup.subDaily": "{name} · 每天 {hour}:00 重置",
-    "popup.subGrace": "{name} · 即将自动关闭标签页",
-    "popup.subHomePaused": "{name} · 首页不计时",
-    "popup.heroSessionLeft": "本次可用剩余",
-    "popup.heroDailyLeft": "今日可用剩余",
-    "popup.heroCooldown": "冷却休息倒计时",
-    "popup.heroReset": "距离下次重置",
-    "popup.heroGrace": "最后缓冲",
-    "popup.finishSession": "结束本轮 · 进冷却",
-    "popup.extendBtn": "续命 +{min}m ({left})",
-    "popup.sessionProgress": "本次进度",
-    "popup.dailyProgress": "今日累计",
-    "popup.progressRatio": "{used} / {total} 分钟",
-    "popup.streakVal": "🔥 {n} 天",
-    "popup.streakBest": "最佳 {n} 天",
-    "popup.blockedVal": "🛡️ {n} 次",
-    "popup.intentSavedSub": "意图劝退 {n} 次",
-    "popup.studyVal": "🎓 +{n}m",
-    "popup.studySub": "已学 {n} 分钟",
-    "popup.quickWlTitle": "当前页面一键白名单",
-    "popup.quickWlActive": "✓ 已在白名单",
-    "popup.metaLoading": "正在读取当前页面信息…",
-    "popup.wlAddPart": "+ 白名单分区",
-    "popup.wlAddVideo": "+ 白名单本视频",
-    "popup.wlAddPage": "+ 白名单当前页",
-    "popup.kwPlaceholder": "添加全站标题关键词白名单（如 量子 / 教程）",
-    "popup.kwBtn": "+ 关键词",
-    "popup.chart7d": "最近 7 天时长",
-    "popup.chart24h": "24h 时段分布",
-    "popup.chartLegend7d": "全组日限合计({min}m)",
-    "popup.chartLegendTime": "时长",
-    "popup.chartLegendBlocked": "拦截",
-    "popup.chartNote24h": "近7天高频时段 {hour}:00 · 累计拦截 {total} 次",
-    "popup.footerOptions": "管理分组、白名单、场景预设与复盘 →",
-    "popup.gpCooldown": "休 {time}",
-    "popup.gpDaily": "今日封顶",
-    "popup.extendModalTitle": "为「{name}」续命 (+{min} 分钟)",
-    "popup.extendModalReason": "每天全扩展最多可临时续命 {max} 次，使用后会增加该分组今日额度并解除锁定",
-    "popup.wlGateTitle": "锁定期间新增白名单",
-    "popup.wlGateReason": "当前有分组处于限制/冷却期间，新增白名单需通过冷静确认",
-    "popup.metaDomain": "域名：{domain}",
-    "popup.metaUnidentified": "未识别",
-    "popup.metaBilibili": "B站 · UP：{creator} · 分区：{part}",
-    "popup.metaAdapter": "{site} · {label}：{creator}",
-    "popup.wlBtnCreator": "+ 白名单 {label}",
-
-    // Options
-    "options.pageTitle": "FocusBrake 设置、网站分组与白名单管理",
-    "options.heroTitle": "FocusBrake 设置、网站分组与白名单管理",
-    "options.heroDesc": "按分组共享额度，收紧限制或新增受控网站立即生效；放宽、删站点或锁定期间加白名单需完成冷静确认",
-    "options.lockAllNormal": "全部受控分组：正常模式",
-    "options.lockActive": "锁定中：{names}",
-    "options.groupsTitle": "网站分组与配额管理",
-    "options.groupsHint": "同组网站共享一套单次、每日与冷却额度（例如 B站与抖音同属视频组，防换平台续刷）",
-    "options.addGroup": "+ 新增自定义分组",
-    "options.customGroupDefault": "自定义分组 {idx}",
-    "options.deleteGroup": "删组",
-    "options.enableGroupTitle": "启用该分组",
-    "options.sessionLabel": "单次(分)",
-    "options.dailyLabel": "每日(分)",
-    "options.cooldownLabel": "冷却(分)",
-    "options.emptyDomains": "暂无域名，请从下方预设或输入框添加",
-    "options.domainPlaceholder": "添加自定义域名（如 youtube.com / x.com / v2ex.com）",
-    "options.addDomain": "添加域名",
-    "options.removeDomainTitle": "移除域名",
-    "options.invalidDomain": "请输入有效域名，例如 v2ex.com",
-    "options.rulesTitle": "全局规则与防分心功能",
-    "options.resetHour": "每日重置时间点（0–23 点）",
-    "options.graceSec": "自动关闭前最后缓冲（秒）",
-    "options.extendMin": "每次临时续命时长（分钟）",
-    "options.extendMax": "每日最多允许续命次数",
-    "options.challengeSec": "冷静门槛等待时长（秒）",
-    "options.habitsTitle": "行为习惯与学习抵扣",
-    "options.pauseHome": "首页不计时（停留在受控网站首页挑内容时自动暂停倒计时）",
-    "options.minimalHome": "极简首页模式（屏蔽首页推荐流，只保留站内搜索与白名单直达）",
-    "options.intentGate": "意图拦截（新会话打开受控页前缓冲确认，区分查资料与瞎逛）",
-    "options.popupWarn": "最后 5 分钟 / 1 分钟页面弹窗强提醒",
-    "options.studyReward": "白名单学习抵扣奖励（看白名单学习内容赚取本组额外额度）",
-    "options.intentSec": "意图拦截缓冲（秒 · 推荐 5）",
-    "options.studyUnit": "每专注学习（分钟 · 推荐 30）",
-    "options.rewardUnit": "每次学习奖励（分钟 · 推荐 5）",
-    "options.rewardCap": "每日学习抵扣上限（分钟 · 推荐 15）",
-    "options.diffUnchanged": "当前分组与规则与生效配置一致",
-    "options.diffRelax": "包含放宽或删站项（需通过冷静门槛）：{reasons}",
-    "options.diffTighten": "仅新增受控站点或收紧限制，可直接保存并立即生效",
-    "options.resetForm": "还原当前生效配置",
-    "options.saveRules": "保存分组与规则",
-    "options.saveSuccess": "分组与规则已保存并生效",
-    "options.saveFail": "保存失败",
-    "options.wlTitle": "统一白名单管理（全站免计时且锁定期间照常放行）",
-    "options.tabCreator": "创作者 / 频道 / 版块",
-    "options.tabPartition": "B 站分区",
-    "options.tabUrl": "单视频 / 链接",
-    "options.tabKeyword": "标题关键词",
-    "options.creatorNamePlaceholder": "备注名称（可选）",
-    "options.creatorEmpty": "暂无 UP 主 / 频道 / Subreddit / 创作者白名单",
-    "options.creatorInvalid": "请输入有效 ID / @handle / 版块名或名称",
-    "options.partPresetLabel": "常见学习/科研分区一键开关：",
-    "options.partInputPlaceholder": "或输入其他 B 站分区名称（如 野生技术协会）",
-    "options.partAdd": "添加分区",
-    "options.partEmpty": "暂无 B 站分区白名单",
-    "options.urlInputPlaceholder": "输入 BV号 / YouTube链接 / Reddit 帖子或 URL 前缀",
-    "options.urlLabelPlaceholder": "备注（可选）",
-    "options.urlAdd": "添加链接",
-    "options.urlInvalid": "请输入有效的视频号或链接",
-    "options.urlEmpty": "暂无单视频或链接白名单",
-    "options.kwHint": "网页标题包含以下任一关键词即免计时放行（适用所有受控网站，不区分大小写）：",
-    "options.kwPlaceholder": "输入关键词（如 量子 / Python / 论文 / 公开课）",
-    "options.kwAdd": "添加关键词",
-    "options.kwEmpty": "暂无标题关键词白名单",
-    "options.wlAddedToast": "已添加到白名单",
-    "options.relaxModalTitle": "放宽防沉迷规则确认",
-    "options.presetsTitle": "场景预设与配置备份",
-    "options.presetsHint": "一键切换精选专注场景或导出 JSON 与他人分享；套用或导入更宽松配置时仍需通过冷静门槛。",
-    "options.presetApplyBtn": "一键应用",
-    "options.presetApplied": "已应用场景预设：{name}",
-    "options.exportBtn": "导出配置 JSON",
-    "options.importBtn": "导入配置 JSON",
-    "options.importModalTitle": "导入包含放宽项的配置",
-    "options.importSuccess": "配置导入成功",
-    "options.importFail": "配置导入失败",
-    "options.importInvalidJson": "JSON 文件格式无效",
-    "options.analyticsTitle": "自律复盘与 24 小时时段分布（最近 7 天）",
-    "options.analyticsSubtitle": "近 7 天最高频时段：{start}:00–{end}:00（蓝色柱为刷受控站分钟数，红点为破戒被拦截次数）",
-    "options.kpiStreak": "🔥 连续自律<strong>{n} 天</strong>（最佳 {best} 天）",
-    "options.kpiBlocked": "🛡️ 7日拦截<strong>{n} 次</strong>",
-    "options.kpiIntent": "✋ 意图劝退<strong>{n} 次</strong>",
-    "options.kpiStudy": "🎓 7日学习<strong>{n} 分钟</strong>",
-
-    // Blocked page
-    "blocked.pageTitle": "休息一下 - FocusBrake",
-    "blocked.pillCooldown": "{name} · 单次 {limit} 分钟已到 · 冷却中",
-    "blocked.titleCooldown": "先离开受控网站休息一下，让大脑切换回专注状态",
-    "blocked.labelCooldown": "距离本组冷却结束",
-    "blocked.pillDaily": "{name} · 今日总额度已用完",
-    "blocked.titleDaily": "该分组今天的娱乐时间已到上限，明天再继续吧",
-    "blocked.labelDaily": "距离下次 {hour}:00 重置",
-    "blocked.pillUnlocked": "{name} · 限制已解除",
-    "blocked.titleUnlocked": "冷却已结束或额度已恢复，可以正常访问",
-    "blocked.labelUnlocked": "当前可用剩余",
-    "blocked.usageSummary": "{name} · 今日累计已用 {used} / {total} 分钟（每天 {hour}:00 重置）",
-    "blocked.studyHint": " · 看白名单学习内容每 {unit} 分钟可奖励 +{reward} 分钟",
-    "blocked.streakSummary": "🛡️ 本组今日已拦截 {blocked} 次冲动访问 · 🔥 连续自律 {streak} 天{studyHint}",
-    "blocked.portalTitle": "白名单直达入口（学习/科研免计时通道）",
-    "blocked.portalHint": "该分组非白名单页面当前处于拦截状态，你仍可直接访问以下已加白名单的学习内容：",
-    "blocked.portalEmptyHint": "你已配置 {hints}，直接访问匹配的学习页面即可免计时放行。",
-    "blocked.portalNoRules": "暂未配置创作者、频道或单视频白名单，可在设置中添加常用的学习主页。",
-    "blocked.btnOptions": "打开分组与白名单设置",
-    "blocked.btnBack": "已解锁，返回原页面",
-    "blocked.btnExtend": "申请临时续命 +{min}m（今日剩余 {left} 次）",
-  },
-};
-
-export function resolveLang(langSetting = "auto", browserLangOverride = null) {
-  if (langSetting === "en" || langSetting === "zh") return langSetting;
   let nav = browserLangOverride;
   if (!nav) {
     try {
@@ -516,12 +56,47 @@ export function resolveLang(langSetting = "auto", browserLangOverride = null) {
       nav = "en";
     }
   }
-  return String(nav).toLowerCase().startsWith("zh") ? "zh" : "en";
+
+  const navLower = String(nav || "en").trim().toLowerCase();
+  if (BUILTIN_LOCALE_MAP[navLower] || customMap[navLower]) return navLower;
+  const navPrefix = navLower.split("-")[0];
+  if (BUILTIN_LOCALE_MAP[navPrefix] || customMap[navPrefix]) return navPrefix;
+  if (navLower.startsWith("zh")) return "zh";
+  if (navLower.startsWith("ja")) return "ja";
+  if (navLower.startsWith("ko")) return "ko";
+  return "en";
 }
 
-export function t(key, vars = {}, lang = "en") {
-  const dict = MESSAGES[lang] || MESSAGES.en;
-  let template = dict[key] ?? MESSAGES.en[key] ?? key;
+export function getLocalePack(lang = "en", customLocales = {}) {
+  const clean = String(lang || "en").trim().toLowerCase();
+  const customPack =
+    customLocales && typeof customLocales === "object" ? customLocales[clean] : null;
+  const target = customPack || getBuiltinLocale(clean) || BASE_LOCALE;
+  if (target === BASE_LOCALE) return BASE_LOCALE;
+
+  return {
+    meta: {
+      ...BASE_LOCALE.meta,
+      ...(target.meta || {}),
+    },
+    messages: {
+      ...BASE_LOCALE.messages,
+      ...(target.messages || {}),
+    },
+    content: {
+      ...BASE_LOCALE.content,
+      ...(target.content || {}),
+    },
+  };
+}
+
+export function getContentMessages(lang = "en", customLocales = {}) {
+  return getLocalePack(lang, customLocales).content;
+}
+
+export function t(key, vars = {}, lang = "en", customLocales = {}) {
+  const pack = getLocalePack(lang, customLocales);
+  let template = pack.messages[key] ?? BASE_LOCALE.messages[key] ?? key;
   if (vars && typeof vars === "object") {
     for (const [k, v] of Object.entries(vars)) {
       template = template.replaceAll(`{${k}}`, String(v));
@@ -532,27 +107,143 @@ export function t(key, vars = {}, lang = "en") {
 
 export function pickLocalized(val, lang = "en") {
   if (val && typeof val === "object" && !Array.isArray(val)) {
-    return val[lang] ?? val.en ?? val.zh ?? "";
+    const clean = String(lang || "en").toLowerCase();
+    const prefix = clean.split("-")[0];
+    return val[clean] ?? val[prefix] ?? val.en ?? val.zh ?? Object.values(val)[0] ?? "";
   }
   return String(val ?? "");
 }
 
-export function getChallengeSentence(lang = "en") {
-  return CHALLENGE_SENTENCES[lang] || CHALLENGE_SENTENCES.en;
+export function getChallengeSentence(lang = "en", customLocales = {}) {
+  return getLocalePack(lang, customLocales).meta.challengeSentence || BASE_LOCALE.meta.challengeSentence;
 }
 
-export function applyDomI18n(root, lang = "en") {
+export function applyDomI18n(root, lang = "en", customLocales = {}) {
   if (!root) return;
   root.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
-    if (key) el.textContent = t(key, {}, lang);
+    if (key) el.textContent = t(key, {}, lang, customLocales);
   });
   root.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     const key = el.getAttribute("data-i18n-placeholder");
-    if (key) el.setAttribute("placeholder", t(key, {}, lang));
+    if (key) el.setAttribute("placeholder", t(key, {}, lang, customLocales));
   });
   root.querySelectorAll("[data-i18n-title]").forEach((el) => {
     const key = el.getAttribute("data-i18n-title");
-    if (key) el.setAttribute("title", t(key, {}, lang));
+    if (key) el.setAttribute("title", t(key, {}, lang, customLocales));
   });
+}
+
+export function populateLangSelect(selectEl, langSetting = "auto", resolvedLang = "en", customLocales = {}) {
+  if (!selectEl) return;
+  const available = getAvailableLocales(customLocales);
+  selectEl.innerHTML = "";
+
+  const autoOpt = document.createElement("option");
+  autoOpt.value = "auto";
+  autoOpt.textContent = t("common.langAuto", {}, resolvedLang, customLocales);
+  selectEl.appendChild(autoOpt);
+
+  for (const loc of available) {
+    const opt = document.createElement("option");
+    opt.value = loc.code;
+    opt.textContent = loc.isCustom ? `${loc.name} (${loc.code})` : loc.name;
+    selectEl.appendChild(opt);
+  }
+
+  const wanted = String(langSetting || "auto").toLowerCase();
+  const hasWanted = wanted === "auto" || available.some((l) => l.code === wanted);
+  selectEl.value = hasWanted ? wanted : "auto";
+  selectEl.title = t("common.langSelectTitle", {}, resolvedLang, customLocales);
+}
+
+/**
+ * Validates and normalizes an imported custom/community language pack JSON.
+ * Supports partial translations by falling back to English (`locales/en.js`) at runtime.
+ */
+export function validateLocalePack(raw, uiLang = "en", customLocales = {}) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, error: t("err.localeInvalid", {}, uiLang, customLocales) };
+  }
+
+  const rawMeta = raw.meta && typeof raw.meta === "object" ? raw.meta : {};
+  const code = String(rawMeta.code || raw.code || "").trim().toLowerCase();
+  const name = String(rawMeta.name || raw.name || "").trim().slice(0, 40);
+
+  if (!isValidLangCode(code) || !name) {
+    return { ok: false, error: t("err.localeInvalid", {}, uiLang, customLocales) };
+  }
+  if (BUILTIN_LOCALE_MAP[code]) {
+    return {
+      ok: false,
+      error: t("err.localeBuiltinConflict", { code }, uiLang, customLocales),
+    };
+  }
+
+  const rawMessages = raw.messages && typeof raw.messages === "object" ? raw.messages : null;
+  const rawContent = raw.content && typeof raw.content === "object" ? raw.content : null;
+  if (!rawMessages && !rawContent) {
+    return { ok: false, error: t("err.localeInvalid", {}, uiLang, customLocales) };
+  }
+
+  const cleanMessages = {};
+  if (rawMessages) {
+    for (const [k, v] of Object.entries(rawMessages)) {
+      if (typeof k === "string" && typeof v === "string" && v.length > 0) {
+        cleanMessages[k] = v;
+      }
+    }
+  }
+
+  const cleanContent = {};
+  if (rawContent) {
+    for (const [k, v] of Object.entries(rawContent)) {
+      if (typeof k === "string" && typeof v === "string" && v.length > 0) {
+        cleanContent[k] = v;
+      }
+    }
+  }
+
+  const totalMsgKeys = Object.keys(BASE_LOCALE.messages).length;
+  const totalContentKeys = Object.keys(BASE_LOCALE.content).length;
+  const coveredMsg = Object.keys(BASE_LOCALE.messages).filter((k) => cleanMessages[k]).length;
+  const coveredContent = Object.keys(BASE_LOCALE.content).filter((k) => cleanContent[k]).length;
+  const totalKeys = totalMsgKeys + totalContentKeys;
+  const coverage = Math.round(((coveredMsg + coveredContent) / Math.max(1, totalKeys)) * 100);
+
+  if (coveredMsg + coveredContent === 0 && Object.keys(cleanMessages).length === 0) {
+    return { ok: false, error: t("err.localeInvalid", {}, uiLang, customLocales) };
+  }
+
+  const pack = {
+    meta: {
+      code,
+      name,
+      htmlLang: String(rawMeta.htmlLang || code).trim().slice(0, 16) || code,
+      badgeCooldown: String(rawMeta.badgeCooldown || BASE_LOCALE.meta.badgeCooldown).trim().slice(0, 4) || "OFF",
+      badgeWhitelist: String(rawMeta.badgeWhitelist || BASE_LOCALE.meta.badgeWhitelist).trim().slice(0, 4) || "WL",
+      listSep: String(rawMeta.listSep || BASE_LOCALE.meta.listSep),
+      challengeSentence:
+        String(rawMeta.challengeSentence || "").trim() || BASE_LOCALE.meta.challengeSentence,
+    },
+    coverage,
+    messages: cleanMessages,
+    content: cleanContent,
+  };
+
+  return { ok: true, pack, coverage };
+}
+
+/**
+ * Exports a clean shareable language pack JSON template from any active built-in or custom locale.
+ */
+export function exportLocaleTemplate(lang = "en", customLocales = {}) {
+  const pack = getLocalePack(lang, customLocales);
+  return {
+    schemaVersion: "2.3.0",
+    type: "focusbrake-locale",
+    meta: { ...pack.meta },
+    messages: { ...pack.messages },
+    content: { ...pack.content },
+  };
 }

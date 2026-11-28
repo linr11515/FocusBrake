@@ -6,7 +6,7 @@
 
 **Mindful Multi-Site Anti-Addiction & Focus Limiter for Chrome & Edge (Manifest V3)**
 
-**English** | [简体中文](README_zh.md)
+**English** | [简体中文](README_zh.md) | [日本語](README_ja.md) | [한국어](README_ko.md)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/linr11515/FocusBrake/ci.yml?branch=main&label=CI&logo=github)](https://github.com/linr11515/FocusBrake/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/linr11515/FocusBrake?label=Release&color=0C5DA5)](https://github.com/linr11515/FocusBrake/releases)
@@ -15,7 +15,7 @@
 [![Local First](https://img.shields.io/badge/Privacy-100%25%20Local--First-00B945.svg)](PRIVACY.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-474747.svg)](LICENSE)
 
-*Shared group quotas · Homepage auto-pause · Minimal search-only homepage · 5s Intent Gate · Study-to-Earn whitelist · 30s no-paste Calm Challenge · Full EN/中文 UI*
+*Shared group quotas · Homepage auto-pause · Minimal search-only homepage · 5s Intent Gate · Study-to-Earn whitelist · 30s no-paste Calm Challenge · EN / 中文 / 日本語 / 한국어 + Shareable Language Packs*
 
 </div>
 
@@ -36,7 +36,7 @@ Most site blockers fail for one of two reasons:
 - **Study-to-Earn Whitelist**: Whitelisted creators, channels, subreddits, partitions, URLs, and title keywords run **untimed even during cooldowns**—and studying can earn extra group entertainment minutes (e.g., 30 min study → +5 min, capped daily).
 - **30s No-Paste Calm Challenge**: Tightening limits takes effect immediately; relaxing quotas, adding extensions, or importing looser rules requires waiting 30 seconds (pauses if hidden) and manually typing a confirmation phrase without paste.
 - **End Round Early**: Stuck with 40 seconds left before your next task? Hit **End Round · Cooldown** to lock immediately and finish resetting.
-- **EN / 中文 Bilingual UI**: Automatically follows your browser language with one-click `EN / 中文` switching across every page, chart, modal, and floating HUD.
+- **4 Built-in Languages + Shareable Community Language Packs**: Use the `Auto / English / 简体中文 / 日本語 / 한국어` dropdown in Popup, Options, and Blocked pages (synced live to open content overlays), or export/import shareable `.json` language packs in Options with automatic English fallback.
 
 ---
 
@@ -90,6 +90,14 @@ Switch curated templates in one click inside **Options → Scenario Presets & Co
 
 ---
 
+## Languages & Community Translations
+
+- **Built-in Languages**: `English`, `简体中文`, `日本語`, and `한국어` (auto-detected from browser UI language, or pinned manually via the header selector).
+- **Zero-Code Community Sharing**: Go to **Options → Language & Shareable Community Language Packs**, click **Export Locale Template JSON**, translate the strings, and share the `.json` file—anyone can load it via **Import Language Pack JSON** without rebuilding or triggering the Calm Challenge (missing keys safely fall back to English).
+- **Contribute a Built-in Language**: Open a PR following [CONTRIBUTING.md](CONTRIBUTING.md) or submit a pack using the [Translation Issue Template](.github/ISSUE_TEMPLATE/translation.yml).
+
+---
+
 ## Screenshots
 
 ### 1. Popup Dashboard (Group Switching, Quick Whitelist & 7d / 24h Charts)
@@ -121,7 +129,7 @@ Switch curated templates in one click inside **Options → Scenario Presets & Co
 3. Open `chrome://extensions/` (Chrome) or `edge://extensions/` (Edge).
 4. Enable **Developer mode** in the top-right corner.
 5. Click **Load unpacked** and select the extracted folder (containing `manifest.json`).
-6. Pin **FocusBrake** to your toolbar and customize your groups, presets, or `EN / 中文` language!
+6. Pin **FocusBrake** to your toolbar and customize your groups, presets, or language (`English / 中文 / 日本語 / 한국어`, or a custom `.json` language pack)!
 
 ---
 
@@ -134,7 +142,7 @@ Switch curated templates in one click inside **Options → Scenario Presets & Co
   node tests/logic.test.mjs
   python3 scripts/package_release.py --out dist
   ```
-- **Contribute**: PRs for new site adapters, i18n refinements, and UX improvements are warmly welcomed! See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+- **Contribute**: PRs for new site adapters, community language packs, and UX improvements are warmly welcomed! See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

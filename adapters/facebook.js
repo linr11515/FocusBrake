@@ -38,13 +38,15 @@ const RESERVED_PATHS = new Set([
 
 export default {
   id: "facebook",
-  name: { en: "Facebook", zh: "Facebook" },
-  shortTag: { en: "FB", zh: "FB" },
+  name: { en: "Facebook", zh: "Facebook", ja: "Facebook", ko: "Facebook" },
+  shortTag: { en: "FB", zh: "FB", ja: "FB", ko: "FB" },
   domains: ["facebook.com", "fb.com"],
-  creatorLabel: { en: "Page / Group", zh: "主页 / 小组" },
+  creatorLabel: { en: "Page / Group", zh: "主页 / 小组", ja: "ページ / グループ", ko: "페이지 / 그룹" },
   creatorPlaceholder: {
     en: "Page handle or /groups/{id}",
     zh: "主页链接或 /groups/{id}",
+    ja: "ページハンドルまたは /groups/{id}",
+    ko: "페이지 핸들 또는 /groups/{id}",
   },
   whitelistReasonKey: "wl.creatorFacebook",
   searchTemplate: "https://www.facebook.com/search/top?q={q}",

@@ -52,13 +52,14 @@ function main() {
   for (const m of rawManifestText.matchAll(/__MSG_([A-Za-z0-9_]+)__/g)) {
     msgRefs.push(m[1]);
   }
-  const enMsgs = JSON.parse(fs.readFileSync(path.join(ROOT, "_locales", "en", "messages.json"), "utf8"));
-  const zhMsgs = JSON.parse(
-    fs.readFileSync(path.join(ROOT, "_locales", "zh_CN", "messages.json"), "utf8")
-  );
-  for (const key of msgRefs) {
-    assert.ok(enMsgs[key]?.message, `_locales/en missing key: ${key}`);
-    assert.ok(zhMsgs[key]?.message, `_locales/zh_CN missing key: ${key}`);
+  const localeDirs = ["en", "zh_CN", "ja", "ko"];
+  for (const loc of localeDirs) {
+    const msgs = JSON.parse(
+      fs.readFileSync(path.join(ROOT, "_locales", loc, "messages.json"), "utf8")
+    );
+    for (const key of msgRefs) {
+      assert.ok(msgs[key]?.message, `_locales/${loc} missing key: ${key}`);
+    }
   }
 
   // 3. Syntax-check every .js / .mjs file

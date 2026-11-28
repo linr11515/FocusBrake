@@ -17,7 +17,7 @@
         </div>
       </div>
       <div class="topbar-right">
-        <button type="button" class="lang-toggle" id="btn-lang-toggle">中文</button>
+        <select class="lang-select" id="lang-select" aria-label="Language"></select>
         <div class="lock-pill" id="lock-pill" data-i18n="common.loading">Loading…</div>
       </div>
     </header>
@@ -186,6 +186,23 @@
           </div>
         </div>
         <div class="presets-grid" id="presets-container"></div>
+      </section>
+
+      <section class="card full-row">
+        <div class="backup-row">
+          <div>
+            <h2 data-i18n="options.langSectionTitle">Language & Shareable Community Language Packs</h2>
+            <p class="hint" data-i18n="options.langSectionHint">Switch between English / 中文 / 日本語 / 한국어 anytime, or export a JSON template to translate & share a new language with others.</p>
+          </div>
+          <div class="actions" style="margin-top:0;">
+            <button type="button" class="btn-secondary" id="btn-export-locale" data-i18n="options.langExportBtn">Export Locale Template JSON</button>
+            <label class="btn-secondary file-btn">
+              <span data-i18n="options.langImportBtn">Import Language Pack JSON</span>
+              <input type="file" id="file-import-locale" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+        <ul class="item-list" id="list-custom-locales"></ul>
       </section>
     </main>
   </div>
