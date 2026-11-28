@@ -8,7 +8,7 @@ body:
     attributes:
       label: FocusBrake Version
       description: Found in the popup header or chrome://extensions/
-      placeholder: "v2.1.0"
+      placeholder: "v1.5.0"
     validations:
       required: true
   - type: dropdown

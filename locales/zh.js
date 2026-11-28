@@ -11,7 +11,7 @@ export default {
 
   messages: {
     "common.loading": "读取中…",
-    "common.version": "v2.5.0",
+    "common.version": "v1.5.0",
     "common.langAuto": "🌐 自动",
     "common.langSelectTitle": "切换界面语言",
     "common.minsUnit": "分钟",

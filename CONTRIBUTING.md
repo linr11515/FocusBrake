@@ -24,7 +24,7 @@ To verify clean release packaging and release notes extraction (requires Python 
 
 ```bash
 python3 scripts/package_release.py --out dist
-python3 scripts/extract_release_notes.py --tag v2.4.0
+python3 scripts/extract_release_notes.py --tag v1.5.0
 ```
 
 To run optional real-Chromium MV3 E2E tests without polluting the repository with `package.json`:

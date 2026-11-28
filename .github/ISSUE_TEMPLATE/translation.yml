@@ -25,6 +25,6 @@ body:
     attributes:
       label: Details / Gist or JSON Language Pack
       description: Paste your exported/edited focusbrake-locale-template JSON or describe the translation update.
-      placeholder: "{\n  \"schemaVersion\": \"2.3.0\",\n  \"type\": \"focusbrake-locale\",\n  \"meta\": { \"code\": \"fr\", \"name\": \"Français\" }\n}"
+      placeholder: "{\n  \"schemaVersion\": \"1.5.0\",\n  \"type\": \"focusbrake-locale\",\n  \"meta\": { \"code\": \"fr\", \"name\": \"Français\" }\n}"
     validations:
       required: true

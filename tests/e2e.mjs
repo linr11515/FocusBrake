@@ -48,7 +48,7 @@ async function runE2E() {
     packPath,
     JSON.stringify(
       {
-        schemaVersion: "2.5.0",
+        schemaVersion: "1.5.0",
         type: "focusbrake-locale",
         meta: {
           code: "fr",
@@ -102,7 +102,7 @@ async function runE2E() {
     });
 
     const verText = await popup.locator(".ver-tag").textContent();
-    assert.equal(verText?.trim(), "v2.5.0");
+    assert.equal(verText?.trim(), "v1.5.0");
     assert.equal(await popup.locator("#hero-ring-svg").count(), 1);
     assert.equal(await popup.locator(".insight-icon").count(), 3);
 

@@ -100,7 +100,7 @@ function testI18nParity() {
 
 function testCustomLocalePacksAndSharing() {
   const partialFr = {
-    schemaVersion: "2.3.0",
+    schemaVersion: "1.3.0",
     type: "focusbrake-locale",
     meta: {
       code: "fr",
@@ -139,7 +139,7 @@ function testCustomLocalePacksAndSharing() {
 
   const tpl = exportLocaleTemplate("ja");
   assert.equal(tpl.type, "focusbrake-locale");
-  assert.equal(tpl.schemaVersion, "2.5.0");
+  assert.equal(tpl.schemaVersion, "1.5.0");
   assert.equal(tpl.meta.code, "ja");
   assert.ok(Object.keys(tpl.messages).length > 50);
   assert.ok(Object.keys(tpl.content).length > 20);
@@ -585,7 +585,7 @@ function testPresetsImportValidationAndRelaxChecks() {
   assert.equal(validateImportedConfig({ groups: [] }, "en").ok, false);
   const validWrap = validateImportedConfig(
     {
-      schemaVersion: "2.1.0",
+      schemaVersion: "1.1.0",
       settings: {
         resetHour: 99,
         graceSeconds: 1,
@@ -612,4 +612,4 @@ testMultiGroupIsolationAndLifecycle();
 testFinishEarlyExtensionStudyRewardAndStreak();
 testPresetsImportValidationAndRelaxChecks();
 
-console.log("ALL FOCUSBRAKE V2.4 LOGIC, ADAPTER, SSOT, LOCALE PACK & I18N TESTS PASSED!");
+console.log("ALL FOCUSBRAKE V1.5 LOGIC, ADAPTER, SSOT, LOCALE PACK & I18N TESTS PASSED!");

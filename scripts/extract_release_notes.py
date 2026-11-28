@@ -99,7 +99,7 @@ def build_release_notes(tag: str, changelog_path: Path, repo: str, prev_tag: str
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate FocusBrake GitHub Release notes.")
-    parser.add_argument("--tag", required=True, help="Release git tag, e.g. v2.4.0")
+    parser.add_argument("--tag", required=True, help="Release git tag, e.g. v1.5.0")
     parser.add_argument("--changelog", default=str(ROOT / "CHANGELOG.md"), help="Path to CHANGELOG.md")
     parser.add_argument("--repo", default="linr11515/FocusBrake", help="GitHub owner/repo slug")
     parser.add_argument("--prev-tag", default="", help="Optional previous tag override")

@@ -11,7 +11,7 @@ export default {
 
   messages: {
     "common.loading": "読み込み中…",
-    "common.version": "v2.5.0",
+    "common.version": "v1.5.0",
     "common.langAuto": "🌐 自動",
     "common.langSelectTitle": "表示言語を切り替え",
     "common.minsUnit": "分",

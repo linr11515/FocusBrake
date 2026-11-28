@@ -2,7 +2,7 @@
 
 All notable changes to FocusBrake will be documented in this file.
 
-## [2.5.0] - 2026-11-28
+## [1.5.0] - 2026-11-28
 
 ### English
 
@@ -28,7 +28,7 @@ All notable changes to FocusBrake will be documented in this file.
 #### 新增 (Added)
 - **Hero 环形倒计时进度仪表（`popup.html`、`popup.js`、`popup.css`）**：在主倒计时右侧新增平滑过渡的 SVG 环形剩余百分比仪表，随剩余时长、白名单与冷却状态动态变色。
 
-## [2.4.0] - 2026-11-28
+## [1.4.0] - 2026-11-28
 
 ### English
 
@@ -58,7 +58,7 @@ All notable changes to FocusBrake will be documented in this file.
 - **存储自愈与后台缓存清理（`shared/storage.js`、`background.js`）**：为配置与状态读取增加异常兜底恢复，定期清理已关闭标签页缓存并减少空闲期写盘。
 - **零侵入真实 Chromium MV3 端到端测试（`tests/e2e.mjs` 与 `.github/workflows/ci.yml`）**：在不引入根目录 `package.json` 的前提下，通过 CI 隔离目录运行 Playwright 真实浏览器 E2E 测试（实测 4 语实时切换、自定义语言包导入与英文回退、冷静挑战拦截、自定义域名注入与知乎 DOM 抓取全链路）。
 
-## [2.3.0] - 2026-11-28
+## [1.3.0] - 2026-11-28
 
 ### English
 
@@ -76,7 +76,7 @@ All notable changes to FocusBrake will be documented in this file.
 - **模块化词库与社区可分享语言包（`locales/`）**：新增 `Language & Shareable Community Language Packs` 设置卡片，支持一键导出标准 `.json` 语言模板、自改文案或导入他人分享的多语言包（缺省词条自动回退英文、导入与切换均不触发冷静门槛）。
 - **协作模板、打包与单测完善**：新增 `.github/ISSUE_TEMPLATE/translation.yml`、5 分钟语言包贡献指南、`scripts/package_release.py` 打包纳管 `locales/` 及 4 语全量一致性单测。
 
-## [2.2.0] - 2026-11-28
+## [1.2.0] - 2026-11-28
 
 ### English
 
@@ -90,7 +90,7 @@ All notable changes to FocusBrake will be documented in this file.
 - **可插拔站点适配器翻倍扩充（6 → 14 站）**：在 `adapters/` 新增知乎、微博、快手、TikTok、Instagram、Twitch、Facebook 与 Hacker News 8 个深度适配器，支持推荐页自动暂停/极简首页、作者/频道/小组/专栏深层白名单及站内直搜。
 - 同步更新推荐站点预设 `SITE_PRESETS`、中英多语标签与覆盖 14 个适配器的完整单元测试。
 
-## [2.1.0] - 2026-11-28
+## [1.1.0] - 2026-11-28
 
 ### English
 
@@ -98,7 +98,7 @@ All notable changes to FocusBrake will be documented in this file.
 - **Full Bilingual i18n (`shared/i18n.js` & `_locales/`)**: Complete English and Simplified Chinese interfaces across Popup, Options, Blocked page, Calm Challenge modal, Minimal Focus Homepage, Intent Gate, Warning Modals, Grace Banner, and Floating HUD. Automatically follows browser language (`auto`) with one-click `EN / 中文` toggle in UI headers.
 - **Pluggable Site Adapter Architecture (`adapters/`)**: Extracted domain-specific logic into modular adapters (`bilibili.js`, `youtube.js`, `x.js`, `reddit.js`, `douyin.js`, `xiaohongshu.js`) via `adapters/registry.js`. Added deep creator/account/subreddit whitelist support and homepage detection for X/Twitter, Reddit, Douyin, and Xiaohongshu.
 - **Curated Scenario Presets (`Grad & Research`, `Deep Work / Dev`, `Global Minimal`)**: One-click preset cards in Options with Calm Challenge enforcement when relaxing active rules.
-- **Schema-Validated JSON Import/Export**: Wrapped v2.1.0 export format (`validateImportedConfig`) with domain normalization and safe range clamping.
+- **Schema-Validated JSON Import/Export**: Wrapped v1.1.0 export format (`validateImportedConfig`) with domain normalization and safe range clamping.
 - **CI, Automated Release & Open-Source Governance**: Added `scripts/verify.mjs`, `tests/logic.test.mjs`, `scripts/package_release.py`, GitHub Actions (`ci.yml`, `release.yml`), `PRIVACY.md`, `CONTRIBUTING.md`, Issue/PR templates, and `docs/social-preview.png`.
 
 ### 中文
@@ -109,32 +109,14 @@ All notable changes to FocusBrake will be documented in this file.
 - **一键场景预设与配置备份**：提供「科研/考研」「程序员深度工作」「全球极简」预设及带 Schema 校验的安全 JSON 导入导出（放宽规则需冷静挑战）。
 - **开源工程化基建**：新增静态检查与单测、自动化打包脚本、GitHub CI/Release 工作流、`PRIVACY.md`、`CONTRIBUTING.md` 及社区 Issue/PR 模板。
 
-## [2.0.0] - 2026-11-28
+## [1.0.0] - 2026-11-28
 
 ### English
 
 #### Added
-- Multi-site domain support & **Group-based shared quotas** (`video` and `social` default groups + arbitrary custom domains) using dynamic `chrome.scripting.registerContentScripts`.
-- Deep YouTube adapter (`@handle` channels, video IDs, homepage search gate).
-- Universal URL prefix & case-insensitive title keyword whitelists.
-- End Session Early button on Floating HUD & Popup.
-- Bilingual `README.md` + `README_zh.md` with UI showcase screenshots.
+- Core anti-addiction foundation: single-session & daily group-shared quotas, arbitrary custom domain injection, homepage auto-pause, Minimal Focus Homepage, 5s Mindful Intent Gate, 5m/1m warning modals, 10s grace banner, End Session Early, 30s no-paste Calm Challenge, Study-to-Earn whitelist credits (YouTube `@handle`, Bilibili UID/partitions, URL & title keywords), streak counter, 24h vulnerability charts, and bilingual `README.md` / `README_zh.md`.
 
 ### 中文
 
 #### 新增 (Added)
-- **多站点分组共享配额**：支持默认视频娱乐组/社区摸鱼组与任意自定义域名动态注入（`chrome.scripting.registerContentScripts`），防止跨站续刷。
-- **YouTube 深度适配 + 通用 URL/关键词白名单**：支持 `@handle` 频道、视频 ID、URL 前缀与标题关键词免计时放行。
-- **提前结束本轮 + 中英双语文档截图**：悬浮卡片与 Popup 支持主动结束本轮立即进入冷却，仓库补充中英双语 README 与实机界面图。
-
-## [1.2.0] - 2026-11-28
-
-### Added / 新增
-- Renamed project to **FocusBrake**, added homepage auto-pause, per-group analytics improvements, and Chrome compatibility refinements.
-- 项目正式更名为 **FocusBrake**，新增首页自动暂停计时、分组时段复盘统计优化与 Chrome 兼容性改进。
-
-## [1.0.0] - 2026-11-27
-
-### Added / 新增
-- Initial release featuring Bilibili single-session + daily quotas, Minimal Homepage, 5s Mindful Intent Gate, 5m/1m warning modals, 10s grace banner, 30s no-paste Calm Challenge, Study-to-Earn whitelist credits, streak counter, and 24h vulnerability charts.
-- 首个正式版本：实现 B站单次+每日配额、极简专注首页、5 秒意图拦截、5m/1m 提醒、10 秒保存缓冲、30 秒防粘贴冷静门槛、白名单学习抵扣、连续自律天数与 24 小时脆弱时段分布图。
+- **多站点分组共享配额与核心专注体系**：支持 FocusBrake 核心单次/每日配额、首页自动暂停、极简专注首页、5 秒意图拦截、5m/1m 提醒、10 秒保存缓冲、提前结束本轮、30 秒防粘贴冷静门槛、白名单学习抵扣、连续自律天数、24 小时脆弱时段分布图及中英双语 README 文档。
