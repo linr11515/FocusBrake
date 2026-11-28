@@ -57,7 +57,7 @@ async function runE2E() {
           challengeSentence: "Je confirme que cet ajustement est reflechi.",
         },
         messages: {
-          "options.saveBtn": "Enregistrer les regles",
+          "options.saveRules": "Enregistrer les regles",
         },
         content: {
           mhTitle: "Accueil minimal de concentration",
