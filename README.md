@@ -57,7 +57,7 @@ Most site blockers fail for one of two reasons:
 
 ## Pluggable Site Adapters & Custom Domains
 
-Any arbitrary domain (e.g. `news.ycombinator.com`, `twitch.tv`, `v2ex.com`, `instagram.com`) can be added to any group via dynamic `chrome.scripting.registerContentScripts`, with universal URL-prefix & title-keyword whitelisting. In addition, 6 built-in **deep adapters** live in [`adapters/`](adapters/registry.js):
+Any arbitrary domain (e.g. `v2ex.com`, `tieba.baidu.com`, `douban.com`, or custom forums) can be added to any group via dynamic `chrome.scripting.registerContentScripts`, with universal URL-prefix & title-keyword whitelisting. In addition, **14 built-in deep adapters** live in [`adapters/`](adapters/registry.js):
 
 | Adapter | Covered Domains | Deep Whitelist Support | Homepage / Feed Pause |
 | :--- | :--- | :--- | :--- |
@@ -67,6 +67,14 @@ Any arbitrary domain (e.g. `news.ycombinator.com`, `twitch.tv`, `v2ex.com`, `ins
 | **Reddit** (`reddit.js`) | `reddit.com`, `old.reddit.com` | `r/<subreddit>` technical & study communities | `/`, `/r/popular`, `/r/all` |
 | **Douyin** (`douyin.js`) | `douyin.com` | Creator IDs & nicknames | `/`, `/discover`, `/recommend` |
 | **Xiaohongshu** (`xiaohongshu.js`) | `xiaohongshu.com` | Profile IDs & creator nicknames | `/`, `/explore` |
+| **Zhihu** (`zhihu.js`) | `zhihu.com`, `zhuanlan.zhihu.com` | `/people/*`, `/topic/*`, `zhuanlan.zhihu.com` columns | `/`, `/follow`, `/hot`, `/zvideo` |
+| **Weibo** (`weibo.js`) | `weibo.com`, `s.weibo.com` | `/u/{uid}`, `/n/{name}`, blogger nicknames | `/`, `/hot`, `/mygroups`, `/newlogin` |
+| **Kuaishou** (`kuaishou.js`) | `kuaishou.com` | `/profile/{id}` & creator nicknames | `/`, `/brilliant`, `/new-reco` |
+| **TikTok** (`tiktok.js`) | `tiktok.com` | `@handle` creator profiles & display names | `/`, `/foryou`, `/following`, `/explore` |
+| **Instagram** (`instagram.js`) | `instagram.com` | `@handle` public profiles & accounts | `/`, `/explore`, `/reels` |
+| **Twitch** (`twitch.tv` / `twitch.js`) | `twitch.tv` | Channel names & live/VOD streamers | `/`, `/directory`, `/directory/following` |
+| **Facebook** (`facebook.js`) | `facebook.com`, `fb.com` | Study `/groups/{id}` & public pages | `/`, `/watch`, `/reel`, `/gaming`, `/marketplace` |
+| **Hacker News** (`hackernews.js`) | `news.ycombinator.com` | `/user?id={user}` submitter profiles & Algolia search | `/`, `/news`, `/newest`, `/front`, `/best`, `/ask`, `/show` |
 
 Want to support another platform? See our **[5-Minute Adapter Guide](CONTRIBUTING.md)**.
 

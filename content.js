@@ -98,12 +98,99 @@
       creatorSelectors: ['a[href*="/user/profile/"]'],
       creatorHrefRegex: /\/user\/profile\/([A-Za-z0-9_-]+)/i,
     },
+    {
+      id: "zhihu",
+      domains: ["zhihu.com"],
+      homePaths: ["/", "", "/index.html", "/follow", "/hot", "/zvideo"],
+      homeExcludedHosts: ["zhuanlan.zhihu.com"],
+      homeRootUrl: "https://www.zhihu.com/",
+      searchTemplate: "https://www.zhihu.com/search?type=content&q={q}",
+      titleSuffixRegex: / - 知乎$/,
+      titleSelectors: ["h1.QuestionHeader-title", "h1.Post-Title", "h1"],
+      creatorSelectors: [".AuthorInfo-head a.UserLink-link", 'a[href*="/people/"]'],
+      creatorHrefRegex: /\/(?:people|org)\/([^/?#]+)/i,
+    },
+    {
+      id: "weibo",
+      domains: ["weibo.com", "s.weibo.com"],
+      homePaths: ["/", "", "/index.html", "/hot", "/mygroups", "/newlogin"],
+      homeExcludedHosts: ["s.weibo.com"],
+      homeRootUrl: "https://weibo.com/",
+      searchTemplate: "https://s.weibo.com/weibo?q={q}",
+      titleSuffixRegex: / - 微博$/,
+      titleSelectors: ["h1"],
+      creatorSelectors: ['a[href*="/u/"]', 'a[href*="/n/"]'],
+      creatorHrefRegex: /\/u\/(\d+)/i,
+    },
+    {
+      id: "kuaishou",
+      domains: ["kuaishou.com"],
+      homePaths: ["/", "", "/index.html", "/brilliant", "/new-reco"],
+      homeRootUrl: "https://www.kuaishou.com/",
+      searchTemplate: "https://www.kuaishou.com/search/video?searchKey={q}",
+      titleSuffixRegex: / - 快手$/,
+      titleSelectors: [".video-info-title", "h1"],
+      creatorSelectors: ['a[href*="/profile/"]'],
+      creatorHrefRegex: /\/profile\/([A-Za-z0-9_-]+)/i,
+    },
+    {
+      id: "tiktok",
+      domains: ["tiktok.com"],
+      homePaths: ["/", "", "/index.html", "/foryou", "/following", "/explore"],
+      homeRootUrl: "https://www.tiktok.com/",
+      searchTemplate: "https://www.tiktok.com/search?q={q}",
+      titleSuffixRegex: / \| TikTok$/i,
+      titleSelectors: ['[data-e2e="browse-video-desc"]', "h1"],
+      creatorSelectors: ['a[href^="/@"]'],
+      creatorHrefRegex: /^\/(@[A-Za-z0-9._-]+)/i,
+    },
+    {
+      id: "instagram",
+      domains: ["instagram.com"],
+      homePaths: ["/", "", "/index.html", "/explore", "/reels"],
+      homeRootUrl: "https://www.instagram.com/",
+      searchTemplate: "https://www.instagram.com/explore/tags/{q}/",
+      titleSuffixRegex: / • Instagram.*$/i,
+      titleSelectors: ["header h2", "h1"],
+      creatorSelectors: ['header a[href^="/"]'],
+      creatorHrefRegex: /^\/([A-Za-z0-9._]{1,30})(?:\/|$)/i,
+      creatorPrefix: "@",
+    },
+    {
+      id: "twitch",
+      domains: ["twitch.tv"],
+      homePaths: ["/", "", "/index.html", "/directory", "/directory/following"],
+      homeRootUrl: "https://www.twitch.tv/",
+      searchTemplate: "https://www.twitch.tv/search?term={q}",
+      titleSuffixRegex: / - Twitch$/i,
+      titleSelectors: ['[data-a-target="stream-title"]', "h2[title]", "h1"],
+      creatorSelectors: ['#live-channel-stream-information a[href^="/"]', ".channel-info-content a[href^='/']"],
+      creatorHrefRegex: /^\/([A-Za-z0-9_]{2,25})(?:\/|$)/i,
+    },
+    {
+      id: "facebook",
+      domains: ["facebook.com", "fb.com"],
+      homePaths: ["/", "", "/index.html", "/watch", "/reel", "/reels", "/gaming", "/marketplace"],
+      homeRootUrl: "https://www.facebook.com/",
+      searchTemplate: "https://www.facebook.com/search/top?q={q}",
+      titleSuffixRegex: / \| Facebook$/i,
+      titleSelectors: ["h1"],
+      creatorSelectors: ['a[href*="/groups/"]'],
+      creatorHrefRegex: /\/groups\/([A-Za-z0-9._-]+)/i,
+      creatorPrefix: "group:",
+    },
+    {
+      id: "hackernews",
+      domains: ["news.ycombinator.com"],
+      homePaths: ["/", "", "/index.html", "/news", "/newest", "/front", "/best", "/active", "/ask", "/show"],
+      homeRootUrl: "https://news.ycombinator.com/",
+      searchTemplate: "https://hn.algolia.com/?q={q}",
+      titleSuffixRegex: / \| Hacker News$/i,
+      titleSelectors: [".titleline > a"],
+      creatorSelectors: ["a.hnuser"],
+      creatorHrefRegex: /user\?id=([A-Za-z0-9_-]+)/i,
+    },
   ];
-
-  const EXTRA_SEARCH_TEMPLATES = {
-    "zhihu.com": "https://www.zhihu.com/search?type=content&q={q}",
-    "weibo.com": "https://s.weibo.com/weibo?q={q}",
-  };
 
   const CONTENT_I18N = {
     en: {
@@ -339,8 +426,12 @@
   function isHomepageUrl(url) {
     try {
       const u = new URL(url);
+      const host = u.hostname.toLowerCase();
       const p = (u.pathname || "/").replace(/\/+$/, "") || "/";
       const rule = findSiteRule(url);
+      if (rule?.homeExcludedHosts && rule.homeExcludedHosts.includes(host)) {
+        return false;
+      }
       const paths = rule?.homePaths || latestStatus?.siteInfo?.homePaths || ["/", "", "/index.html"];
       return paths.includes(p);
     } catch {
@@ -360,12 +451,6 @@
       host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
     } catch {
       host = "";
-    }
-    for (const [domain, tpl] of Object.entries(EXTRA_SEARCH_TEMPLATES)) {
-      if (hostMatches(host, domain)) {
-        if (!q) return `https://www.${domain}/`;
-        return tpl.replace("{q}", encodeURIComponent(q));
-      }
     }
     if (!q) return host ? `https://${host}/` : "https://www.google.com/";
     const scoped = host ? `site:${host} ${q}` : q;
@@ -1298,6 +1383,44 @@
     }
     if (site === "xiaohongshu") {
       return { tag: "XHS", href: `https://www.xiaohongshu.com/user/profile/${encodeURIComponent(id)}` };
+    }
+    if (site === "zhihu") {
+      if (id.startsWith("column:")) {
+        return { tag: "知乎", href: `https://zhuanlan.zhihu.com/${encodeURIComponent(id.slice(7))}` };
+      }
+      if (id.startsWith("topic:")) {
+        return { tag: "知乎", href: `https://www.zhihu.com/topic/${encodeURIComponent(id.slice(6))}` };
+      }
+      return { tag: "知乎", href: `https://www.zhihu.com/people/${encodeURIComponent(id)}` };
+    }
+    if (site === "weibo") {
+      return {
+        tag: "微博",
+        href: /^\d+$/.test(id)
+          ? `https://weibo.com/u/${encodeURIComponent(id)}`
+          : `https://weibo.com/n/${encodeURIComponent(id)}`,
+      };
+    }
+    if (site === "kuaishou") {
+      return { tag: "快手", href: `https://www.kuaishou.com/profile/${encodeURIComponent(id)}` };
+    }
+    if (site === "tiktok") {
+      const handle = id.startsWith("@") ? id : `@${id}`;
+      return { tag: "TT", href: `https://www.tiktok.com/${handle}` };
+    }
+    if (site === "instagram") {
+      return { tag: "IG", href: `https://www.instagram.com/${encodeURIComponent(id.replace(/^@/, ""))}/` };
+    }
+    if (site === "twitch") {
+      return { tag: "Twitch", href: `https://www.twitch.tv/${encodeURIComponent(id.replace(/^@/, ""))}` };
+    }
+    if (site === "facebook") {
+      return id.startsWith("group:")
+        ? { tag: "FB", href: `https://www.facebook.com/groups/${encodeURIComponent(id.slice(6))}` }
+        : { tag: "FB", href: `https://www.facebook.com/${encodeURIComponent(id.replace(/^@/, ""))}` };
+    }
+    if (site === "hackernews") {
+      return { tag: "HN", href: `https://news.ycombinator.com/user?id=${encodeURIComponent(id)}` };
     }
     return { tag: "UP", href: `https://space.bilibili.com/${encodeURIComponent(id)}` };
   }

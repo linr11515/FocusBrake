@@ -55,7 +55,7 @@
 
 ## 可插拔站点适配器与自定义网站
 
-任意域名（如 `v2ex.com`、`twitch.tv`、`news.ycombinator.com`、`instagram.com` 等）均可直接加入任意分组并享通用 URL 前缀与标题关键词白名单。此外，[`adapters/`](adapters/registry.js) 内置 6 个深度站点适配器：
+任意域名（如 `v2ex.com`、`tieba.baidu.com`、`douban.com` 或任意论坛网站）均可直接加入任意分组并享通用 URL 前缀与标题关键词白名单。此外，[`adapters/`](adapters/registry.js) 内置 **14 个深度站点适配器**：
 
 | 适配器 | 覆盖域名 | 深度白名单能力 | 首页不计时/极简首页路径 |
 | :--- | :--- | :--- | :--- |
@@ -65,6 +65,14 @@
 | **Reddit** (`reddit.js`) | `reddit.com`, `old.reddit.com` | `r/<subreddit>` 学术/技术子版块 | `/`, `/r/popular`, `/r/all` |
 | **抖音** (`douyin.js`) | `douyin.com` | 作者 ID / `sec_uid` 与昵称匹配 | `/`, `/discover`, `/recommend` |
 | **小红书** (`xiaohongshu.js`) | `xiaohongshu.com` | 博主主页 ID 与昵称匹配 | `/`, `/explore` |
+| **知乎** (`zhihu.js`) | `zhihu.com`, `zhuanlan.zhihu.com` | `/people/*` 答主、`/topic/*` 话题、知乎专栏与昵称 | `/`, `/follow`, `/hot`, `/zvideo` |
+| **微博** (`weibo.js`) | `weibo.com`, `s.weibo.com` | `/u/{uid}`、`/n/{name}` 博主与昵称匹配 | `/`, `/hot`, `/mygroups`, `/newlogin` |
+| **快手** (`kuaishou.js`) | `kuaishou.com` | `/profile/{id}` 作者主页与昵称匹配 | `/`, `/brilliant`, `/new-reco` |
+| **TikTok** (`tiktok.js`) | `tiktok.com` | `@handle` 创作者主页与昵称匹配 | `/`, `/foryou`, `/following`, `/explore` |
+| **Instagram** (`instagram.js`) | `instagram.com` | `@handle` 公开主页与账号白名单 | `/`, `/explore`, `/reels` |
+| **Twitch** (`twitch.js`) | `twitch.tv` | 主播频道名称与直播间白名单 | `/`, `/directory`, `/directory/following` |
+| **Facebook** (`facebook.js`) | `facebook.com`, `fb.com` | 学习交流 `/groups/{id}` 小组与公共主页 | `/`, `/watch`, `/reel`, `/gaming`, `/marketplace` |
+| **Hacker News** (`hackernews.js`) | `news.ycombinator.com` | `/user?id={user}` 作者账号 + Algolia 站内直搜 | `/`, `/news`, `/newest`, `/front`, `/best`, `/ask`, `/show` |
 
 想为更多网站贡献深度适配？欢迎查看 **[5 分钟编写新站点适配器指南](CONTRIBUTING.md)**。
 

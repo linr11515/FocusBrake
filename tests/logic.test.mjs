@@ -67,10 +67,10 @@ function testDomainAndGroupMatching() {
   assert.ok(patterns.includes("*://zhihu.com/*"));
 }
 
-function testAllSixSiteAdapters() {
-  assert.equal(ADAPTERS.length, 6);
+function testAllFourteenSiteAdapters() {
+  assert.equal(ADAPTERS.length, 14);
 
-  // Adapter detection
+  // Adapter detection (all 14 + generic fallback)
   assert.equal(detectSiteAdapter("https://www.bilibili.com/video/BV1xx411c7mD"), "bilibili");
   assert.equal(detectSiteAdapter("https://youtu.be/aircAruvnKk"), "youtube");
   assert.equal(detectSiteAdapter("https://x.com/karpathy"), "x");
@@ -78,7 +78,16 @@ function testAllSixSiteAdapters() {
   assert.equal(detectSiteAdapter("https://www.reddit.com/r/AskPhysics/comments/abc"), "reddit");
   assert.equal(detectSiteAdapter("https://www.douyin.com/user/MS4wLjABAAAA123"), "douyin");
   assert.equal(detectSiteAdapter("https://www.xiaohongshu.com/user/profile/5a1b2c3d"), "xiaohongshu");
-  assert.equal(detectSiteAdapter("https://www.zhihu.com/question/123"), "generic");
+  assert.equal(detectSiteAdapter("https://www.zhihu.com/question/123"), "zhihu");
+  assert.equal(detectSiteAdapter("https://zhuanlan.zhihu.com/p/456"), "zhihu");
+  assert.equal(detectSiteAdapter("https://weibo.com/u/123456"), "weibo");
+  assert.equal(detectSiteAdapter("https://www.kuaishou.com/profile/ks123"), "kuaishou");
+  assert.equal(detectSiteAdapter("https://www.tiktok.com/@3blue1brown"), "tiktok");
+  assert.equal(detectSiteAdapter("https://www.instagram.com/nasa/"), "instagram");
+  assert.equal(detectSiteAdapter("https://www.twitch.tv/theprimeagen"), "twitch");
+  assert.equal(detectSiteAdapter("https://www.facebook.com/groups/physics"), "facebook");
+  assert.equal(detectSiteAdapter("https://news.ycombinator.com/item?id=999"), "hackernews");
+  assert.equal(detectSiteAdapter("https://v2ex.com/t/12345"), "generic");
 
   // Homepage detection across adapters
   assert.equal(isSiteHomepageUrl("https://www.bilibili.com/"), true);
@@ -93,6 +102,20 @@ function testAllSixSiteAdapters() {
   assert.equal(isSiteHomepageUrl("https://www.reddit.com/r/AskPhysics/"), false);
   assert.equal(isSiteHomepageUrl("https://www.douyin.com/discover"), true);
   assert.equal(isSiteHomepageUrl("https://www.xiaohongshu.com/explore"), true);
+  assert.equal(isSiteHomepageUrl("https://www.zhihu.com/hot"), true);
+  assert.equal(isSiteHomepageUrl("https://zhuanlan.zhihu.com/p/456"), false);
+  assert.equal(isSiteHomepageUrl("https://weibo.com/hot"), true);
+  assert.equal(isSiteHomepageUrl("https://s.weibo.com/weibo?q=ai"), false);
+  assert.equal(isSiteHomepageUrl("https://www.kuaishou.com/brilliant"), true);
+  assert.equal(isSiteHomepageUrl("https://www.tiktok.com/foryou"), true);
+  assert.equal(isSiteHomepageUrl("https://www.instagram.com/reels/"), true);
+  assert.equal(isSiteHomepageUrl("https://www.instagram.com/nasa/"), false);
+  assert.equal(isSiteHomepageUrl("https://www.twitch.tv/directory/following"), true);
+  assert.equal(isSiteHomepageUrl("https://www.twitch.tv/theprimeagen"), false);
+  assert.equal(isSiteHomepageUrl("https://www.facebook.com/watch"), true);
+  assert.equal(isSiteHomepageUrl("https://www.facebook.com/groups/physics"), false);
+  assert.equal(isSiteHomepageUrl("https://news.ycombinator.com/news"), true);
+  assert.equal(isSiteHomepageUrl("https://news.ycombinator.com/item?id=999"), false);
 
   // Search URLs
   assert.equal(
@@ -105,7 +128,15 @@ function testAllSixSiteAdapters() {
   );
   assert.equal(
     buildSiteSearchUrl("https://news.ycombinator.com/", "focus"),
-    "https://www.google.com/search?q=site%3Anews.ycombinator.com%20focus"
+    "https://hn.algolia.com/?q=focus"
+  );
+  assert.equal(
+    buildSiteSearchUrl("https://www.twitch.tv/", "coding"),
+    "https://www.twitch.tv/search?term=coding"
+  );
+  assert.equal(
+    buildSiteSearchUrl("https://v2ex.com/", "focus"),
+    "https://www.google.com/search?q=site%3Av2ex.com%20focus"
   );
 
   // Adapter metadata + creator normalization + portal links
@@ -131,6 +162,35 @@ function testAllSixSiteAdapters() {
     xhsAdapter.normalizeCreatorId("https://www.xiaohongshu.com/user/profile/uid999"),
     "uid999"
   );
+
+  const zhihuAdapter = getAdapterForUrl("https://www.zhihu.com/");
+  assert.equal(zhihuAdapter.normalizeCreatorId("https://www.zhihu.com/people/ZhangSan"), "zhangsan");
+  assert.equal(zhihuAdapter.normalizeCreatorId("https://zhuanlan.zhihu.com/c_12345"), "column:c_12345");
+  assert.equal(
+    buildCreatorPortalLink({ site: "zhihu", id: "column:c_12345", name: "Column" }).href,
+    "https://zhuanlan.zhihu.com/c_12345"
+  );
+
+  const weiboAdapter = getAdapterForUrl("https://weibo.com/");
+  assert.equal(weiboAdapter.normalizeCreatorId("https://weibo.com/u/7654321"), "7654321");
+
+  const ksAdapter = getAdapterForUrl("https://www.kuaishou.com/");
+  assert.equal(ksAdapter.normalizeCreatorId("https://www.kuaishou.com/profile/ks777"), "ks777");
+
+  const ttAdapter = getAdapterForUrl("https://www.tiktok.com/");
+  assert.equal(ttAdapter.normalizeCreatorId("https://www.tiktok.com/@PhysicsLab"), "@physicslab");
+
+  const igAdapter = getAdapterForUrl("https://www.instagram.com/");
+  assert.equal(igAdapter.normalizeCreatorId("https://www.instagram.com/NASA/"), "@nasa");
+
+  const twAdapter = getAdapterForUrl("https://www.twitch.tv/");
+  assert.equal(twAdapter.normalizeCreatorId("https://www.twitch.tv/ThePrimeagen"), "theprimeagen");
+
+  const fbAdapter = getAdapterForUrl("https://www.facebook.com/");
+  assert.equal(fbAdapter.normalizeCreatorId("https://www.facebook.com/groups/QuantumOptics"), "group:quantumoptics");
+
+  const hnAdapter = getAdapterForUrl("https://news.ycombinator.com/");
+  assert.equal(hnAdapter.normalizeCreatorId("https://news.ycombinator.com/user?id=PG"), "pg");
 }
 
 function testWhitelistAllAdapters() {
@@ -142,6 +202,14 @@ function testWhitelistAllAdapters() {
       { site: "reddit", id: "r/askphysics", name: "r/AskPhysics" },
       { site: "douyin", id: "sec_sci", name: "科普号" },
       { site: "xiaohongshu", id: "xhs_prof", name: "科研笔记" },
+      { site: "zhihu", id: "zhangsan", name: "张三" },
+      { site: "weibo", id: "7654321", name: "科研君" },
+      { site: "kuaishou", id: "ks777", name: "物理实验" },
+      { site: "tiktok", id: "@physicslab", name: "PhysicsLab" },
+      { site: "instagram", id: "@nasa", name: "NASA" },
+      { site: "twitch", id: "theprimeagen", name: "ThePrimeagen" },
+      { site: "facebook", id: "group:quantumoptics", name: "Quantum Optics" },
+      { site: "hackernews", id: "pg", name: "pg" },
     ],
     partitions: ["知识", "科学科普"],
     urls: [
@@ -187,7 +255,40 @@ function testWhitelistAllAdapters() {
     true
   );
   assert.equal(
-    matchWhitelist({ site: "generic", title: "NV Center Quantum Optics", url: "https://zhihu.com/question/1" }, wl, "zh")
+    matchWhitelist({ site: "zhihu", url: "https://www.zhihu.com/people/zhangsan/posts" }, wl, "zh").matched,
+    true
+  );
+  assert.equal(
+    matchWhitelist({ site: "weibo", creatorId: "7654321", url: "https://weibo.com/7654321/abc" }, wl, "zh").matched,
+    true
+  );
+  assert.equal(
+    matchWhitelist({ site: "kuaishou", creatorId: "ks777", url: "https://www.kuaishou.com/short-video/1" }, wl, "zh")
+      .matched,
+    true
+  );
+  assert.equal(
+    matchWhitelist({ site: "tiktok", url: "https://www.tiktok.com/@physicslab/video/1" }, wl, "en").matched,
+    true
+  );
+  assert.equal(
+    matchWhitelist({ site: "instagram", url: "https://www.instagram.com/nasa/reel/123" }, wl, "en").matched,
+    true
+  );
+  assert.equal(
+    matchWhitelist({ site: "twitch", url: "https://www.twitch.tv/theprimeagen" }, wl, "en").matched,
+    true
+  );
+  assert.equal(
+    matchWhitelist({ site: "facebook", url: "https://www.facebook.com/groups/quantumoptics" }, wl, "en").matched,
+    true
+  );
+  assert.equal(
+    matchWhitelist({ site: "hackernews", url: "https://news.ycombinator.com/user?id=pg" }, wl, "en").matched,
+    true
+  );
+  assert.equal(
+    matchWhitelist({ site: "generic", title: "NV Center Quantum Optics", url: "https://v2ex.com/t/1" }, wl, "zh")
       .type,
     "keyword"
   );
@@ -339,7 +440,7 @@ function testPresetsImportValidationAndRelaxChecks() {
 
 testI18nParity();
 testDomainAndGroupMatching();
-testAllSixSiteAdapters();
+testAllFourteenSiteAdapters();
 testWhitelistAllAdapters();
 testMultiGroupIsolationAndLifecycle();
 testFinishEarlyExtensionStudyRewardAndStreak();

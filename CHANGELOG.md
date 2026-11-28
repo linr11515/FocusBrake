@@ -2,6 +2,12 @@
 
 All notable changes to FocusBrake will be documented in this file.
 
+## [2.2.0] - 2026-11-28
+
+### Added
+- **Expanded Pluggable Site Adapters (6 → 14 Sites)**: Added 8 new deep adapters in `adapters/` (`zhihu.js`, `weibo.js`, `kuaishou.js`, `tiktok.js`, `instagram.js`, `twitch.js`, `facebook.js`, `hackernews.js`) with feed-page detection, deep author/channel/group/column whitelisting, and site-scoped search templates.
+- Synchronized `content.js` DOM rules, portal link builders, `SITE_PRESETS`, EN/ZH i18n labels, and comprehensive unit tests covering all 14 adapters.
+
 ## [2.1.0] - 2026-11-28
 
 ### Added

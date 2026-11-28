@@ -1,19 +1,37 @@
 import bilibili from "./bilibili.js";
-import youtube from "./youtube.js";
-import x from "./x.js";
-import reddit from "./reddit.js";
 import douyin from "./douyin.js";
+import facebook from "./facebook.js";
+import hackernews from "./hackernews.js";
+import instagram from "./instagram.js";
+import kuaishou from "./kuaishou.js";
+import reddit from "./reddit.js";
+import tiktok from "./tiktok.js";
+import twitch from "./twitch.js";
+import weibo from "./weibo.js";
+import x from "./x.js";
 import xiaohongshu from "./xiaohongshu.js";
+import youtube from "./youtube.js";
+import zhihu from "./zhihu.js";
 import { hostMatches } from "./helpers.js";
 
-export const ADAPTERS = [bilibili, youtube, x, reddit, douyin, xiaohongshu];
+export const ADAPTERS = [
+  bilibili,
+  youtube,
+  x,
+  reddit,
+  douyin,
+  xiaohongshu,
+  zhihu,
+  weibo,
+  kuaishou,
+  tiktok,
+  instagram,
+  twitch,
+  facebook,
+  hackernews,
+];
 
 const ADAPTER_BY_ID = new Map(ADAPTERS.map((a) => [a.id, a]));
-
-const EXTRA_SEARCH_TEMPLATES = {
-  "zhihu.com": "https://www.zhihu.com/search?type=content&q={q}",
-  "weibo.com": "https://s.weibo.com/weibo?q={q}",
-};
 
 export function getAdapterById(id) {
   return ADAPTER_BY_ID.get(id) || null;
@@ -71,13 +89,6 @@ export function buildSiteSearchUrl(url, query) {
   } catch {
     host = "";
   }
-  for (const [domain, tpl] of Object.entries(EXTRA_SEARCH_TEMPLATES)) {
-    if (hostMatches(host, domain)) {
-      if (!q) return `https://www.${domain}/`;
-      return tpl.replace("{q}", encodeURIComponent(q));
-    }
-  }
-
   if (!q) {
     return host ? `https://${host}/` : "https://www.google.com/";
   }
@@ -88,13 +99,29 @@ export function buildSiteSearchUrl(url, query) {
 export function extractAdapterContextFromUrl(url) {
   const adapter = getAdapterForUrl(url);
   if (!adapter) {
-    return { site: "generic", creatorId: "", creatorName: "", bvid: "", avid: "", videoId: "", isWhitelistable: !isSiteHomepageUrl(url) };
+    return {
+      site: "generic",
+      creatorId: "",
+      creatorName: "",
+      bvid: "",
+      avid: "",
+      videoId: "",
+      isWhitelistable: !isSiteHomepageUrl(url),
+    };
   }
   let u;
   try {
     u = new URL(url);
   } catch {
-    return { site: adapter.id, creatorId: "", creatorName: "", bvid: "", avid: "", videoId: "", isWhitelistable: false };
+    return {
+      site: adapter.id,
+      creatorId: "",
+      creatorName: "",
+      bvid: "",
+      avid: "",
+      videoId: "",
+      isWhitelistable: false,
+    };
   }
   const extracted = typeof adapter.extractFromUrl === "function" ? adapter.extractFromUrl(u) : {};
   return {

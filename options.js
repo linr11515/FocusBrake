@@ -778,7 +778,7 @@ btnAddKw.addEventListener("click", async () => {
 btnExport.addEventListener("click", () => {
   if (!latestStatus) return;
   const payload = {
-    schemaVersion: "2.1.0",
+    schemaVersion: "2.2.0",
     exportedAt: new Date().toISOString(),
     settings: latestStatus.settings,
   };
@@ -788,7 +788,7 @@ btnExport.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "focusbrake-settings-v2.1.0.json";
+  a.download = "focusbrake-settings-v2.2.0.json";
   a.click();
   URL.revokeObjectURL(url);
 });
