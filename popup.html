@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,12 +11,15 @@
     <header class="header">
       <div class="brand">
         <img src="icons/icon32.png" alt="FocusBrake" class="logo" />
-        <div>
-          <div class="title">FocusBrake <span style="font-size:11px;font-weight:500;color:#9E9E9E;">v2.0.0</span></div>
-          <div class="subtitle" id="status-subtitle">多站点防沉迷专注刹车</div>
+        <div class="brand-text">
+          <div class="title">FocusBrake <span class="ver-tag" data-i18n="common.version">v2.1.0</span></div>
+          <div class="subtitle" id="status-subtitle" data-i18n="popup.subtitleDefault">Mindful multi-site focus limiter</div>
         </div>
       </div>
-      <span class="badge" id="status-badge">就绪</span>
+      <div class="header-right">
+        <button type="button" class="lang-toggle" id="btn-lang-toggle" title="Switch language">中文</button>
+        <span class="badge" id="status-badge" data-i18n="popup.badgeReady">Ready</span>
+      </div>
     </header>
 
     <div class="group-strip" id="group-strip"></div>
@@ -24,19 +27,19 @@
     <section class="card timer-card">
       <div class="hero-row">
         <div>
-          <div class="hero-label" id="hero-label">本次可用剩余</div>
+          <div class="hero-label" id="hero-label" data-i18n="popup.heroSessionLeft">Session Remaining</div>
           <div class="hero-time" id="hero-time">--:--</div>
         </div>
         <div class="hero-actions">
-          <button type="button" class="btn-finish" id="btn-finish-session" style="display:none;">结束本轮 · 进冷却</button>
-          <button type="button" class="btn-outline" id="btn-extend" style="display:none;">申请续命</button>
+          <button type="button" class="btn-finish" id="btn-finish-session" style="display:none;" data-i18n="popup.finishSession">End Round · Cooldown</button>
+          <button type="button" class="btn-outline" id="btn-extend" style="display:none;"></button>
         </div>
       </div>
 
       <div class="progress-group">
         <div class="progress-head">
-          <span>本次进度</span>
-          <span id="session-text">0 / 15 分钟</span>
+          <span data-i18n="popup.sessionProgress">Session</span>
+          <span id="session-text">0 / 15 min</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="session-bar"></div>
@@ -45,8 +48,8 @@
 
       <div class="progress-group">
         <div class="progress-head">
-          <span>今日累计</span>
-          <span id="daily-text">0 / 45 分钟</span>
+          <span data-i18n="popup.dailyProgress">Daily</span>
+          <span id="daily-text">0 / 45 min</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="daily-bar"></div>
@@ -56,53 +59,53 @@
 
     <section class="insight-strip">
       <div class="insight-item">
-        <div class="insight-val safe" id="ins-streak">🔥 0 天</div>
-        <div class="insight-sub" id="ins-streak-sub">历史最佳 0 天</div>
+        <div class="insight-val safe" id="ins-streak">🔥 0d</div>
+        <div class="insight-sub" id="ins-streak-sub">Best 0d</div>
       </div>
       <div class="insight-item">
-        <div class="insight-val urgent" id="ins-blocked">🛡️ 0 次</div>
-        <div class="insight-sub" id="ins-blocked-sub">意图劝退 0 次</div>
+        <div class="insight-val urgent" id="ins-blocked">🛡️ 0</div>
+        <div class="insight-sub" id="ins-blocked-sub">Intent saved 0</div>
       </div>
       <div class="insight-item">
         <div class="insight-val primary" id="ins-study">🎓 +0m</div>
-        <div class="insight-sub" id="ins-study-sub">已学 0 分钟</div>
+        <div class="insight-sub" id="ins-study-sub">Studied 0 min</div>
       </div>
     </section>
 
     <section class="card quick-wl-card" id="quick-wl-card" style="display:none;">
       <div class="section-title">
-        <span>当前页面一键白名单</span>
+        <span data-i18n="popup.quickWlTitle">Quick Whitelist (Current Page)</span>
         <span class="wl-status" id="wl-status"></span>
       </div>
       <div class="page-meta">
-        <div class="meta-title" id="meta-title">正在读取当前页面信息…</div>
+        <div class="meta-title" id="meta-title" data-i18n="popup.metaLoading">Reading current page metadata…</div>
         <div class="meta-sub" id="meta-sub"></div>
       </div>
       <div class="wl-actions">
-        <button type="button" class="btn-chip" id="btn-wl-creator" style="display:none;">+ 白名单 UP/频道</button>
-        <button type="button" class="btn-chip" id="btn-wl-part" style="display:none;">+ 白名单分区</button>
-        <button type="button" class="btn-chip" id="btn-wl-url">+ 白名单当前页</button>
+        <button type="button" class="btn-chip" id="btn-wl-creator" style="display:none;">+ Whitelist Creator</button>
+        <button type="button" class="btn-chip" id="btn-wl-part" style="display:none;" data-i18n="popup.wlAddPart">+ Whitelist Partition</button>
+        <button type="button" class="btn-chip" id="btn-wl-url" data-i18n="popup.wlAddPage">+ Whitelist Page</button>
       </div>
       <div class="kw-quick-row">
-        <input type="text" id="in-quick-kw" placeholder="添加全站标题关键词白名单（如 量子 / 教程）" />
-        <button type="button" id="btn-quick-kw">+ 关键词</button>
+        <input type="text" id="in-quick-kw" data-i18n-placeholder="popup.kwPlaceholder" placeholder="Add global title keyword (e.g. Tutorial / Quantum)" />
+        <button type="button" id="btn-quick-kw" data-i18n="popup.kwBtn">+ Keyword</button>
       </div>
     </section>
 
     <section class="card chart-card">
       <div class="section-title">
         <div class="chart-tabs">
-          <button type="button" class="chart-tab active" data-chart="7d">最近 7 天时长</button>
-          <button type="button" class="chart-tab" data-chart="24h">24h 时段分布</button>
+          <button type="button" class="chart-tab active" data-chart="7d" data-i18n="popup.chart7d">Last 7 Days</button>
+          <button type="button" class="chart-tab" data-chart="24h" data-i18n="popup.chart24h">24h Profile</button>
         </div>
-        <span class="chart-legend" id="chart-legend"><i class="legend-line"></i>每日参考线</span>
+        <span class="chart-legend" id="chart-legend"><i class="legend-line"></i>Daily Cap</span>
       </div>
       <div id="chart-wrap" class="chart-wrap"></div>
       <div class="chart-note" id="chart-note" style="display:none;"></div>
     </section>
 
     <footer class="footer">
-      <button type="button" class="btn-link" id="btn-options">管理网站分组、白名单与时段复盘 →</button>
+      <button type="button" class="btn-link" id="btn-options" data-i18n="popup.footerOptions">Manage Groups, Whitelist, Presets & 24h Analytics →</button>
     </footer>
   </div>
 

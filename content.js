@@ -14,20 +14,226 @@
   };
 
   const CAPSULE_POS_KEY = "focusbrake_capsule_pos_v2";
-  const SITE_SEARCH_TEMPLATES = {
-    "bilibili.com": "https://search.bilibili.com/all?keyword={q}",
-    "youtube.com": "https://www.youtube.com/results?search_query={q}",
-    "douyin.com": "https://www.douyin.com/search/{q}",
-    "xiaohongshu.com": "https://www.xiaohongshu.com/search_result?keyword={q}",
+
+  const SITE_RULES = [
+    {
+      id: "bilibili",
+      domains: ["bilibili.com"],
+      homePaths: ["/", "", "/index.html"],
+      homeRootUrl: "https://search.bilibili.com/",
+      searchTemplate: "https://search.bilibili.com/all?keyword={q}",
+      titleSuffixRegex: /_哔哩哔哩_bilibili$/i,
+      titleSelectors: ["h1.video-title"],
+      creatorSelectors: [
+        ".up-info-container a.up-name",
+        ".up-detail-top a.up-name",
+        ".members-info-container a.staff-name",
+        'a[href*="space.bilibili.com/"]',
+      ],
+      creatorHrefRegex: /space\.bilibili\.com\/(\d+)/i,
+      partitionSelectors: [
+        ".video-tag-container .tag-link[href*='/v/']",
+        ".video-info-detail .tag-link",
+        ".channel-link",
+      ],
+    },
+    {
+      id: "youtube",
+      domains: ["youtube.com", "youtu.be"],
+      homePaths: ["/", "", "/index.html"],
+      homeRootUrl: "https://www.youtube.com/",
+      searchTemplate: "https://www.youtube.com/results?search_query={q}",
+      titleSuffixRegex: / - YouTube$/i,
+      titleSelectors: ["h1.ytd-watch-metadata yt-formatted-string", "h1.ytd-watch-metadata"],
+      creatorSelectors: [
+        "ytd-video-owner-renderer ytd-channel-name a",
+        "#owner #channel-name a",
+        "ytd-channel-name a",
+      ],
+      creatorHrefRegex: /\/(@[A-Za-z0-9._-]+)/i,
+    },
+    {
+      id: "x",
+      domains: ["x.com", "twitter.com"],
+      homePaths: ["/", "", "/index.html", "/home", "/explore"],
+      homeRootUrl: "https://x.com/",
+      searchTemplate: "https://x.com/search?q={q}",
+      titleSuffixRegex: / \/ X$/i,
+      titleSelectors: ['[data-testid="tweetText"]'],
+      creatorSelectors: ['[data-testid="User-Name"] a[href^="/"]'],
+      creatorHrefRegex: /^\/([A-Za-z0-9_]{1,20})(?:\/|$)/i,
+      creatorPrefix: "@",
+    },
+    {
+      id: "reddit",
+      domains: ["reddit.com", "old.reddit.com"],
+      homePaths: ["/", "", "/index.html", "/r/popular", "/r/all"],
+      homeRootUrl: "https://www.reddit.com/",
+      searchTemplate: "https://www.reddit.com/search/?q={q}",
+      titleSuffixRegex: / : [^:]+$/,
+      titleSelectors: ['h1[slot="title"]', "shreddit-title", "h1"],
+      creatorSelectors: ['a[href*="/r/"]'],
+      creatorHrefRegex: /\/r\/([A-Za-z0-9_]+)/i,
+      creatorPrefix: "r/",
+    },
+    {
+      id: "douyin",
+      domains: ["douyin.com"],
+      homePaths: ["/", "", "/index.html", "/discover", "/recommend"],
+      homeRootUrl: "https://www.douyin.com/",
+      searchTemplate: "https://www.douyin.com/search/{q}",
+      titleSuffixRegex: / - 抖音$/,
+      titleSelectors: ["h1"],
+      creatorSelectors: ['a[href*="/user/"]'],
+      creatorHrefRegex: /\/user\/([A-Za-z0-9_-]+)/i,
+    },
+    {
+      id: "xiaohongshu",
+      domains: ["xiaohongshu.com"],
+      homePaths: ["/", "", "/index.html", "/explore"],
+      homeRootUrl: "https://www.xiaohongshu.com/explore",
+      searchTemplate: "https://www.xiaohongshu.com/search_result?keyword={q}",
+      titleSuffixRegex: / - 小红书$/,
+      titleSelectors: ["#detail-title", ".title", "h1"],
+      creatorSelectors: ['a[href*="/user/profile/"]'],
+      creatorHrefRegex: /\/user\/profile\/([A-Za-z0-9_-]+)/i,
+    },
+  ];
+
+  const EXTRA_SEARCH_TEMPLATES = {
     "zhihu.com": "https://www.zhihu.com/search?type=content&q={q}",
     "weibo.com": "https://s.weibo.com/weibo?q={q}",
-    "x.com": "https://x.com/search?q={q}",
-    "reddit.com": "https://www.reddit.com/search/?q={q}",
+  };
+
+  const CONTENT_I18N = {
+    en: {
+      curtainTitle: "FocusBrake is verifying whitelist status…",
+      curtainSub: "This group is resting / locked — only whitelisted study content is allowed",
+      mhTitle: "Minimal Focus Homepage",
+      mhSub: "Algorithmic recommendations hidden. Search directly or jump to your whitelisted study portals.",
+      mhInputPlaceholder: "Search directly by keyword…",
+      mhSearchBtn: "Search",
+      mhStreak: "🔥 {n}d streak",
+      mhBlocked: "🛡️ {n} blocked",
+      mhReward: "🎓 Study +{n}m",
+      mhQuota: "{name} · Session {session} · Daily {daily}",
+      mhBypassPaused: "Temporarily view original homepage (timer paused)",
+      mhBypassTiming: "Temporarily view original homepage (starts timer)",
+      intentBadge: "{name} · Intent Gate ({sec}s)",
+      intentTitle: "Wait — what is your intent right now?",
+      intentDesc: "Pause briefly to separate purposeful study from mindless scrolling. Timer is paused.",
+      intentInputPlaceholder: "Search study / tech topic directly…",
+      intentSearchBtn: "Search",
+      intentClose: "Never mind — close tab & get back to work",
+      intentProceedWait: "Proceed for a break ({sec}s)",
+      intentProceedReady: "Proceed for a break (start {min} min session)",
+      intentStats: "{name} · Today {used}/{total} min · Blocked {blocked} · 🔥 {streak}d streak",
+      warnBadge5: "{name} · Under 5 Min Left",
+      warnBadge1: "{name} · Final 1 Min",
+      warnTitle5: "Wrap up soon — break time is approaching",
+      warnTitle1: "Tabs in this group will close automatically soon",
+      warnDesc5: "{rem} remaining in this group. Start wrapping up your current item.",
+      warnDesc1: "{sec}s grace window after timer hits zero, then non-whitelisted tabs in this group close.",
+      warnAck5: "Got it, wrapping up",
+      warnAck1: "Got it — final minute",
+      warnRest: "Close Now & Rest",
+      graceTitle: "Quota reached — closing non-whitelisted tabs soon",
+      graceSub: "Save bookmarks or progress now; non-whitelisted tabs in this group will auto-close at zero.",
+      graceCloseNow: "Close Now",
+      graceReasonDaily: "{name} reached its {total}m daily limit — closing soon",
+      graceReasonSession: "{name} finished {session}m session — entering {cooldown}m cooldown",
+      hudCardTitle: "Drag to reposition",
+      hudFinishBtn: "End Round · Cooldown",
+      hudCollapseTitle: "Minimize to pill",
+      hudExpandTitle: "Expand timer card",
+      compactTitle: "Click to expand, drag to move",
+      hudWhitelistLabel: "{name} · Whitelist",
+      hudStudyMax: "Daily study bonus maxed (+{min}m)",
+      hudStudyNext: "{min}m more study for +{reward}m",
+      hudWhitelistAllow: "Whitelisted · Untimed",
+      compactExempt: "Exempt",
+      compactTagWl: "Whitelist",
+      hudMinimal: "{name} · Minimal Home",
+      hudHomePaused: "{name} · Home Paused",
+      hudIntentWait: "{name} · Intent Gate",
+      hudClosingSoon: "Closing Soon",
+      hudGroupLeft: "{name} · {kind}",
+      hudDailyLeft: "Daily",
+      hudSessionLeft: "Session",
+      hudFooter: "Daily left {daily} · 🔥 {streak}d",
+      compactGrace: "Closing",
+      compactPaused: "Paused",
+      studyToastTitle: "🎓 Study Bonus Earned!",
+      studyToastBody: "{name} study milestone reached! Daily bonus is now +{min} min",
+      defaultGroupName: "Monitored Group",
+    },
+    zh: {
+      curtainTitle: "FocusBrake 正在核验白名单状态…",
+      curtainSub: "该分组处于休息/冷却期，仅放行白名单学习内容",
+      mhTitle: "极简专注首页",
+      mhSub: "已屏蔽推荐信息流。需要查资料请直接搜索，或点击下方白名单快捷入口。",
+      mhInputPlaceholder: "输入关键词直接搜索…",
+      mhSearchBtn: "搜索",
+      mhStreak: "🔥 连续自律 {n} 天",
+      mhBlocked: "🛡️ 本组拦截 {n} 次",
+      mhReward: "🎓 学习抵扣 +{n}m",
+      mhQuota: "{name} · 本次可用 {session} · 今日可用 {daily}",
+      mhBypassPaused: "本次临时查看原版首页（首页不计时）",
+      mhBypassTiming: "本次临时查看原版首页（进入计时）",
+      intentBadge: "{name} · 意图拦截 {sec}秒",
+      intentTitle: "等一下，这次打开想做什么？",
+      intentDesc: "停顿几秒区分“查资料”和“无意识刷内容”。当前计时已暂停。",
+      intentInputPlaceholder: "搜学习/技术关键词直接跳转…",
+      intentSearchBtn: "去搜索",
+      intentClose: "算了，关掉回去干活",
+      intentProceedWait: "确定放松一下 ({sec}s)",
+      intentProceedReady: "确定放松一下（开始本轮 {min} 分钟）",
+      intentStats: "{name} · 今日已用 {used}/{total} 分钟 · 今日拦截 {blocked} 次 · 🔥 {streak} 天",
+      warnBadge5: "{name} · 剩余不足 5 分钟",
+      warnBadge1: "{name} · 最后 1 分钟",
+      warnTitle5: "注意收尾，快到本轮休息时间了",
+      warnTitle1: "即将到点自动关闭本组页面",
+      warnDesc5: "本组可用剩余 {rem}，请逐步收尾当前内容。",
+      warnDesc1: "倒计时归零后将给 {sec} 秒保存缓冲，随后自动关闭本组非白名单标签页。",
+      warnAck5: "知道了，准备收尾",
+      warnAck1: "收到，最后 1 分钟",
+      warnRest: "提前关闭并休息",
+      graceTitle: "时长已到，即将关闭当前分组页面",
+      graceSub: "可趁最后几秒收藏或保存进度，倒计时结束将自动关闭本组非白名单标签页",
+      graceCloseNow: "立即关闭",
+      graceReasonDaily: "{name} 今日 {total} 分钟额度已用完，即将关闭",
+      graceReasonSession: "{name} 单次 {session} 分钟已到，即将冷却 {cooldown} 分钟",
+      hudCardTitle: "按住可拖拽位置",
+      hudFinishBtn: "结束本轮 · 进冷却",
+      hudCollapseTitle: "收起为胶囊",
+      hudExpandTitle: "展开倒计时卡片",
+      compactTitle: "点击展开详情，按住可拖拽",
+      hudWhitelistLabel: "{name} · 白名单",
+      hudStudyMax: "学习抵扣已满 +{min}m",
+      hudStudyNext: "再学 {min}m 奖+{reward}m",
+      hudWhitelistAllow: "免计时放行",
+      compactExempt: "免计时",
+      compactTagWl: "白名单",
+      hudMinimal: "{name} · 极简首页",
+      hudHomePaused: "{name} · 首页暂停",
+      hudIntentWait: "{name} · 意图确认",
+      hudClosingSoon: "即将自动关闭",
+      hudGroupLeft: "{name} · {kind}",
+      hudDailyLeft: "今日剩",
+      hudSessionLeft: "本次剩",
+      hudFooter: "今日剩 {daily} · 🔥{streak}天",
+      compactGrace: "即将关闭",
+      compactPaused: "暂停",
+      studyToastTitle: "🎓 白名单学习抵扣到账",
+      studyToastBody: "{name} 专注学习达标！今日额外额度已累计至 +{min} 分钟",
+      defaultGroupName: "受控分组",
+    },
   };
 
   let port = null;
   let lastUrl = location.href;
   let latestStatus = null;
+  let lastAppliedLang = "";
   let compactMode = false;
   let toastTimer = null;
   let metaDebounceTimer = null;
@@ -86,6 +292,23 @@
   let widgetPos = null;
   let dragState = null;
 
+  function resolveContentLang() {
+    if (latestStatus?.lang === "en" || latestStatus?.lang === "zh") return latestStatus.lang;
+    const sLang = latestStatus?.settings?.language;
+    if (sLang === "en" || sLang === "zh") return sLang;
+    const nav = String(navigator.language || "en").toLowerCase();
+    return nav.startsWith("zh") ? "zh" : "en";
+  }
+
+  function ct(key, vars = {}) {
+    const lang = resolveContentLang();
+    let tpl = (CONTENT_I18N[lang] && CONTENT_I18N[lang][key]) || CONTENT_I18N.en[key] || key;
+    for (const [k, v] of Object.entries(vars)) {
+      tpl = tpl.replaceAll(`{${k}}`, String(v));
+    }
+    return tpl;
+  }
+
   function pad2(n) {
     return String(n).padStart(2, "0");
   }
@@ -97,28 +320,29 @@
 
   function hostMatches(hostname, domain) {
     const h = String(hostname || "").toLowerCase();
-    return h === domain || h.endsWith(`.${domain}`);
+    const d = String(domain || "").toLowerCase().replace(/^www\./, "");
+    return h === d || h.endsWith(`.${d}`);
   }
 
-  function detectSite(url) {
+  function findSiteRule(url) {
     try {
       const h = new URL(url).hostname.toLowerCase();
-      if (hostMatches(h, "bilibili.com")) return "bilibili";
-      if (hostMatches(h, "youtube.com") || hostMatches(h, "youtu.be")) return "youtube";
-      return "generic";
+      for (const r of SITE_RULES) {
+        if (r.domains.some((d) => hostMatches(h, d))) return r;
+      }
+      return null;
     } catch {
-      return "generic";
+      return null;
     }
   }
 
   function isHomepageUrl(url) {
     try {
       const u = new URL(url);
-      const h = u.hostname.toLowerCase();
-      const p = u.pathname || "/";
-      if (hostMatches(h, "xiaohongshu.com") && p === "/explore") return true;
-      if (hostMatches(h, "x.com") && p === "/home") return true;
-      return p === "/" || p === "" || p === "/index.html";
+      const p = (u.pathname || "/").replace(/\/+$/, "") || "/";
+      const rule = findSiteRule(url);
+      const paths = rule?.homePaths || latestStatus?.siteInfo?.homePaths || ["/", "", "/index.html"];
+      return paths.includes(p);
     } catch {
       return false;
     }
@@ -126,19 +350,20 @@
 
   function buildSearchUrl(url, query) {
     const q = String(query || "").trim();
+    const rule = findSiteRule(url);
+    if (rule) {
+      if (!q) return rule.homeRootUrl;
+      return rule.searchTemplate.replace("{q}", encodeURIComponent(q));
+    }
     let host = "";
     try {
       host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
     } catch {
       host = "";
     }
-    for (const [domain, tpl] of Object.entries(SITE_SEARCH_TEMPLATES)) {
+    for (const [domain, tpl] of Object.entries(EXTRA_SEARCH_TEMPLATES)) {
       if (hostMatches(host, domain)) {
-        if (!q) {
-          return domain === "bilibili.com"
-            ? "https://search.bilibili.com/"
-            : `https://www.${domain}/`;
-        }
+        if (!q) return `https://www.${domain}/`;
         return tpl.replace("{q}", encodeURIComponent(q));
       }
     }
@@ -149,59 +374,60 @@
 
   function extractDomMeta() {
     const url = location.href;
-    const site = detectSite(url);
+    const rule = findSiteRule(url);
+    const site = rule ? rule.id : "generic";
     let title = document.title || "";
     let creatorId = "";
     let creatorName = "";
     let partition = "";
 
-    if (site === "bilibili") {
-      title = title.replace(/_哔哩哔哩_bilibili$/i, "").trim();
-      const spaceMatch = url.match(/space\.bilibili\.com\/(\d+)/i);
-      if (spaceMatch) creatorId = spaceMatch[1];
-
-      const upLink =
-        document.querySelector(".up-info-container a.up-name") ||
-        document.querySelector(".up-detail-top a.up-name") ||
-        document.querySelector(".members-info-container a.staff-name") ||
-        document.querySelector('a[href*="space.bilibili.com/"]');
-      if (upLink) {
-        const href = upLink.getAttribute("href") || "";
-        const m = href.match(/space\.bilibili\.com\/(\d+)/i);
-        if (m && !creatorId) creatorId = m[1];
-        const txt = (upLink.textContent || "").trim();
-        if (txt) creatorName = txt;
+    if (rule) {
+      if (rule.titleSuffixRegex) {
+        title = title.replace(rule.titleSuffixRegex, "").trim();
       }
-
-      const tagLink =
-        document.querySelector(".video-tag-container .tag-link[href*='/v/']") ||
-        document.querySelector(".video-info-detail .tag-link") ||
-        document.querySelector(".channel-link");
-      if (tagLink) partition = (tagLink.textContent || "").trim();
-
-      const h1 = document.querySelector("h1.video-title");
-      if (h1 && h1.textContent) title = h1.textContent.trim();
-    } else if (site === "youtube") {
-      title = title.replace(/ - YouTube$/i, "").trim();
-      const handleMatch = url.match(/youtube\.com\/(@[A-Za-z0-9._-]+)/i);
-      if (handleMatch) creatorId = handleMatch[1].toLowerCase();
-
-      const chLink =
-        document.querySelector("ytd-video-owner-renderer ytd-channel-name a") ||
-        document.querySelector("#owner #channel-name a") ||
-        document.querySelector("ytd-channel-name a");
-      if (chLink) {
-        const href = chLink.getAttribute("href") || "";
-        const hm = href.match(/\/(@[A-Za-z0-9._-]+)/i);
-        if (hm && !creatorId) creatorId = hm[1].toLowerCase();
-        const txt = (chLink.textContent || "").trim();
-        if (txt) creatorName = txt;
+      for (const sel of rule.titleSelectors || []) {
+        const el = document.querySelector(sel);
+        if (el && el.textContent && el.textContent.trim()) {
+          title = el.textContent.trim().slice(0, 120);
+          break;
+        }
       }
-
-      const h1 =
-        document.querySelector("h1.ytd-watch-metadata yt-formatted-string") ||
-        document.querySelector("h1.ytd-watch-metadata");
-      if (h1 && h1.textContent) title = h1.textContent.trim();
+      if (rule.creatorHrefRegex) {
+        const urlMatch = url.match(rule.creatorHrefRegex);
+        if (urlMatch && urlMatch[1]) {
+          creatorId = `${rule.creatorPrefix || ""}${urlMatch[1]}`;
+          if (rule.id === "youtube" || rule.id === "x" || rule.id === "reddit") {
+            creatorId = creatorId.toLowerCase();
+          }
+        }
+      }
+      for (const sel of rule.creatorSelectors || []) {
+        const el = document.querySelector(sel);
+        if (!el) continue;
+        const href = el.getAttribute("href") || "";
+        if (!creatorId && rule.creatorHrefRegex) {
+          const hm = href.match(rule.creatorHrefRegex);
+          if (hm && hm[1]) {
+            creatorId = `${rule.creatorPrefix || ""}${hm[1]}`;
+            if (rule.id === "youtube" || rule.id === "x" || rule.id === "reddit") {
+              creatorId = creatorId.toLowerCase();
+            }
+          }
+        }
+        const txt = (el.textContent || "").trim();
+        if (txt) creatorName = txt;
+        if (creatorId || creatorName) break;
+      }
+      if (rule.id === "reddit" && creatorId && !creatorName) {
+        creatorName = creatorId;
+      }
+      for (const sel of rule.partitionSelectors || []) {
+        const el = document.querySelector(sel);
+        if (el && el.textContent) {
+          partition = el.textContent.trim();
+          if (partition) break;
+        }
+      }
     }
 
     return { url, site, title, creatorId, creatorName, partition };
@@ -219,6 +445,43 @@
 
   function getActiveGroupId() {
     return latestStatus?.currentMatchedGroupId || latestStatus?.activeGroup?.id || "";
+  }
+
+  function applyContentI18n(force = false) {
+    if (!shadow) return;
+    const lang = resolveContentLang();
+    if (!force && lang === lastAppliedLang) return;
+    lastAppliedLang = lang;
+
+    const map = {
+      "fb-curtain-title": "curtainTitle",
+      "fb-curtain-sub": "curtainSub",
+      "fb-mh-title": "mhTitle",
+      "fb-mh-sub": "mhSub",
+      "fb-mh-search-btn": "mhSearchBtn",
+      "fb-intent-title": "intentTitle",
+      "fb-intent-desc": "intentDesc",
+      "fb-intent-search-btn": "intentSearchBtn",
+      "fb-intent-close": "intentClose",
+      "fb-warn-rest": "warnRest",
+      "fb-grace-title": "graceTitle",
+      "fb-grace-sub": "graceSub",
+      "fb-grace-close-now": "graceCloseNow",
+      "fb-btn-finish-session": "hudFinishBtn",
+    };
+    for (const [id, key] of Object.entries(map)) {
+      const el = shadow.getElementById(id);
+      if (el) el.textContent = ct(key);
+    }
+
+    if (mhSearchInput) mhSearchInput.setAttribute("placeholder", ct("mhInputPlaceholder"));
+    if (intentSearchInput) intentSearchInput.setAttribute("placeholder", ct("intentInputPlaceholder"));
+    if (hudCardEl) hudCardEl.setAttribute("title", ct("hudCardTitle"));
+    if (compactPillEl) compactPillEl.setAttribute("title", ct("compactTitle"));
+    const collapseBtn = shadow.getElementById("fb-btn-collapse");
+    const expandBtn = shadow.getElementById("fb-btn-expand");
+    if (collapseBtn) collapseBtn.setAttribute("title", ct("hudCollapseTitle"));
+    if (expandBtn) expandBtn.setAttribute("title", ct("hudExpandTitle"));
   }
 
   function ensureShadowRoot() {
@@ -447,7 +710,7 @@
         .fb-widget-wrap.dimmed { opacity: 0.3; }
         .fb-widget-wrap.dimmed:hover { opacity: 1; }
         .fb-hud-card {
-          min-width: 176px;
+          min-width: 196px;
           background: rgba(255, 255, 255, 0.96);
           backdrop-filter: blur(10px);
           border: 1px solid #e2e8f0;
@@ -475,7 +738,7 @@
           font-size: 11px;
           font-weight: 700;
           color: ${PALETTE.dark};
-          max-width: 150px;
+          max-width: 192px;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -536,7 +799,7 @@
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
-          max-width: 185px;
+          max-width: 210px;
         }
         .fb-hud-finish {
           margin-top: 7px;
@@ -650,59 +913,60 @@
           font-size: 12px;
           font-weight: 600;
           cursor: pointer;
+          white-space: nowrap;
         }
       </style>
 
       <div class="fb-curtain" id="fb-curtain">
-        <div style="font-size:16px;font-weight:700;">FocusBrake 正在核验白名单状态…</div>
-        <div style="font-size:12px;color:#cbd5e1;">该分组处于休息/冷却期，仅放行白名单学习内容</div>
+        <div id="fb-curtain-title" style="font-size:16px;font-weight:700;"></div>
+        <div id="fb-curtain-sub" style="font-size:12px;color:#cbd5e1;"></div>
       </div>
 
       <div class="fb-minimal-home" id="fb-minimal-home">
         <div class="fb-mh-card">
           <div class="fb-mh-top">
-            <span class="fb-mh-pill safe" id="fb-mh-streak">🔥 连续自律 0 天</span>
-            <span class="fb-mh-pill warn" id="fb-mh-blocked">🛡️ 本组拦截 0 次</span>
-            <span class="fb-mh-pill" id="fb-mh-reward">🎓 学习抵扣 +0m</span>
+            <span class="fb-mh-pill safe" id="fb-mh-streak"></span>
+            <span class="fb-mh-pill warn" id="fb-mh-blocked"></span>
+            <span class="fb-mh-pill" id="fb-mh-reward"></span>
           </div>
-          <h2 class="fb-mh-title">极简专注首页</h2>
-          <p class="fb-mh-sub">已屏蔽推荐信息流。需要查资料请直接搜索，或点击下方白名单快捷入口。</p>
+          <h2 class="fb-mh-title" id="fb-mh-title"></h2>
+          <p class="fb-mh-sub" id="fb-mh-sub"></p>
           <div class="fb-mh-search">
-            <input type="text" id="fb-mh-input" placeholder="输入关键词直接搜索…" />
-            <button type="button" id="fb-mh-search-btn">搜索</button>
+            <input type="text" id="fb-mh-input" />
+            <button type="button" id="fb-mh-search-btn"></button>
           </div>
-          <div class="fb-mh-quota" id="fb-mh-quota">本次可用 --:-- · 今日可用 --:--</div>
+          <div class="fb-mh-quota" id="fb-mh-quota"></div>
           <div class="fb-mh-portal" id="fb-mh-portal"></div>
-          <button type="button" class="fb-mh-bypass" id="fb-mh-bypass">本次临时查看原版首页</button>
+          <button type="button" class="fb-mh-bypass" id="fb-mh-bypass"></button>
         </div>
       </div>
 
       <div class="fb-modal-backdrop fb-intent-backdrop" id="fb-intent-modal">
         <div class="fb-modal-card">
-          <span class="fb-modal-badge" id="fb-intent-badge" style="background:#eff6ff;color:${PALETTE.primary};">意图拦截 · 5秒冷静确认</span>
-          <h3 class="fb-modal-title">等一下，这次打开想做什么？</h3>
-          <p class="fb-modal-desc">停顿几秒区分“查资料”和“无意识刷内容”。当前计时已暂停。</p>
+          <span class="fb-modal-badge" id="fb-intent-badge" style="background:#eff6ff;color:${PALETTE.primary};"></span>
+          <h3 class="fb-modal-title" id="fb-intent-title"></h3>
+          <p class="fb-modal-desc" id="fb-intent-desc"></p>
           <div class="fb-intent-stats" id="fb-intent-stats"></div>
           <div class="fb-intent-search">
-            <input type="text" id="fb-intent-input" placeholder="搜学习/技术关键词直接跳转…" />
-            <button type="button" id="fb-intent-search-btn">去搜索</button>
+            <input type="text" id="fb-intent-input" />
+            <button type="button" id="fb-intent-search-btn"></button>
           </div>
           <div class="fb-modal-actions">
-            <button type="button" class="fb-btn fb-btn-safe" id="fb-intent-close">算了，关掉回去干活</button>
-            <button type="button" class="fb-btn fb-btn-primary" id="fb-intent-proceed" disabled>确定放松一下 (5s)</button>
+            <button type="button" class="fb-btn fb-btn-safe" id="fb-intent-close"></button>
+            <button type="button" class="fb-btn fb-btn-primary" id="fb-intent-proceed" disabled></button>
           </div>
         </div>
       </div>
 
       <div class="fb-modal-backdrop fb-warn-backdrop" id="fb-warn-modal">
         <div class="fb-modal-card" id="fb-warn-card">
-          <span class="fb-modal-badge" id="fb-warn-badge">临期提醒</span>
-          <h3 class="fb-modal-title" id="fb-warn-title">即将到达使用上限</h3>
+          <span class="fb-modal-badge" id="fb-warn-badge"></span>
+          <h3 class="fb-modal-title" id="fb-warn-title"></h3>
           <p class="fb-modal-desc" id="fb-warn-desc"></p>
           <div class="fb-warn-timer" id="fb-warn-timer">--:--</div>
           <div class="fb-btn-row">
-            <button type="button" class="fb-btn fb-btn-neutral" id="fb-warn-ack">知道了，准备收尾</button>
-            <button type="button" class="fb-btn fb-btn-danger" id="fb-warn-rest">提前关闭并休息</button>
+            <button type="button" class="fb-btn fb-btn-neutral" id="fb-warn-ack"></button>
+            <button type="button" class="fb-btn fb-btn-danger" id="fb-warn-rest"></button>
           </div>
         </div>
       </div>
@@ -714,40 +978,40 @@
 
       <div class="fb-grace-card" id="fb-grace-card">
         <div class="fb-grace-left">
-          <div class="fb-grace-title" id="fb-grace-reason">时长已到，即将关闭当前分组页面</div>
-          <div class="fb-grace-sub">可趁最后几秒收藏或保存进度，倒计时结束将自动关闭本组非白名单标签页</div>
+          <div class="fb-grace-title" id="fb-grace-reason"></div>
+          <div class="fb-grace-sub" id="fb-grace-sub"></div>
         </div>
         <div class="fb-grace-right">
           <div class="fb-grace-num" id="fb-grace-num">10</div>
-          <button type="button" class="fb-grace-btn" id="fb-grace-close-now">立即关闭</button>
+          <button type="button" class="fb-grace-btn" id="fb-grace-close-now"></button>
         </div>
       </div>
 
       <div class="fb-widget-wrap" id="fb-widget-wrap">
-        <div class="fb-hud-card" id="fb-hud-card" title="按住可拖拽位置">
+        <div class="fb-hud-card" id="fb-hud-card">
           <div class="fb-hud-accent" id="fb-hud-accent"></div>
           <div class="fb-hud-body">
             <div class="fb-hud-top">
               <div class="fb-hud-status">
                 <span class="fb-dot" id="fb-hud-dot"></span>
-                <span id="fb-hud-label">本次剩余</span>
+                <span id="fb-hud-label"></span>
               </div>
-              <button type="button" class="fb-toggle-btn" id="fb-btn-collapse" title="收起为胶囊">−</button>
+              <button type="button" class="fb-toggle-btn" id="fb-btn-collapse">−</button>
             </div>
             <div class="fb-hud-time" id="fb-hud-time">--:--</div>
             <div class="fb-hud-track">
               <div class="fb-hud-fill" id="fb-hud-fill"></div>
             </div>
-            <div class="fb-hud-footer" id="fb-hud-footer">今日剩 --:--</div>
-            <button type="button" class="fb-hud-finish" id="fb-btn-finish-session">结束本轮 · 进冷却</button>
+            <div class="fb-hud-footer" id="fb-hud-footer"></div>
+            <button type="button" class="fb-hud-finish" id="fb-btn-finish-session"></button>
           </div>
         </div>
 
-        <div class="fb-compact-pill" id="fb-compact-pill" title="点击展开详情，按住可拖拽">
+        <div class="fb-compact-pill" id="fb-compact-pill">
           <span class="fb-dot" id="fb-compact-dot"></span>
           <span class="fb-compact-time" id="fb-compact-time">--:--</span>
-          <span class="fb-compact-tag" id="fb-compact-tag">本次</span>
-          <button type="button" class="fb-toggle-btn" id="fb-btn-expand" title="展开倒计时卡片">+</button>
+          <span class="fb-compact-tag" id="fb-compact-tag"></span>
+          <button type="button" class="fb-toggle-btn" id="fb-btn-expand">+</button>
         </div>
       </div>
     `;
@@ -793,6 +1057,8 @@
     graceCardEl = shadow.getElementById("fb-grace-card");
     graceNumEl = shadow.getElementById("fb-grace-num");
     graceReasonEl = shadow.getElementById("fb-grace-reason");
+
+    applyContentI18n(true);
 
     const doSearch = (kw) => {
       const groupId = getActiveGroupId();
@@ -955,7 +1221,10 @@
     const gateSec = Math.max(1, Number(settings.intentGateSeconds) || 5);
     intentCountdown = gateSec;
     if (intentBadgeEl) {
-      intentBadgeEl.textContent = `${activeGroup?.name || "受控分组"} · 意图拦截 ${gateSec}秒`;
+      intentBadgeEl.textContent = ct("intentBadge", {
+        name: activeGroup?.name || ct("defaultGroupName"),
+        sec: gateSec,
+      });
     }
     intentModalEl.classList.add("show");
     pauseAllVideos();
@@ -964,10 +1233,10 @@
     const updateBtn = () => {
       if (intentCountdown <= 0) {
         intentProceedBtn.disabled = false;
-        intentProceedBtn.textContent = `确定放松一下（开始本轮 ${sessionMin} 分钟）`;
+        intentProceedBtn.textContent = ct("intentProceedReady", { min: sessionMin });
       } else {
         intentProceedBtn.disabled = true;
-        intentProceedBtn.textContent = `确定放松一下 (${intentCountdown}s)`;
+        intentProceedBtn.textContent = ct("intentProceedWait", { sec: intentCountdown });
       }
     };
     updateBtn();
@@ -1009,39 +1278,58 @@
     }
   }
 
+  function buildCreatorPortalHrefAndTag(c) {
+    const site = c.site || "bilibili";
+    const id = String(c.id || "").trim();
+    if (!id) return null;
+    if (site === "youtube") {
+      const handle = id.startsWith("@") ? id : `@${id}`;
+      return { tag: "YT", href: `https://www.youtube.com/${handle}` };
+    }
+    if (site === "x") {
+      return { tag: "X", href: `https://x.com/${encodeURIComponent(id.replace(/^@/, ""))}` };
+    }
+    if (site === "reddit") {
+      const sub = id.startsWith("r/") ? id : `r/${id}`;
+      return { tag: "Reddit", href: `https://www.reddit.com/${sub}/` };
+    }
+    if (site === "douyin") {
+      return { tag: "DY", href: `https://www.douyin.com/user/${encodeURIComponent(id)}` };
+    }
+    if (site === "xiaohongshu") {
+      return { tag: "XHS", href: `https://www.xiaohongshu.com/user/profile/${encodeURIComponent(id)}` };
+    }
+    return { tag: "UP", href: `https://space.bilibili.com/${encodeURIComponent(id)}` };
+  }
+
   function renderMinimalHome(settings, state, activeGroup, gs, remaining) {
-    mhStreakEl.textContent = `🔥 连续自律 ${state.streakDays || 0} 天`;
-    mhBlockedEl.textContent = `🛡️ 本组拦截 ${gs.blockedAttemptsToday || 0} 次`;
-    mhRewardEl.textContent = `🎓 学习抵扣 +${gs.studyRewardMinToday || 0}m`;
-    mhQuotaEl.textContent = `${activeGroup?.name || "当前分组"} · 本次可用 ${formatMMSS(
-      remaining.sessionRemainingSec
-    )} · 今日可用 ${formatMMSS(remaining.dailyRemainingSec)}`;
+    mhStreakEl.textContent = ct("mhStreak", { n: state.streakDays || 0 });
+    mhBlockedEl.textContent = ct("mhBlocked", { n: gs.blockedAttemptsToday || 0 });
+    mhRewardEl.textContent = ct("mhReward", { n: gs.studyRewardMinToday || 0 });
+    mhQuotaEl.textContent = ct("mhQuota", {
+      name: activeGroup?.name || ct("defaultGroupName"),
+      session: formatMMSS(remaining.sessionRemainingSec),
+      daily: formatMMSS(remaining.dailyRemainingSec),
+    });
     mhBypassBtn.textContent = settings.pauseOnHomeEnabled
-      ? "本次临时查看原版首页（首页不计时）"
-      : "本次临时查看原版首页（进入计时）";
+      ? ct("mhBypassPaused")
+      : ct("mhBypassTiming");
 
     mhPortalEl.innerHTML = "";
     const links = [];
     for (const c of settings.whitelist?.creators || []) {
-      if (c.site === "youtube" && c.id) {
-        links.push({
-          label: `YT：${c.name || c.id}`,
-          href: `https://www.youtube.com/${c.id.startsWith("@") ? c.id : `@${c.id}`}`,
-        });
-      } else if (c.id) {
-        links.push({
-          label: `UP：${c.name || c.id}`,
-          href: `https://space.bilibili.com/${c.id}`,
-        });
+      const built = buildCreatorPortalHrefAndTag(c);
+      if (built) {
+        links.push({ label: `${built.tag}：${c.name || c.id}`, href: built.href });
       }
     }
     for (const item of settings.whitelist?.urls || []) {
       const p = typeof item === "string" ? item : item.pattern;
       const l = typeof item === "string" ? item : item.label || item.pattern;
       if (/^BV[0-9A-Za-z]+$/i.test(p)) {
-        links.push({ label: `视频：${l}`, href: `https://www.bilibili.com/video/${p}` });
+        links.push({ label: `Bili: ${l}`, href: `https://www.bilibili.com/video/${p}` });
       } else if (/^yt:/i.test(p)) {
-        links.push({ label: `YT：${l}`, href: `https://www.youtube.com/watch?v=${p.slice(3)}` });
+        links.push({ label: `YT: ${l}`, href: `https://www.youtube.com/watch?v=${p.slice(3)}` });
       } else if (p) {
         links.push({ label: l, href: /^https?:\/\//i.test(p) ? p : `https://${p}` });
       }
@@ -1061,19 +1349,19 @@
     const is1m = kind === "1m";
     const color = is1m ? PALETTE.urgent : PALETTE.warning;
     const bg = is1m ? "#fef2f2" : "#fff7ed";
-    const gName = activeGroup?.name || "当前分组";
+    const gName = activeGroup?.name || ct("defaultGroupName");
 
     warnCardEl.style.borderColor = color;
     warnBadgeEl.style.background = bg;
     warnBadgeEl.style.color = color;
-    warnBadgeEl.textContent = is1m ? `${gName} · 最后 1 分钟` : `${gName} · 剩余不足 5 分钟`;
-    warnTitleEl.textContent = is1m ? "即将到点自动关闭本组页面" : "注意收尾，快到本轮休息时间了";
+    warnBadgeEl.textContent = ct(is1m ? "warnBadge1" : "warnBadge5", { name: gName });
+    warnTitleEl.textContent = ct(is1m ? "warnTitle1" : "warnTitle5");
     warnDescEl.textContent = is1m
-      ? `倒计时归零后将给 ${settings.graceSeconds} 秒保存缓冲，随后自动关闭本组非白名单标签页。`
-      : `本组可用剩余 ${formatMMSS(remaining.effectiveRemainingSec)}，请逐步收尾当前内容。`;
+      ? ct("warnDesc1", { sec: settings.graceSeconds })
+      : ct("warnDesc5", { rem: formatMMSS(remaining.effectiveRemainingSec) });
     warnTimerEl.style.color = color;
     warnTimerEl.textContent = formatMMSS(remaining.effectiveRemainingSec);
-    warnAckBtn.textContent = is1m ? "收到，最后 1 分钟" : "知道了，准备收尾";
+    warnAckBtn.textContent = ct(is1m ? "warnAck1" : "warnAck5");
     warnModalEl.classList.add("show");
   }
 
@@ -1081,6 +1369,10 @@
     if (!Array.isArray(events) || events.length === 0) return;
     const gid = activeGroup?.id || "";
     for (const ev of events) {
+      if (ev.type === "LANGUAGE_CHANGED") {
+        applyContentI18n(true);
+        continue;
+      }
       if (ev.groupId && gid && ev.groupId !== gid) continue;
       if (
         ev.type === "VOLUNTARY_SESSION_RESET" ||
@@ -1102,8 +1394,11 @@
         if ((gs.studyRewardMinToday || 0) > lastRewardMinShown) {
           lastRewardMinShown = gs.studyRewardMinToday || 0;
           showToast(
-            "🎓 白名单学习抵扣到账",
-            `${activeGroup?.name || "当前分组"}专注学习达标！今日额外额度已累计至 +${lastRewardMinShown} 分钟`,
+            ct("studyToastTitle"),
+            ct("studyToastBody", {
+              name: activeGroup?.name || ct("defaultGroupName"),
+              min: lastRewardMinShown,
+            }),
             PALETTE.safe
           );
         }
@@ -1114,6 +1409,7 @@
   function setCheckingCurtain(show) {
     ensureShadowRoot();
     mountHost();
+    applyContentI18n();
     checkingCurtainActive = show;
     curtainEl.classList.toggle("show", show);
     if (show) pauseAllVideos();
@@ -1123,6 +1419,7 @@
     if (!latestStatus || !latestStatus.currentMatchedGroupId) return;
     ensureShadowRoot();
     mountHost();
+    applyContentI18n();
 
     const {
       state,
@@ -1169,11 +1466,15 @@
       !pausedOnHome &&
       !showMinimalHome;
     if (needIntent) {
-      intentStatsEl.textContent = `${activeGroup.name} · 今日已用 ${Math.floor(
-        gs.dailyUsedSec / 60
-      )}/${activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0)} 分钟 · 今日拦截 ${
-        gs.blockedAttemptsToday || 0
-      } 次 · 🔥 ${state.streakDays || 0} 天`;
+      const dailyBudgetMin =
+        activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0);
+      intentStatsEl.textContent = ct("intentStats", {
+        name: activeGroup.name,
+        used: Math.floor(gs.dailyUsedSec / 60),
+        total: dailyBudgetMin,
+        blocked: gs.blockedAttemptsToday || 0,
+        streak: state.streakDays || 0,
+      });
       openIntentModal(settings, activeGroup);
     } else {
       closeIntentModal();
@@ -1193,8 +1494,12 @@
         activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0);
       const reasonMsg =
         gs.lockReason === "daily"
-          ? `${activeGroup.name} 今日 ${totalDaily} 分钟额度已用完，即将关闭`
-          : `${activeGroup.name} 单次 ${activeGroup.sessionLimitMin} 分钟已到，即将冷却 ${activeGroup.cooldownMin} 分钟`;
+          ? ct("graceReasonDaily", { name: activeGroup.name, total: totalDaily })
+          : ct("graceReasonSession", {
+              name: activeGroup.name,
+              session: activeGroup.sessionLimitMin,
+              cooldown: activeGroup.cooldownMin,
+            });
       graceReasonEl.textContent = reasonMsg;
       graceNumEl.textContent = String(remaining.graceRemainingSec);
       graceCardEl.classList.add("show");
@@ -1206,7 +1511,7 @@
       accentBarEl.style.background = PALETTE.safe;
       hudDotEl.style.background = PALETTE.safe;
       hudDotEl.style.animation = "fbPulse 2s ease-in-out infinite";
-      hudLabelEl.textContent = `${activeGroup.name} · 白名单`;
+      hudLabelEl.textContent = ct("hudWhitelistLabel", { name: activeGroup.name });
       hudTimeEl.textContent = formatMMSS(gs.studyUsedSecToday || 0);
       hudTimeEl.style.color = PALETTE.safe;
       const pct = settings.studyRewardEnabled
@@ -1216,15 +1521,18 @@
       hudFillEl.style.background = PALETTE.safe;
       hudFooterEl.textContent = settings.studyRewardEnabled
         ? remaining.studyRewardCapReached
-          ? `学习抵扣已满 +${gs.studyRewardMinToday}m`
-          : `再学 ${Math.ceil(remaining.studyRemainingToNextRewardSec / 60)}m 奖+${settings.rewardMinutesPerUnit}m`
-        : currentWhitelistMatch.reason || "免计时放行";
+          ? ct("hudStudyMax", { min: gs.studyRewardMinToday })
+          : ct("hudStudyNext", {
+              min: Math.ceil(remaining.studyRemainingToNextRewardSec / 60),
+              reward: settings.rewardMinutesPerUnit,
+            })
+        : currentWhitelistMatch.reason || ct("hudWhitelistAllow");
       hudFooterEl.style.color = PALETTE.safe;
 
       compactPillEl.style.borderColor = PALETTE.safe;
       compactDotEl.style.background = PALETTE.safe;
-      compactTimeEl.textContent = "免计时";
-      compactTagEl.textContent = "白名单";
+      compactTimeEl.textContent = ct("compactExempt");
+      compactTagEl.textContent = ct("compactTagWl");
       compactTagEl.style.background = "#ecfdf5";
       compactTagEl.style.color = PALETTE.safe;
       hudFinishBtn.style.display = "none";
@@ -1252,31 +1560,37 @@
       hudDotEl.style.animation =
         pausedOnHome || showMinimalHome || needIntent ? "none" : "fbPulse 2s ease-in-out infinite";
       hudLabelEl.textContent = showMinimalHome
-        ? `${activeGroup.name} · 极简首页`
+        ? ct("hudMinimal", { name: activeGroup.name })
         : pausedOnHome
-          ? `${activeGroup.name} · 首页暂停`
+          ? ct("hudHomePaused", { name: activeGroup.name })
           : needIntent
-            ? `${activeGroup.name} · 意图确认`
+            ? ct("hudIntentWait", { name: activeGroup.name })
             : isGrace
-              ? "即将自动关闭"
-              : `${activeGroup.name} · ${remaining.effectiveReason === "daily" ? "今日剩" : "本次剩"}`;
+              ? ct("hudClosingSoon")
+              : ct("hudGroupLeft", {
+                  name: activeGroup.name,
+                  kind: remaining.effectiveReason === "daily" ? ct("hudDailyLeft") : ct("hudSessionLeft"),
+                });
       hudTimeEl.textContent = isGrace ? `${remaining.graceRemainingSec}s` : formatMMSS(eff);
       hudTimeEl.style.color = accent;
       hudFillEl.style.width = `${pct.toFixed(1)}%`;
       hudFillEl.style.background = accent;
-      hudFooterEl.textContent = `今日剩 ${formatMMSS(remaining.dailyRemainingSec)} · 🔥${state.streakDays || 0}天`;
+      hudFooterEl.textContent = ct("hudFooter", {
+        daily: formatMMSS(remaining.dailyRemainingSec),
+        streak: state.streakDays || 0,
+      });
       hudFooterEl.style.color = PALETTE.dark;
 
       compactPillEl.style.borderColor = accent;
       compactDotEl.style.background = accent;
       compactTimeEl.textContent = isGrace ? `${remaining.graceRemainingSec}s` : formatMMSS(eff);
       compactTagEl.textContent = isGrace
-        ? "即将关闭"
+        ? ct("compactGrace")
         : pausedOnHome
-          ? "暂停"
+          ? ct("compactPaused")
           : remaining.effectiveReason === "daily"
-            ? "今日"
-            : "本次";
+            ? ct("hudDailyLeft")
+            : ct("hudSessionLeft");
       compactTagEl.style.background = bg;
       compactTagEl.style.color = accent;
       hudFinishBtn.style.display =

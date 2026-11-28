@@ -1,0 +1,35 @@
+name: Bug Report
+description: Report a bug, UI glitch, or timer mismatch
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: FocusBrake Version
+      description: Found in the popup header or chrome://extensions/
+      placeholder: "v2.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Google Chrome
+        - Microsoft Edge
+        - Brave / Arc / Other Chromium
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the expected behavior vs. what actually happened, plus steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: urls
+    attributes:
+      label: Affected Site / URL (optional)
+      placeholder: "https://www.youtube.com/watch?v=..."

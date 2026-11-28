@@ -1,5 +1,7 @@
+import { getAdapterById } from "./adapters/registry.js";
 import { runCalmChallenge } from "./shared/challenge.js";
 import { PALETTE } from "./shared/constants.js";
+import { applyDomI18n, pickLocalized, resolveLang, t } from "./shared/i18n.js";
 import {
   aggregateHourlyStats,
   formatHHMMSS,
@@ -10,6 +12,7 @@ import {
 
 const statusBadgeEl = document.getElementById("status-badge");
 const statusSubtitleEl = document.getElementById("status-subtitle");
+const btnLangToggle = document.getElementById("btn-lang-toggle");
 const groupStripEl = document.getElementById("group-strip");
 const heroLabelEl = document.getElementById("hero-label");
 const heroTimeEl = document.getElementById("hero-time");
@@ -46,6 +49,12 @@ let latestStatus = null;
 let activeTabId = null;
 let selectedGroupId = null;
 let activeChartMode = "7d";
+let lastRenderedLang = "";
+
+function currentLang() {
+  if (latestStatus?.lang) return latestStatus.lang;
+  return resolveLang(latestStatus?.settings?.language || "auto");
+}
 
 function sendBg(msg) {
   return new Promise((resolve) => {
@@ -55,12 +64,26 @@ function sendBg(msg) {
   });
 }
 
-function render7DayChart(history, settings, nowMs) {
-  const totalDailyCap = (settings.groups || [])
-    .filter((g) => g.enabled !== false)
-    .reduce((acc, g) => acc + Number(g.dailyLimitMin || 0), 0) || 45;
+function syncStaticI18n(lang) {
+  if (lastRenderedLang === lang) return;
+  lastRenderedLang = lang;
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  applyDomI18n(document, lang);
+  btnLangToggle.textContent = t("common.langToggle", {}, lang);
+  btnLangToggle.title = t("common.langToggleTitle", {}, lang);
+}
 
-  chartLegendEl.innerHTML = `<i class="legend-line"></i>全组日限合计(${totalDailyCap}m)`;
+function render7DayChart(history, settings, nowMs, lang) {
+  const totalDailyCap =
+    (settings.groups || [])
+      .filter((g) => g.enabled !== false)
+      .reduce((acc, g) => acc + Number(g.dailyLimitMin || 0), 0) || 45;
+
+  chartLegendEl.innerHTML = `<i class="legend-line"></i>${t(
+    "popup.chartLegend7d",
+    { min: totalDailyCap },
+    lang
+  )}`;
   chartNoteEl.style.display = "none";
 
   const keys = getLastNDaysKeys(nowMs, settings.resetHour, 7);
@@ -105,8 +128,16 @@ function render7DayChart(history, settings, nowMs) {
   `;
 }
 
-function render24hChart(state, settings, nowMs) {
-  chartLegendEl.innerHTML = `<span style="color:${PALETTE.primary};font-weight:700;">■</span>时长 <span style="color:${PALETTE.urgent};font-weight:700;margin-left:4px;">●</span>拦截`;
+function render24hChart(state, settings, nowMs, lang) {
+  chartLegendEl.innerHTML = `<span style="color:${PALETTE.primary};font-weight:700;">■</span>${t(
+    "popup.chartLegendTime",
+    {},
+    lang
+  )} <span style="color:${PALETTE.urgent};font-weight:700;margin-left:4px;">●</span>${t(
+    "popup.chartLegendBlocked",
+    {},
+    lang
+  )}`;
   const agg = aggregateHourlyStats(state, settings, nowMs, 7);
   const maxMin = Math.max(...agg.usageMinByHour, 10);
 
@@ -130,7 +161,7 @@ function render24hChart(state, settings, nowMs) {
     const y = padT + plotH - barH;
     const fill = mins > 0 ? PALETTE.primary : "#E2E8F0";
 
-    barsSvg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="${fill}" opacity="0.88"><title>${String(h).padStart(2, "0")}:00 累计 ${mins}m，拦截 ${blk} 次</title></rect>`;
+    barsSvg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="${fill}" opacity="0.88"><title>${String(h).padStart(2, "0")}:00 ${mins}m / ${blk}x</title></rect>`;
     if (blk > 0) {
       barsSvg += `<circle cx="${(x + barW / 2).toFixed(1)}" cy="${Math.max(6, y - 5).toFixed(1)}" r="2.8" fill="${PALETTE.urgent}" />`;
     }
@@ -147,10 +178,14 @@ function render24hChart(state, settings, nowMs) {
   `;
 
   chartNoteEl.style.display = "block";
-  chartNoteEl.textContent = `近7天高频时段 ${String(agg.peakHour).padStart(2, "0")}:00 · 累计拦截 ${agg.totalBlocked} 次`;
+  chartNoteEl.textContent = t(
+    "popup.chartNote24h",
+    { hour: String(agg.peakHour).padStart(2, "0"), total: agg.totalBlocked },
+    lang
+  );
 }
 
-function renderGroupStrip(groupSummaries, activeId) {
+function renderGroupStrip(groupSummaries, activeId, lang) {
   groupStripEl.innerHTML = "";
   const enabledSummaries = (groupSummaries || []).filter((s) => s.groupConfig.enabled !== false);
   for (const s of enabledSummaries) {
@@ -163,9 +198,13 @@ function renderGroupStrip(groupSummaries, activeId) {
     btn.className = `group-pill ${gc.id === activeId ? "active" : ""} ${isLocked ? "locked" : ""}`;
 
     let timeText = formatMMSS(rem.effectiveRemainingSec);
-    if (gs.lockMode === "cooldown") timeText = `休 ${formatMMSS(rem.cooldownRemainingSec)}`;
-    else if (gs.lockMode === "daily") timeText = "今日封顶";
-    else if (gs.lockMode === "grace") timeText = `${rem.graceRemainingSec}s`;
+    if (gs.lockMode === "cooldown") {
+      timeText = t("popup.gpCooldown", { time: formatMMSS(rem.cooldownRemainingSec) }, lang);
+    } else if (gs.lockMode === "daily") {
+      timeText = t("popup.gpDaily", {}, lang);
+    } else if (gs.lockMode === "grace") {
+      timeText = `${rem.graceRemainingSec}s`;
+    }
 
     btn.innerHTML = `<span></span><span class="gp-time"></span>`;
     btn.querySelector("span").textContent = gc.name;
@@ -180,6 +219,9 @@ function renderGroupStrip(groupSummaries, activeId) {
 
 function renderStatus() {
   if (!latestStatus) return;
+  const lang = currentLang();
+  syncStaticI18n(lang);
+
   const {
     nowMs,
     state,
@@ -197,15 +239,23 @@ function renderStatus() {
   if (!activeGroup || !gs) return;
   if (!selectedGroupId) selectedGroupId = activeGroup.id;
 
-  renderGroupStrip(groupSummaries, activeGroup.id);
+  renderGroupStrip(groupSummaries, activeGroup.id, lang);
 
   const sessionUsedMin = (gs.sessionUsedSec / 60).toFixed(1);
   const dailyUsedMin = (gs.dailyUsedSec / 60).toFixed(1);
   const dailyBudgetMin =
     activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0);
 
-  sessionTextEl.textContent = `${sessionUsedMin} / ${activeGroup.sessionLimitMin} 分钟`;
-  dailyTextEl.textContent = `${dailyUsedMin} / ${dailyBudgetMin} 分钟`;
+  sessionTextEl.textContent = t(
+    "popup.progressRatio",
+    { used: sessionUsedMin, total: activeGroup.sessionLimitMin },
+    lang
+  );
+  dailyTextEl.textContent = t(
+    "popup.progressRatio",
+    { used: dailyUsedMin, total: dailyBudgetMin },
+    lang
+  );
 
   const sessionPct = Math.min(100, (gs.sessionUsedSec / remaining.sessionTotalSec) * 100);
   const dailyPct = Math.min(100, (gs.dailyUsedSec / remaining.dailyTotalSec) * 100);
@@ -218,47 +268,54 @@ function renderStatus() {
   sessionBarEl.style.backgroundColor = barColor;
   dailyBarEl.style.backgroundColor = remaining.dailyRemainingSec <= 300 ? PALETTE.warning : PALETTE.accent;
 
-  // Insight strip (streak global + selected group blocked/study)
-  insStreakEl.textContent = `🔥 ${state.streakDays || 0} 天`;
-  insStreakSubEl.textContent = `最佳 ${state.bestStreakDays || 0} 天`;
-  insBlockedEl.textContent = `🛡️ ${gs.blockedAttemptsToday || 0} 次`;
-  insBlockedSubEl.textContent = `意图劝退 ${gs.intentSavedToday || 0} 次`;
-  insStudyEl.textContent = `🎓 +${gs.studyRewardMinToday || 0}m`;
-  insStudySubEl.textContent = `本组已学 ${Math.floor((gs.studyUsedSecToday || 0) / 60)} 分钟`;
+  insStreakEl.textContent = t("popup.streakVal", { n: state.streakDays || 0 }, lang);
+  insStreakSubEl.textContent = t("popup.streakBest", { n: state.bestStreakDays || 0 }, lang);
+  insBlockedEl.textContent = t("popup.blockedVal", { n: gs.blockedAttemptsToday || 0 }, lang);
+  insBlockedSubEl.textContent = t("popup.intentSavedSub", { n: gs.intentSavedToday || 0 }, lang);
+  insStudyEl.textContent = t("popup.studyVal", { n: gs.studyRewardMinToday || 0 }, lang);
+  insStudySubEl.textContent = t(
+    "popup.studySub",
+    { n: Math.floor((gs.studyUsedSecToday || 0) / 60) },
+    lang
+  );
 
   const extLeft = Math.max(0, settings.dailyMaxExtensions - state.extensionsUsedToday);
   const isViewingMatchedGroup = currentMatchedGroupId === activeGroup.id;
 
   if (gs.lockMode === "cooldown") {
-    statusBadgeEl.textContent = "冷却中";
+    statusBadgeEl.textContent = t("popup.badgeCooldown", {}, lang);
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = `${activeGroup.name} · 仅白名单学习内容可访问`;
-    heroLabelEl.textContent = "冷却休息倒计时";
+    statusSubtitleEl.textContent = t("popup.subCooldown", { name: activeGroup.name }, lang);
+    heroLabelEl.textContent = t("popup.heroCooldown", {}, lang);
     heroTimeEl.textContent = formatMMSS(remaining.cooldownRemainingSec);
     heroTimeEl.style.color = PALETTE.urgent;
     btnExtend.style.display = "inline-block";
-    btnExtend.textContent = `续命 +${settings.extendMinutes}m (${extLeft})`;
+    btnExtend.textContent = t("popup.extendBtn", { min: settings.extendMinutes, left: extLeft }, lang);
     btnExtend.disabled = extLeft <= 0;
     btnFinishSession.style.display = "none";
   } else if (gs.lockMode === "daily") {
-    statusBadgeEl.textContent = "今日已封顶";
+    statusBadgeEl.textContent = t("popup.badgeDaily", {}, lang);
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = `${activeGroup.name} · 每天 ${String(settings.resetHour).padStart(2, "0")}:00 重置`;
-    heroLabelEl.textContent = "距离下次重置";
+    statusSubtitleEl.textContent = t(
+      "popup.subDaily",
+      { name: activeGroup.name, hour: String(settings.resetHour).padStart(2, "0") },
+      lang
+    );
+    heroLabelEl.textContent = t("popup.heroReset", {}, lang);
     heroTimeEl.textContent = formatHHMMSS(Math.max(0, Math.ceil((nextResetAt - nowMs) / 1000)));
     heroTimeEl.style.color = PALETTE.urgent;
     btnExtend.style.display = "inline-block";
-    btnExtend.textContent = `续命 +${settings.extendMinutes}m (${extLeft})`;
+    btnExtend.textContent = t("popup.extendBtn", { min: settings.extendMinutes, left: extLeft }, lang);
     btnExtend.disabled = extLeft <= 0;
     btnFinishSession.style.display = "none";
   } else if (gs.lockMode === "grace") {
-    statusBadgeEl.textContent = "即将关闭";
+    statusBadgeEl.textContent = t("popup.badgeGrace", {}, lang);
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = `${activeGroup.name} · 即将自动关闭标签页`;
-    heroLabelEl.textContent = "最后缓冲";
+    statusSubtitleEl.textContent = t("popup.subGrace", { name: activeGroup.name }, lang);
+    heroLabelEl.textContent = t("popup.heroGrace", {}, lang);
     heroTimeEl.textContent = `${remaining.graceRemainingSec}s`;
     heroTimeEl.style.color = PALETTE.urgent;
     btnExtend.style.display = "none";
@@ -267,22 +324,30 @@ function renderStatus() {
     btnExtend.style.display = "none";
     btnFinishSession.style.display = gs.sessionUsedSec > 0 ? "inline-block" : "none";
     if (isViewingMatchedGroup && currentWhitelistMatch?.matched) {
-      statusBadgeEl.textContent = "白名单放行";
+      statusBadgeEl.textContent = t("popup.badgeWhitelist", {}, lang);
       statusBadgeEl.style.background = "#ecfdf5";
       statusBadgeEl.style.color = PALETTE.safe;
       statusSubtitleEl.textContent = currentWhitelistMatch.reason;
     } else if (isViewingMatchedGroup && latestStatus.isPausedOnHomepage) {
-      statusBadgeEl.textContent = "首页暂停";
+      statusBadgeEl.textContent = t("popup.badgePausedHome", {}, lang);
       statusBadgeEl.style.background = "#f1f5f9";
       statusBadgeEl.style.color = "#475569";
-      statusSubtitleEl.textContent = `${activeGroup.name} · 首页不计时`;
+      statusSubtitleEl.textContent = t("popup.subHomePaused", { name: activeGroup.name }, lang);
     } else {
-      statusBadgeEl.textContent = isViewingMatchedGroup ? "自律计时中" : "分组就绪";
+      statusBadgeEl.textContent = t(
+        isViewingMatchedGroup ? "popup.badgeTiming" : "popup.badgeGroupReady",
+        {},
+        lang
+      );
       statusBadgeEl.style.background = "#eff6ff";
       statusBadgeEl.style.color = PALETTE.primary;
       statusSubtitleEl.textContent = `${activeGroup.name} · ${activeGroup.domains.join(", ")}`;
     }
-    heroLabelEl.textContent = remaining.effectiveReason === "daily" ? "今日可用剩余" : "本次可用剩余";
+    heroLabelEl.textContent = t(
+      remaining.effectiveReason === "daily" ? "popup.heroDailyLeft" : "popup.heroSessionLeft",
+      {},
+      lang
+    );
     heroTimeEl.textContent = formatMMSS(remaining.effectiveRemainingSec);
     heroTimeEl.style.color =
       remaining.effectiveRemainingSec <= 60
@@ -297,47 +362,63 @@ function renderStatus() {
     quickWlCard.style.display = "block";
     metaTitleEl.textContent = currentTabMeta.title || currentTabMeta.url;
     const site = currentTabMeta.site || "generic";
-    wlStatusEl.textContent = currentWhitelistMatch?.matched ? "✓ 已在白名单" : "";
+    const adapter = getAdapterById(site);
+    wlStatusEl.textContent = currentWhitelistMatch?.matched ? t("popup.quickWlActive", {}, lang) : "";
 
     if (site === "bilibili") {
       const parts = resolvePartitionNames(currentTabMeta.tid, currentTabMeta.partition, currentTabMeta.tnameV2);
-      const partDisplay = currentTabMeta.partition || parts[0] || "未识别分区";
+      const partDisplay = currentTabMeta.partition || parts[0] || t("popup.metaUnidentified", {}, lang);
       const upDisplay =
-        currentTabMeta.creatorName || (currentTabMeta.creatorId ? `UID ${currentTabMeta.creatorId}` : "未识别 UP 主");
-      metaSubEl.textContent = `B站 · UP：${upDisplay} · 分区：${partDisplay}`;
+        currentTabMeta.creatorName ||
+        (currentTabMeta.creatorId ? `UID ${currentTabMeta.creatorId}` : t("popup.metaUnidentified", {}, lang));
+      metaSubEl.textContent = t("popup.metaBilibili", { creator: upDisplay, part: partDisplay }, lang);
 
       btnWlCreator.style.display = "inline-block";
-      btnWlCreator.textContent = "+ 白名单 UP 主";
+      btnWlCreator.textContent = t(
+        "popup.wlBtnCreator",
+        { label: pickLocalized(adapter.creatorLabel, lang) },
+        lang
+      );
       btnWlCreator.disabled = !(currentTabMeta.creatorId || currentTabMeta.creatorName);
 
       btnWlPart.style.display = "inline-block";
       btnWlPart.disabled = !(currentTabMeta.partition || parts.length > 0);
-      btnWlUrl.textContent = "+ 白名单本视频";
-    } else if (site === "youtube") {
-      const chDisplay =
-        currentTabMeta.creatorName || currentTabMeta.creatorId || "未识别频道";
-      metaSubEl.textContent = `YouTube · 频道：${chDisplay}`;
+      btnWlUrl.textContent = t("popup.wlAddVideo", {}, lang);
+    } else if (adapter) {
+      const creatorLabel = pickLocalized(adapter.creatorLabel, lang);
+      const creatorDisplay =
+        currentTabMeta.creatorName || currentTabMeta.creatorId || t("popup.metaUnidentified", {}, lang);
+      metaSubEl.textContent = t(
+        "popup.metaAdapter",
+        {
+          site: pickLocalized(adapter.name, lang),
+          label: creatorLabel,
+          creator: creatorDisplay,
+        },
+        lang
+      );
 
       btnWlCreator.style.display = "inline-block";
-      btnWlCreator.textContent = "+ 白名单频道";
+      btnWlCreator.textContent = t("popup.wlBtnCreator", { label: creatorLabel }, lang);
       btnWlCreator.disabled = !(currentTabMeta.creatorId || currentTabMeta.creatorName);
 
       btnWlPart.style.display = "none";
-      btnWlUrl.textContent = "+ 白名单本视频";
+      btnWlUrl.textContent =
+        site === "youtube" ? t("popup.wlAddVideo", {}, lang) : t("popup.wlAddPage", {}, lang);
     } else {
-      metaSubEl.textContent = `域名：${currentTabMeta.domain || ""}`;
+      metaSubEl.textContent = t("popup.metaDomain", { domain: currentTabMeta.domain || "" }, lang);
       btnWlCreator.style.display = "none";
       btnWlPart.style.display = "none";
-      btnWlUrl.textContent = "+ 白名单当前页";
+      btnWlUrl.textContent = t("popup.wlAddPage", {}, lang);
     }
   } else {
     quickWlCard.style.display = "none";
   }
 
   if (activeChartMode === "24h") {
-    render24hChart(state, settings, nowMs);
+    render24hChart(state, settings, nowMs, lang);
   } else {
-    render7DayChart(state.history, settings, nowMs);
+    render7DayChart(state.history, settings, nowMs, lang);
   }
 }
 
@@ -350,12 +431,28 @@ document.querySelectorAll(".chart-tab").forEach((btn) => {
   });
 });
 
+btnLangToggle.addEventListener("click", async () => {
+  if (!latestStatus?.settings) return;
+  const nextLang = currentLang() === "zh" ? "en" : "zh";
+  const resp = await sendBg({
+    type: "UPDATE_SETTINGS",
+    settings: { ...latestStatus.settings, language: nextLang },
+    challengePassed: false,
+  });
+  if (resp?.ok && resp.status) {
+    latestStatus = resp.status;
+    renderStatus();
+  }
+});
+
 async function addWhitelistWithGate(kind, item) {
+  const lang = currentLang();
   let challengePassed = false;
   if (latestStatus?.anyGroupLocked) {
     challengePassed = await runCalmChallenge({
-      title: "锁定期间新增白名单",
-      reasons: ["当前有分组处于限制/冷却期间，新增白名单需通过冷静确认"],
+      lang,
+      title: t("popup.wlGateTitle", {}, lang),
+      reasons: [t("popup.wlGateReason", {}, lang)],
       seconds: latestStatus.settings.challengeSeconds,
     });
     if (!challengePassed) return;
@@ -378,7 +475,7 @@ btnWlCreator.addEventListener("click", () => {
   const m = latestStatus?.currentTabMeta;
   if (!m) return;
   addWhitelistWithGate("creator", {
-    site: m.site === "youtube" ? "youtube" : "bilibili",
+    site: m.site || "bilibili",
     id: m.creatorId || "",
     name: m.creatorName || m.creatorId || "",
   });
@@ -419,11 +516,17 @@ btnFinishSession.addEventListener("click", async () => {
 
 btnExtend.addEventListener("click", async () => {
   if (!latestStatus?.activeGroup) return;
+  const lang = currentLang();
   const gid = latestStatus.activeGroup.id;
   const ok = await runCalmChallenge({
-    title: `为「${latestStatus.activeGroup.name}」续命 (+${latestStatus.settings.extendMinutes} 分钟)`,
+    lang,
+    title: t(
+      "popup.extendModalTitle",
+      { name: latestStatus.activeGroup.name, min: latestStatus.settings.extendMinutes },
+      lang
+    ),
     reasons: [
-      `每天全扩展最多可临时续命 ${latestStatus.settings.dailyMaxExtensions} 次，使用后会增加该分组今日额度并解除锁定`,
+      t("popup.extendModalReason", { max: latestStatus.settings.dailyMaxExtensions }, lang),
     ],
     seconds: latestStatus.settings.challengeSeconds,
   });

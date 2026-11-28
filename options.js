@@ -1,21 +1,25 @@
+import { ADAPTERS, getAdapterById } from "./adapters/registry.js";
 import { runCalmChallenge } from "./shared/challenge.js";
 import {
   DEFAULT_SETTINGS,
   PALETTE,
+  SCENARIO_PRESETS,
   SITE_PRESETS,
   STUDY_PARTITION_PRESETS,
 } from "./shared/constants.js";
+import { applyDomI18n, pickLocalized, resolveLang, t } from "./shared/i18n.js";
 import {
   aggregateHourlyStats,
-  extractSpaceUidFromUrl,
-  extractYouTubeHandleFromUrl,
+  applyScenarioPreset,
   isRelaxingSettings,
   normalizeDomain,
   normalizeUrlWhitelistEntry,
+  validateImportedConfig,
 } from "./shared/logic.js";
 
 const groupsContainer = document.getElementById("groups-container");
 const btnAddGroup = document.getElementById("btn-add-group");
+const btnLangToggle = document.getElementById("btn-lang-toggle");
 
 const inReset = document.getElementById("in-reset");
 const inGrace = document.getElementById("in-grace");
@@ -62,12 +66,18 @@ const analyticsSubtitle = document.getElementById("analytics-subtitle");
 const analyticsKpis = document.getElementById("analytics-kpis");
 const hourlyChartWrap = document.getElementById("hourly-chart-wrap");
 
+const presetsContainer = document.getElementById("presets-container");
 const btnExport = document.getElementById("btn-export");
 const fileImport = document.getElementById("file-import");
 const toastMsg = document.getElementById("toast-msg");
 
 let latestStatus = null;
 let draftGroups = [];
+
+function currentLang() {
+  if (latestStatus?.lang) return latestStatus.lang;
+  return resolveLang(latestStatus?.settings?.language || "auto");
+}
 
 function sendBg(msg) {
   return new Promise((resolve) => {
@@ -88,6 +98,33 @@ function cloneGroups(groups) {
     ...g,
     domains: [...(g.domains || [])],
   }));
+}
+
+function syncLanguageDom() {
+  const lang = currentLang();
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = t("options.pageTitle", {}, lang);
+  applyDomI18n(document, lang);
+  btnLangToggle.textContent = t("common.langToggle", {}, lang);
+  btnLangToggle.title = t("common.langToggleTitle", {}, lang);
+
+  // Update adapter <select> options & placeholder
+  const prevSite = creatorSiteSelect.value || "bilibili";
+  creatorSiteSelect.innerHTML = "";
+  for (const adapter of ADAPTERS) {
+    const opt = document.createElement("option");
+    opt.value = adapter.id;
+    opt.textContent = pickLocalized(adapter.name, lang);
+    creatorSiteSelect.appendChild(opt);
+  }
+  creatorSiteSelect.value = getAdapterById(prevSite) ? prevSite : ADAPTERS[0].id;
+  syncCreatorPlaceholder();
+}
+
+function syncCreatorPlaceholder() {
+  const lang = currentLang();
+  const adapter = getAdapterById(creatorSiteSelect.value) || ADAPTERS[0];
+  creatorIdInput.placeholder = pickLocalized(adapter.creatorPlaceholder, lang);
 }
 
 function readFormCandidate() {
@@ -135,6 +172,7 @@ function fillFormFromSettings(rawSettings) {
 }
 
 function renderGroups() {
+  const lang = currentLang();
   groupsContainer.innerHTML = "";
   const allPresets = [...SITE_PRESETS.video, ...SITE_PRESETS.social];
 
@@ -144,22 +182,30 @@ function renderGroups() {
 
     card.innerHTML = `
       <div class="group-card-head">
-        <input type="checkbox" class="g-enabled" ${g.enabled !== false ? "checked" : ""} title="启用该分组" />
+        <input type="checkbox" class="g-enabled" ${g.enabled !== false ? "checked" : ""} />
         <input type="text" class="group-name-in g-name" value="" />
-        <button type="button" class="btn-del g-del" ${draftGroups.length <= 1 ? "disabled" : ""}>删组</button>
+        <button type="button" class="btn-del g-del" ${draftGroups.length <= 1 ? "disabled" : ""}></button>
       </div>
       <div class="group-num-row">
-        <label><span>单次(分)</span><input type="number" class="g-session" min="1" max="240" value="${g.sessionLimitMin}" /></label>
-        <label><span>每日(分)</span><input type="number" class="g-daily" min="1" max="600" value="${g.dailyLimitMin}" /></label>
-        <label><span>冷却(分)</span><input type="number" class="g-cooldown" min="1" max="240" value="${g.cooldownMin}" /></label>
+        <label><span class="lbl-session"></span><input type="number" class="g-session" min="1" max="240" value="${g.sessionLimitMin}" /></label>
+        <label><span class="lbl-daily"></span><input type="number" class="g-daily" min="1" max="600" value="${g.dailyLimitMin}" /></label>
+        <label><span class="lbl-cooldown"></span><input type="number" class="g-cooldown" min="1" max="240" value="${g.cooldownMin}" /></label>
       </div>
       <div class="domain-chips"></div>
       <div class="add-row">
-        <input type="text" class="g-domain-in" placeholder="添加自定义域名（如 youtube.com / v2ex.com）" />
-        <button type="button" class="btn-secondary g-add-dom">添加域名</button>
+        <input type="text" class="g-domain-in" />
+        <button type="button" class="btn-secondary g-add-dom"></button>
       </div>
       <div class="preset-mini-wrap"></div>
     `;
+
+    card.querySelector(".g-enabled").title = t("options.enableGroupTitle", {}, lang);
+    card.querySelector(".g-del").textContent = t("options.deleteGroup", {}, lang);
+    card.querySelector(".lbl-session").textContent = t("options.sessionLabel", {}, lang);
+    card.querySelector(".lbl-daily").textContent = t("options.dailyLabel", {}, lang);
+    card.querySelector(".lbl-cooldown").textContent = t("options.cooldownLabel", {}, lang);
+    card.querySelector(".g-domain-in").placeholder = t("options.domainPlaceholder", {}, lang);
+    card.querySelector(".g-add-dom").textContent = t("options.addDomain", {}, lang);
 
     const nameInput = card.querySelector(".g-name");
     nameInput.value = g.name;
@@ -193,13 +239,14 @@ function renderGroups() {
 
     const chipsWrap = card.querySelector(".domain-chips");
     if ((g.domains || []).length === 0) {
-      chipsWrap.innerHTML = `<span style="font-size:11px;color:#9e9e9e;">暂无域名，请从下方预设或输入框添加</span>`;
+      chipsWrap.innerHTML = `<span style="font-size:11px;color:#9e9e9e;">${t("options.emptyDomains", {}, lang)}</span>`;
     } else {
       for (const dom of g.domains) {
         const chip = document.createElement("span");
         chip.className = "domain-chip";
-        chip.innerHTML = `<span></span><button type="button" title="移除域名">×</button>`;
+        chip.innerHTML = `<span></span><button type="button">×</button>`;
         chip.querySelector("span").textContent = dom;
+        chip.querySelector("button").title = t("options.removeDomainTitle", {}, lang);
         chip.querySelector("button").addEventListener("click", () => {
           draftGroups[idx].domains = draftGroups[idx].domains.filter((d) => d !== dom);
           renderGroups();
@@ -213,7 +260,7 @@ function renderGroups() {
     const addDom = (raw) => {
       const nd = normalizeDomain(raw);
       if (!nd) {
-        showToast("请输入有效域名，例如 v2ex.com");
+        showToast(t("options.invalidDomain", {}, lang));
         return;
       }
       if (!draftGroups[idx].domains.includes(nd)) {
@@ -234,7 +281,7 @@ function renderGroups() {
       const pb = document.createElement("button");
       pb.type = "button";
       pb.className = "preset-mini";
-      pb.textContent = `+ ${p.label}`;
+      pb.textContent = `+ ${pickLocalized(p.label, lang)}`;
       pb.addEventListener("click", () => addDom(p.domain));
       presetWrap.appendChild(pb);
     }
@@ -245,43 +292,49 @@ function renderGroups() {
 
 function updateDiffBanner() {
   if (!latestStatus) return;
+  const lang = currentLang();
   const oldS = latestStatus.settings;
   const cand = readFormCandidate();
-  const changed = JSON.stringify({ ...cand, whitelist: undefined }) !== JSON.stringify({ ...oldS, whitelist: undefined });
+  const changed =
+    JSON.stringify({ ...cand, whitelist: undefined }) !== JSON.stringify({ ...oldS, whitelist: undefined });
 
   diffBanner.classList.remove("tighten", "relax");
   if (!changed) {
-    diffBanner.textContent = "当前分组与规则与生效配置一致";
+    diffBanner.textContent = t("options.diffUnchanged", {}, lang);
     return;
   }
 
-  const check = isRelaxingSettings(oldS, cand, latestStatus.anyGroupLocked);
+  const check = isRelaxingSettings(oldS, cand, latestStatus.anyGroupLocked, lang);
   if (check.relaxing) {
+    const sep = lang === "zh" ? "；" : "; ";
     diffBanner.classList.add("relax");
-    diffBanner.textContent = `包含放宽或删站项（需通过冷静门槛）：${check.reasons.join("；")}`;
+    diffBanner.textContent = t("options.diffRelax", { reasons: check.reasons.join(sep) }, lang);
   } else {
     diffBanner.classList.add("tighten");
-    diffBanner.textContent = "仅新增受控站点或收紧限制，可直接保存并立即生效";
+    diffBanner.textContent = t("options.diffTighten", {}, lang);
   }
 }
 
 function renderWhitelists() {
   if (!latestStatus) return;
+  const lang = currentLang();
   const wl = latestStatus.settings.whitelist;
 
-  // Creators
+  // Creators across all 6 adapters
   listCreator.innerHTML = "";
   const creators = wl.creators || [];
   if (creators.length === 0) {
-    listCreator.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无 UP 主 / YouTube 频道白名单</li>`;
+    listCreator.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${t("options.creatorEmpty", {}, lang)}</li>`;
   } else {
     for (const c of creators) {
-      const siteTag = c.site === "youtube" ? "YT" : "B站";
+      const adapter = getAdapterById(c.site || "bilibili");
+      const siteTag = adapter ? pickLocalized(adapter.shortTag, lang) : String(c.site || "");
       const li = document.createElement("li");
       li.className = "item-row";
-      li.innerHTML = `<div class="item-meta"><strong></strong><span class="item-sub"></span></div><button type="button" class="btn-del">移除</button>`;
+      li.innerHTML = `<div class="item-meta"><strong></strong><span class="item-sub"></span></div><button type="button" class="btn-del"></button>`;
       li.querySelector("strong").textContent = `[${siteTag}] ${c.name || c.id}`;
       li.querySelector(".item-sub").textContent = c.id ? `ID: ${c.id}` : "";
+      li.querySelector(".btn-del").textContent = t("common.remove", {}, lang);
       li.querySelector(".btn-del").addEventListener("click", async () => {
         const resp = await sendBg({
           type: "REMOVE_WHITELIST",
@@ -297,7 +350,7 @@ function renderWhitelists() {
     }
   }
 
-  // Partitions
+  // Bilibili Partitions
   presetChips.innerHTML = "";
   for (const p of STUDY_PARTITION_PRESETS) {
     const active = wl.partitions.includes(p);
@@ -321,13 +374,14 @@ function renderWhitelists() {
 
   listPartition.innerHTML = "";
   if (wl.partitions.length === 0) {
-    listPartition.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无 B 站分区白名单</li>`;
+    listPartition.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${t("options.partEmpty", {}, lang)}</li>`;
   } else {
     for (const p of wl.partitions) {
       const li = document.createElement("li");
       li.className = "item-row";
-      li.innerHTML = `<div class="item-meta"><strong></strong></div><button type="button" class="btn-del">移除</button>`;
+      li.innerHTML = `<div class="item-meta"><strong></strong></div><button type="button" class="btn-del"></button>`;
       li.querySelector("strong").textContent = p;
+      li.querySelector(".btn-del").textContent = t("common.remove", {}, lang);
       li.querySelector(".btn-del").addEventListener("click", async () => {
         const resp = await sendBg({ type: "REMOVE_WHITELIST", kind: "partition", key: p });
         if (resp?.ok) {
@@ -342,16 +396,17 @@ function renderWhitelists() {
   // URLs
   listUrl.innerHTML = "";
   if (wl.urls.length === 0) {
-    listUrl.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无单视频或链接白名单</li>`;
+    listUrl.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${t("options.urlEmpty", {}, lang)}</li>`;
   } else {
     for (const item of wl.urls) {
       const pattern = typeof item === "string" ? item : item.pattern;
       const label = typeof item === "string" ? item : item.label || item.pattern;
       const li = document.createElement("li");
       li.className = "item-row";
-      li.innerHTML = `<div class="item-meta"><strong></strong><span class="item-sub"></span></div><button type="button" class="btn-del">移除</button>`;
+      li.innerHTML = `<div class="item-meta"><strong></strong><span class="item-sub"></span></div><button type="button" class="btn-del"></button>`;
       li.querySelector("strong").textContent = label;
       li.querySelector(".item-sub").textContent = pattern !== label ? pattern : "";
+      li.querySelector(".btn-del").textContent = t("common.remove", {}, lang);
       li.querySelector(".btn-del").addEventListener("click", async () => {
         const resp = await sendBg({ type: "REMOVE_WHITELIST", kind: "url", key: pattern });
         if (resp?.ok) {
@@ -367,13 +422,14 @@ function renderWhitelists() {
   listKeyword.innerHTML = "";
   const kws = wl.keywords || [];
   if (kws.length === 0) {
-    listKeyword.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无标题关键词白名单</li>`;
+    listKeyword.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${t("options.kwEmpty", {}, lang)}</li>`;
   } else {
     for (const k of kws) {
       const li = document.createElement("li");
       li.className = "item-row";
-      li.innerHTML = `<div class="item-meta"><strong></strong></div><button type="button" class="btn-del">移除</button>`;
+      li.innerHTML = `<div class="item-meta"><strong></strong></div><button type="button" class="btn-del"></button>`;
       li.querySelector("strong").textContent = k;
+      li.querySelector(".btn-del").textContent = t("common.remove", {}, lang);
       li.querySelector(".btn-del").addEventListener("click", async () => {
         const resp = await sendBg({ type: "REMOVE_WHITELIST", kind: "keyword", key: k });
         if (resp?.ok) {
@@ -386,17 +442,94 @@ function renderWhitelists() {
   }
 }
 
+function renderPresets() {
+  if (!presetsContainer) return;
+  const lang = currentLang();
+  presetsContainer.innerHTML = "";
+
+  for (const preset of SCENARIO_PRESETS) {
+    const card = document.createElement("div");
+    card.className = "preset-card";
+    const allDomains = preset.groups.flatMap((g) => g.domains);
+
+    card.innerHTML = `
+      <div>
+        <div class="preset-card-head">
+          <span class="preset-card-title"></span>
+          <span class="preset-badge"></span>
+        </div>
+        <p class="preset-card-desc" style="margin-top:6px;"></p>
+        <div class="preset-card-domains" style="margin-top:8px;"></div>
+      </div>
+      <button type="button" class="btn-secondary preset-apply-btn" style="width:100%;"></button>
+    `;
+
+    card.querySelector(".preset-card-title").textContent = pickLocalized(preset.name, lang);
+    card.querySelector(".preset-badge").textContent = pickLocalized(preset.badge, lang);
+    card.querySelector(".preset-card-desc").textContent = pickLocalized(preset.desc, lang);
+
+    const domWrap = card.querySelector(".preset-card-domains");
+    for (const dom of allDomains) {
+      const tag = document.createElement("span");
+      tag.className = "preset-dom-tag";
+      tag.textContent = dom;
+      domWrap.appendChild(tag);
+    }
+
+    const applyBtn = card.querySelector(".preset-apply-btn");
+    applyBtn.textContent = t("options.presetApplyBtn", {}, lang);
+    applyBtn.addEventListener("click", async () => {
+      if (!latestStatus) return;
+      const candidate = applyScenarioPreset(latestStatus.settings, preset.id, lang);
+      if (!candidate) return;
+      const check = isRelaxingSettings(
+        latestStatus.settings,
+        candidate,
+        latestStatus.anyGroupLocked,
+        lang
+      );
+      let challengePassed = false;
+      if (check.relaxing) {
+        challengePassed = await runCalmChallenge({
+          lang,
+          title: t("options.relaxModalTitle", {}, lang),
+          reasons: check.reasons,
+          seconds: latestStatus.settings.challengeSeconds,
+        });
+        if (!challengePassed) return;
+      }
+
+      const resp = await sendBg({
+        type: "UPDATE_SETTINGS",
+        settings: candidate,
+        challengePassed,
+      });
+      if (resp?.ok && resp.status) {
+        latestStatus = resp.status;
+        fillFormFromSettings(latestStatus.settings);
+        renderAll();
+        showToast(t("options.presetApplied", { name: pickLocalized(preset.name, lang) }, lang));
+      } else {
+        showToast(resp?.error || t("options.saveFail", {}, lang));
+      }
+    });
+
+    presetsContainer.appendChild(card);
+  }
+}
+
 function renderLockPill() {
   if (!latestStatus) return;
+  const lang = currentLang();
   const lockedNames = (latestStatus.groupSummaries || [])
     .filter((s) => s.groupState.lockMode !== "none")
     .map((s) => s.groupConfig.name);
   if (lockedNames.length > 0) {
-    lockPill.textContent = `锁定中：${lockedNames.join("、")}`;
+    lockPill.textContent = t("options.lockActive", { names: lockedNames.join(", ") }, lang);
     lockPill.style.background = "#fef2f2";
     lockPill.style.color = PALETTE.urgent;
   } else {
-    lockPill.textContent = "全部受控分组：正常模式";
+    lockPill.textContent = t("options.lockAllNormal", {}, lang);
     lockPill.style.background = "#eff6ff";
     lockPill.style.color = PALETTE.primary;
   }
@@ -404,19 +537,24 @@ function renderLockPill() {
 
 function renderAnalytics() {
   if (!latestStatus) return;
+  const lang = currentLang();
   const { state, settings, nowMs } = latestStatus;
   const agg = aggregateHourlyStats(state, settings, nowMs, 7);
 
-  analyticsSubtitle.textContent = `近 7 天最高频时段：${String(agg.peakHour).padStart(
-    2,
-    "0"
-  )}:00–${String((agg.peakHour + 1) % 24).padStart(2, "0")}:00（蓝色柱为刷受控站分钟数，红点为破戒被拦截次数）`;
+  analyticsSubtitle.textContent = t(
+    "options.analyticsSubtitle",
+    {
+      start: String(agg.peakHour).padStart(2, "0"),
+      end: String((agg.peakHour + 1) % 24).padStart(2, "0"),
+    },
+    lang
+  );
 
   analyticsKpis.innerHTML = `
-    <span class="kpi-pill">🔥 连续自律<strong>${state.streakDays || 0} 天</strong>（最佳 ${state.bestStreakDays || 0} 天）</span>
-    <span class="kpi-pill">🛡️ 7日拦截<strong>${agg.totalBlocked} 次</strong></span>
-    <span class="kpi-pill">✋ 意图劝退<strong>${agg.totalIntentSaved} 次</strong></span>
-    <span class="kpi-pill">🎓 7日学习<strong>${agg.totalStudyMin} 分钟</strong></span>
+    <span class="kpi-pill">${t("options.kpiStreak", { n: state.streakDays || 0, best: state.bestStreakDays || 0 }, lang)}</span>
+    <span class="kpi-pill">${t("options.kpiBlocked", { n: agg.totalBlocked }, lang)}</span>
+    <span class="kpi-pill">${t("options.kpiIntent", { n: agg.totalIntentSaved }, lang)}</span>
+    <span class="kpi-pill">${t("options.kpiStudy", { n: agg.totalStudyMin }, lang)}</span>
   `;
 
   const maxMin = Math.max(...agg.usageMinByHour, 10);
@@ -440,7 +578,7 @@ function renderAnalytics() {
     const y = padT + plotH - barH;
     const fill = mins > 0 ? PALETTE.primary : "#E2E8F0";
 
-    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${fill}" opacity="0.9"><title>${String(h).padStart(2, "0")}:00 累计 ${mins}m · 拦截 ${blk} 次</title></rect>`;
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${fill}" opacity="0.9"><title>${String(h).padStart(2, "0")}:00 ${mins}m · ${blk} blocked</title></rect>`;
     if (mins > 0) {
       bars += `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${PALETTE.dark}">${Math.round(mins)}</text>`;
     }
@@ -461,18 +599,23 @@ function renderAnalytics() {
 }
 
 function renderAll() {
+  syncLanguageDom();
+  renderGroups();
   renderLockPill();
   renderWhitelists();
+  renderPresets();
   renderAnalytics();
   updateDiffBanner();
 }
 
 async function addWhitelistWithGate(kind, item) {
+  const lang = currentLang();
   let challengePassed = false;
   if (latestStatus?.anyGroupLocked) {
     challengePassed = await runCalmChallenge({
-      title: "锁定期间新增白名单",
-      reasons: ["当前有分组正处于限制/冷却期间，新增白名单需要经过冷静确认"],
+      lang,
+      title: t("popup.wlGateTitle", {}, lang),
+      reasons: [t("popup.wlGateReason", {}, lang)],
       seconds: latestStatus.settings.challengeSeconds,
     });
     if (!challengePassed) return false;
@@ -482,17 +625,35 @@ async function addWhitelistWithGate(kind, item) {
   if (resp?.ok && resp.status) {
     latestStatus = resp.status;
     renderAll();
-    showToast("已添加到白名单");
+    showToast(t("options.wlAddedToast", {}, lang));
     return true;
   }
   return false;
 }
 
+btnLangToggle.addEventListener("click", async () => {
+  if (!latestStatus?.settings) return;
+  const nextLang = currentLang() === "zh" ? "en" : "zh";
+  const resp = await sendBg({
+    type: "UPDATE_SETTINGS",
+    settings: { ...latestStatus.settings, language: nextLang },
+    challengePassed: false,
+  });
+  if (resp?.ok && resp.status) {
+    latestStatus = resp.status;
+    fillFormFromSettings(latestStatus.settings);
+    renderAll();
+  }
+});
+
+creatorSiteSelect.addEventListener("change", syncCreatorPlaceholder);
+
 btnAddGroup.addEventListener("click", () => {
+  const lang = currentLang();
   const idx = draftGroups.length + 1;
   draftGroups.push({
     id: `custom_${Date.now().toString(36)}`,
-    name: `自定义分组 ${idx}`,
+    name: t("options.customGroupDefault", { idx }, lang),
     enabled: true,
     domains: [],
     sessionLimitMin: 15,
@@ -505,7 +666,7 @@ btnAddGroup.addEventListener("click", () => {
 
 document.querySelectorAll(".tab").forEach((tabBtn) => {
   tabBtn.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach((tEl) => tEl.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     tabBtn.classList.add("active");
     document.getElementById(`panel-${tabBtn.dataset.tab}`).classList.add("active");
@@ -534,13 +695,15 @@ btnResetForm.addEventListener("click", () => {
 
 btnSave.addEventListener("click", async () => {
   if (!latestStatus) return;
+  const lang = currentLang();
   const candidate = readFormCandidate();
-  const check = isRelaxingSettings(latestStatus.settings, candidate, latestStatus.anyGroupLocked);
+  const check = isRelaxingSettings(latestStatus.settings, candidate, latestStatus.anyGroupLocked, lang);
   let challengePassed = false;
 
   if (check.relaxing) {
     challengePassed = await runCalmChallenge({
-      title: "放宽防沉迷规则确认",
+      lang,
+      title: t("options.relaxModalTitle", {}, lang),
       reasons: check.reasons,
       seconds: latestStatus.settings.challengeSeconds,
     });
@@ -556,20 +719,23 @@ btnSave.addEventListener("click", async () => {
     latestStatus = resp.status;
     fillFormFromSettings(latestStatus.settings);
     renderAll();
-    showToast("分组与规则已保存并生效");
+    showToast(t("options.saveSuccess", {}, lang));
   } else {
-    showToast(resp?.error || "保存失败");
+    showToast(resp?.error || t("options.saveFail", {}, lang));
   }
 });
 
 btnAddCreator.addEventListener("click", async () => {
+  const lang = currentLang();
   const site = creatorSiteSelect.value;
+  const adapter = getAdapterById(site);
   const raw = creatorIdInput.value.trim();
   const name = creatorNameInput.value.trim();
-  const id =
-    site === "youtube" ? extractYouTubeHandleFromUrl(raw) || raw : extractSpaceUidFromUrl(raw);
+  const normalized =
+    adapter && typeof adapter.normalizeCreatorId === "function" ? adapter.normalizeCreatorId(raw) : raw;
+  const id = normalized || raw;
   if (!id && !name) {
-    showToast("请输入 UP 主 UID / @handle 或名称");
+    showToast(t("options.creatorInvalid", {}, lang));
     return;
   }
   const ok = await addWhitelistWithGate("creator", { site, id, name: name || id });
@@ -587,10 +753,11 @@ btnAddPart.addEventListener("click", async () => {
 });
 
 btnAddUrl.addEventListener("click", async () => {
+  const lang = currentLang();
   const raw = urlInput.value.trim();
   const pattern = normalizeUrlWhitelistEntry(raw);
   if (!pattern) {
-    showToast("请输入有效的视频号或链接");
+    showToast(t("options.urlInvalid", {}, lang));
     return;
   }
   const label = urlLabelInput.value.trim() || pattern;
@@ -610,13 +777,18 @@ btnAddKw.addEventListener("click", async () => {
 
 btnExport.addEventListener("click", () => {
   if (!latestStatus) return;
-  const blob = new Blob([JSON.stringify(latestStatus.settings, null, 2)], {
+  const payload = {
+    schemaVersion: "2.1.0",
+    exportedAt: new Date().toISOString(),
+    settings: latestStatus.settings,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "focusbrake-settings.json";
+  a.download = "focusbrake-settings-v2.1.0.json";
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -624,14 +796,28 @@ btnExport.addEventListener("click", () => {
 fileImport.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file || !latestStatus) return;
+  const lang = currentLang();
   try {
     const text = await file.text();
     const parsed = JSON.parse(text);
-    const check = isRelaxingSettings(latestStatus.settings, parsed, latestStatus.anyGroupLocked);
+    const validated = validateImportedConfig(parsed, lang);
+    if (!validated.ok) {
+      showToast(validated.error || t("options.importFail", {}, lang));
+      fileImport.value = "";
+      return;
+    }
+
+    const check = isRelaxingSettings(
+      latestStatus.settings,
+      validated.settings,
+      latestStatus.anyGroupLocked,
+      lang
+    );
     let challengePassed = false;
     if (check.relaxing) {
       challengePassed = await runCalmChallenge({
-        title: "导入包含放宽项的配置",
+        lang,
+        title: t("options.importModalTitle", {}, lang),
         reasons: check.reasons,
         seconds: latestStatus.settings.challengeSeconds,
       });
@@ -640,17 +826,21 @@ fileImport.addEventListener("change", async (e) => {
         return;
       }
     }
-    const resp = await sendBg({ type: "UPDATE_SETTINGS", settings: parsed, challengePassed });
+    const resp = await sendBg({
+      type: "UPDATE_SETTINGS",
+      settings: validated.settings,
+      challengePassed,
+    });
     if (resp?.ok && resp.status) {
       latestStatus = resp.status;
       fillFormFromSettings(latestStatus.settings);
       renderAll();
-      showToast("配置导入成功");
+      showToast(t("options.importSuccess", {}, lang));
     } else {
-      showToast(resp?.error || "配置导入失败");
+      showToast(resp?.error || t("options.importFail", {}, lang));
     }
   } catch {
-    showToast("JSON 文件格式无效");
+    showToast(t("options.importInvalidJson", {}, lang));
   } finally {
     fileImport.value = "";
   }
@@ -670,6 +860,7 @@ async function init() {
         },
       },
     };
+    syncLanguageDom();
     fillFormFromSettings(latestStatus.settings);
     renderAll();
   }

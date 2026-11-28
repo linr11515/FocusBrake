@@ -1,0 +1,24 @@
+name: Request a Site Adapter
+description: Ask for deep homepage/creator whitelist support on a new website
+title: "[Adapter]: "
+labels: ["adapter"]
+body:
+  - type: input
+    id: domain
+    attributes:
+      label: Target Domain
+      placeholder: "twitch.tv / threads.net / news.ycombinator.com"
+    validations:
+      required: true
+  - type: textarea
+    id: home_urls
+    attributes:
+      label: Homepage / Algorithmic Feed URLs (to pause or hide)
+      placeholder: "https://www.twitch.tv/ (homepage)\nhttps://www.twitch.tv/directory/following"
+    validations:
+      required: true
+  - type: textarea
+    id: creator_urls
+    attributes:
+      label: Creator / Channel / Topic URL Patterns (for Study Whitelisting)
+      placeholder: "https://www.twitch.tv/<channel>"

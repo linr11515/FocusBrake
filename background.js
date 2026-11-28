@@ -1,4 +1,10 @@
+import {
+  extractAdapterContextFromUrl,
+  getAdapterById,
+  getAdapterPublicInfo,
+} from "./adapters/registry.js";
 import { PALETTE } from "./shared/constants.js";
+import { resolveLang, t } from "./shared/i18n.js";
 import {
   advanceAllGroupsTick,
   applyGroupEmergencyExtension,
@@ -6,9 +12,6 @@ import {
   detectSiteAdapter,
   extractAvidFromUrl,
   extractBvidFromUrl,
-  extractSpaceUidFromUrl,
-  extractYouTubeHandleFromUrl,
-  extractYouTubeVideoId,
   findMatchingGroup,
   finishGroupSessionEarly,
   getAllMonitoredMatchPatterns,
@@ -89,14 +92,7 @@ function hasAnyWhitelistRule(wl) {
 }
 
 function isPotentiallyWhitelistableUrl(url) {
-  const site = detectSiteAdapter(url);
-  if (site === "bilibili") {
-    return Boolean(extractBvidFromUrl(url) || extractAvidFromUrl(url) || extractSpaceUidFromUrl(url));
-  }
-  if (site === "youtube") {
-    return Boolean(extractYouTubeVideoId(url) || extractYouTubeHandleFromUrl(url));
-  }
-  return !isSiteHomepageUrl(url);
+  return extractAdapterContextFromUrl(url).isWhitelistable;
 }
 
 async function syncDynamicContentScripts() {
@@ -205,7 +201,8 @@ async function fetchBilibiliVideoInfo(bvid, avid) {
 async function resolveTabMeta(tabId, url, domMeta = null) {
   const prev = tabMetaMap.get(tabId);
   const effectiveUrl = url || domMeta?.url || prev?.url || "";
-  const site = detectSiteAdapter(effectiveUrl);
+  const urlCtx = extractAdapterContextFromUrl(effectiveUrl);
+  const site = urlCtx.site || detectSiteAdapter(effectiveUrl);
   const sameUrl = prev?.url === effectiveUrl;
 
   let domain = "";
@@ -219,15 +216,11 @@ async function resolveTabMeta(tabId, url, domMeta = null) {
     url: effectiveUrl,
     domain,
     site,
-    bvid: site === "bilibili" ? extractBvidFromUrl(effectiveUrl) || (sameUrl ? prev.bvid : "") : "",
-    videoId: site === "youtube" ? extractYouTubeVideoId(effectiveUrl) || (sameUrl ? prev.videoId : "") : "",
+    bvid: site === "bilibili" ? urlCtx.bvid || (sameUrl ? prev.bvid : "") : "",
+    videoId: site === "youtube" ? urlCtx.videoId || (sameUrl ? prev.videoId : "") : "",
     title: domMeta?.title || (sameUrl ? prev.title : "") || "",
-    creatorId:
-      domMeta?.creatorId ||
-      (site === "bilibili" ? extractSpaceUidFromUrl(effectiveUrl) : extractYouTubeHandleFromUrl(effectiveUrl)) ||
-      (sameUrl ? prev.creatorId : "") ||
-      "",
-    creatorName: domMeta?.creatorName || (sameUrl ? prev.creatorName : "") || "",
+    creatorId: domMeta?.creatorId || urlCtx.creatorId || (sameUrl ? prev.creatorId : "") || "",
+    creatorName: domMeta?.creatorName || urlCtx.creatorName || (sameUrl ? prev.creatorName : "") || "",
     staffUids: sameUrl ? prev.staffUids || [] : [],
     staffNames: sameUrl ? prev.staffNames || [] : [],
     tid: sameUrl ? prev.tid || 0 : 0,
@@ -266,9 +259,12 @@ async function resolveTabMeta(tabId, url, domMeta = null) {
 function buildStatusPayload(tabId = null, tabMeta = null, extraEvents = [], selectedGroupId = null) {
   const nowMs = Date.now();
   const mergedSettings = mergeSettings(settings);
+  const lang = resolveLang(mergedSettings.language);
   const meta = tabMeta || (tabId !== null ? tabMetaMap.get(tabId) || null : null);
   const matchedGroup = meta?.url ? getMatchedGroupForUrl(meta.url) : null;
-  const wlMatch = meta ? matchWhitelist(meta, mergedSettings.whitelist) : { matched: false, reason: "" };
+  const wlMatch = meta
+    ? matchWhitelist(meta, mergedSettings.whitelist, lang)
+    : { matched: false, reason: "" };
 
   const groupSummaries = mergedSettings.groups.map((gc) => {
     const gs = state.groups[gc.id] || {};
@@ -300,6 +296,7 @@ function buildStatusPayload(tabId = null, tabMeta = null, extraEvents = [], sele
 
   return {
     nowMs,
+    lang,
     state,
     settings: mergedSettings,
     groupSummaries,
@@ -308,6 +305,7 @@ function buildStatusPayload(tabId = null, tabMeta = null, extraEvents = [], sele
     remaining,
     nextResetAt: getNextResetTimestamp(nowMs, mergedSettings.resetHour),
     currentTabMeta: meta,
+    siteInfo: meta?.url ? getAdapterPublicInfo(meta.url) : null,
     currentMatchedGroupId: matchedGroup?.id || "",
     currentWhitelistMatch: wlMatch,
     minimalHomeBypassed: tabId !== null ? minimalHomeBypassedTabs.has(tabId) : false,
@@ -357,7 +355,7 @@ async function getActiveMonitoredContext() {
     if (!meta || meta.url !== activeTab.url) {
       meta = await resolveTabMeta(activeTab.id, activeTab.url, null);
     }
-    const whitelistMatch = matchWhitelist(meta, settings.whitelist);
+    const whitelistMatch = matchWhitelist(meta, settings.whitelist, resolveLang(settings.language));
     return { onMonitored: true, windowFocused, group, tab: activeTab, meta, whitelistMatch };
   } catch {
     return { onMonitored: false, windowFocused: false, group: null, tab: null, meta: null, whitelistMatch: { matched: false, reason: "" } };
@@ -401,7 +399,7 @@ async function enforceLockOnTab(tab) {
   if (!gs || (gs.lockMode !== "cooldown" && gs.lockMode !== "daily")) return false;
 
   const meta = await resolveTabMeta(tab.id, tab.url, null);
-  const wl = matchWhitelist(meta, settings.whitelist);
+  const wl = matchWhitelist(meta, settings.whitelist, resolveLang(settings.language));
   if (wl.matched) return false;
 
   await redirectToBlocked(tab.id, group.id, gs.lockMode, tab.url);
@@ -426,7 +424,7 @@ async function closeGroupNonWhitelistedTabs(groupId) {
     if (!grp || grp.id !== groupId) continue;
 
     const meta = await resolveTabMeta(tab.id, tab.url, null);
-    const wl = matchWhitelist(meta, settings.whitelist);
+    const wl = matchWhitelist(meta, settings.whitelist, resolveLang(settings.language));
     if (!wl.matched) {
       toClose.push(tab.id);
     }
@@ -485,16 +483,18 @@ async function updateBadge(ctx) {
   const gs = state.groups[ctx.group.id];
   const rem = computeGroupRemaining(gs, ctx.group, settings, Date.now());
 
+  const lang = resolveLang(settings?.language);
+
   if (gs?.lockMode === "grace") {
     await setBadge(`${rem.graceRemainingSec}s`, PALETTE.urgent);
     return;
   }
   if (gs?.lockMode === "cooldown" || gs?.lockMode === "daily") {
-    await setBadge("休", PALETTE.urgent);
+    await setBadge(lang === "zh" ? "休" : "OFF", PALETTE.urgent);
     return;
   }
   if (ctx.whitelistMatch.matched) {
-    await setBadge("白", PALETTE.safe);
+    await setBadge(lang === "zh" ? "白" : "WL", PALETTE.safe);
     return;
   }
 
@@ -738,7 +738,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await runTick();
 
       const gs = state.groups[grp.id];
-      const wl = matchWhitelist(meta, settings.whitelist);
+      const wl = matchWhitelist(meta, settings.whitelist, resolveLang(settings.language));
       if (gs && (gs.lockMode === "cooldown" || gs.lockMode === "daily") && !wl.matched) {
         await redirectToBlocked(tabId, grp.id, gs.lockMode, url);
         return { ok: true, monitored: true, redirected: true, status: buildStatusPayload(tabId, meta) };
@@ -771,14 +771,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.type === "UPDATE_SETTINGS") {
+      const prevLang = resolveLang(settings.language);
       const candidate = mergeSettings(msg.settings);
-      const check = isRelaxingSettings(settings, candidate, getAnyGroupLocked());
+      const nextLang = resolveLang(candidate.language);
+      const check = isRelaxingSettings(settings, candidate, getAnyGroupLocked(), nextLang);
       if (check.relaxing && !msg.challengePassed) {
         return {
           ok: false,
           needChallenge: true,
           reasons: check.reasons,
-          error: "放宽限制或移除受控网站需要完成冷静确认",
+          error: t("err.challengeRelax", {}, nextLang),
         };
       }
       settings = await saveSettings(candidate);
@@ -786,16 +788,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await injectContentIntoMonitoredTabs();
       await runTick(true);
       await enforceLockOnAllTabs();
+      if (prevLang !== nextLang) {
+        broadcastToPorts([{ type: "LANGUAGE_CHANGED" }]);
+      }
       return { ok: true, status: buildStatusPayload(sender.tab?.id ?? null) };
     }
 
     if (msg.type === "ADD_WHITELIST") {
+      const uiLang = resolveLang(settings.language);
       if (getAnyGroupLocked() && !msg.challengePassed) {
         return {
           ok: false,
           needChallenge: true,
-          reasons: ["锁定或倒计时期间新增白名单需要完成冷静确认"],
-          error: "需要冷静确认",
+          reasons: [t("err.challengeWhitelistReason", {}, uiLang)],
+          error: t("err.challengeWhitelist", {}, uiLang),
         };
       }
 
@@ -808,11 +814,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       };
 
       if (msg.kind === "creator" && msg.item) {
-        const site = msg.item.site || "bilibili";
-        const id = String(msg.item.id || "").trim();
+        const site = String(msg.item.site || "bilibili").trim().toLowerCase();
+        const adapter = getAdapterById(site);
+        const rawId = String(msg.item.id || "").trim();
+        const id =
+          adapter && typeof adapter.normalizeCreatorId === "function"
+            ? adapter.normalizeCreatorId(rawId) || rawId
+            : rawId;
         const name = String(msg.item.name || "").trim();
         const dup = wl.creators.some(
-          (c) => (c.site || "bilibili") === site && (id ? c.id === id : !c.id && c.name === name)
+          (c) =>
+            (c.site || "bilibili") === site &&
+            (id ? String(c.id || "").toLowerCase() === id.toLowerCase() : !c.id && c.name === name)
         );
         if ((id || name) && !dup) {
           wl.creators.push({ site, id, name: name || id });
@@ -869,11 +882,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.type === "REQUEST_EXTENSION") {
+      const uiLang = resolveLang(settings.language);
       if (!msg.challengePassed) {
-        return { ok: false, error: "申请临时续命必须完成冷静确认" };
+        return { ok: false, error: t("err.challengeExtend", {}, uiLang) };
       }
       const groupId = msg.groupId || settings.groups[0]?.id;
-      const res = applyGroupEmergencyExtension(state, settings, groupId, Date.now());
+      const res = applyGroupEmergencyExtension(state, settings, groupId, Date.now(), uiLang);
       if (!res.ok) return { ok: false, error: res.error };
 
       state = await saveState(res.state);

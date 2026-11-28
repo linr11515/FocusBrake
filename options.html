@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FocusBrake 设置、网站分组与白名单管理</title>
+  <title data-i18n="options.pageTitle">FocusBrake Settings, Groups & Analytics</title>
   <link rel="stylesheet" href="options.css" />
 </head>
 <body>
@@ -12,149 +12,149 @@
       <div class="brand">
         <img src="icons/icon48.png" alt="FocusBrake" class="logo" />
         <div>
-          <h1>FocusBrake 设置、网站分组与白名单管理</h1>
-          <p>按分组共享额度，收紧限制或新增受控网站立即生效；放宽、删站点或锁定期间加白名单需完成冷静确认</p>
+          <h1 data-i18n="options.heroTitle">FocusBrake Settings, Site Groups & Whitelist</h1>
+          <p data-i18n="options.heroDesc">Share quotas per group. Tightening rules or adding sites takes effect immediately; relaxing rules requires the Calm Challenge.</p>
         </div>
       </div>
-      <div class="lock-pill" id="lock-pill">状态读取中…</div>
+      <div class="topbar-right">
+        <button type="button" class="lang-toggle" id="btn-lang-toggle">中文</button>
+        <div class="lock-pill" id="lock-pill" data-i18n="common.loading">Loading…</div>
+      </div>
     </header>
 
     <main class="grid">
       <section class="card full-row">
         <div class="section-head">
           <div>
-            <h2>网站分组与配额管理</h2>
-            <p class="hint">同组网站共享一套单次、每日与冷却额度（例如 B 站与抖音同属视频组，防换平台续刷）</p>
+            <h2 data-i18n="options.groupsTitle">Site Groups & Shared Quotas</h2>
+            <p class="hint" data-i18n="options.groupsHint">Sites in the same group share session, daily, and cooldown quotas to prevent platform-hopping.</p>
           </div>
-          <button type="button" class="btn-secondary" id="btn-add-group">+ 新增自定义分组</button>
+          <button type="button" class="btn-secondary" id="btn-add-group" data-i18n="options.addGroup">+ New Group</button>
         </div>
         <div class="groups-grid" id="groups-container"></div>
       </section>
 
       <section class="card">
-        <h2>全局规则与防分心功能</h2>
+        <h2 data-i18n="options.rulesTitle">Global Rules & Mindful Friction</h2>
         <div class="form-grid">
           <label class="field">
-            <span>每日重置时间点（0-23 点）</span>
+            <span data-i18n="options.resetHour">Daily reset hour (0–23)</span>
             <input type="number" id="in-reset" min="0" max="23" />
           </label>
           <label class="field">
-            <span>自动关闭前最后缓冲（秒）</span>
+            <span data-i18n="options.graceSec">Grace countdown before tab close (sec)</span>
             <input type="number" id="in-grace" min="3" max="60" />
           </label>
           <label class="field">
-            <span>每次临时续命时长（分钟）</span>
+            <span data-i18n="options.extendMin">Emergency extension duration (min)</span>
             <input type="number" id="in-extend-min" min="1" max="60" />
           </label>
           <label class="field">
-            <span>每日最多允许续命次数</span>
+            <span data-i18n="options.extendMax">Max emergency extensions per day</span>
             <input type="number" id="in-extend-max" min="0" max="5" />
           </label>
           <label class="field">
-            <span>冷静门槛等待时长（秒）</span>
+            <span data-i18n="options.challengeSec">Calm Challenge wait duration (sec)</span>
             <input type="number" id="in-challenge-sec" min="5" max="180" />
           </label>
         </div>
 
         <div class="sub-section">
-          <h3>行为习惯与学习抵扣</h3>
+          <h3 data-i18n="options.habitsTitle">Mindful Habits & Study-to-Earn</h3>
           <div class="toggle-list">
             <label class="toggle-row">
               <input type="checkbox" id="in-pause-home" />
-              <span>首页不计时（停留在受控网站首页挑内容时自动暂停倒计时）</span>
+              <span data-i18n="options.pauseHome">Pause on Homepage (pause timer while browsing homepage feeds)</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="in-minimal-home" />
-              <span>极简首页模式（屏蔽首页推荐流，只保留站内搜索与白名单直达）</span>
+              <span data-i18n="options.minimalHome">Minimal Focus Homepage (hide algorithmic feeds, keep search & whitelist portals)</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="in-intent-gate" />
-              <span>意图拦截（新会话打开受控页前缓冲确认，区分查资料与瞎逛）</span>
+              <span data-i18n="options.intentGate">Mindful Intent Gate (pause before entering non-whitelisted pages)</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="in-popup-warn" />
-              <span>最后 5 分钟 / 1 分钟页面弹窗强提醒</span>
+              <span data-i18n="options.popupWarn">Centered warning modals at 5 min & 1 min remaining</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="in-study-reward" />
-              <span>白名单学习抵扣奖励（看白名单学习内容赚取本组额外额度）</span>
+              <span data-i18n="options.studyReward">Study-to-Earn Rewards (earn extra group quota on whitelisted content)</span>
             </label>
           </div>
           <div class="form-grid" style="margin-top:10px;">
             <label class="field">
-              <span>意图拦截缓冲（秒 · 推荐 5）</span>
-              <input type="number" id="in-intent-sec" min="1" max="15" placeholder="推荐 5" />
+              <span data-i18n="options.intentSec">Intent gate delay (sec · rec. 5)</span>
+              <input type="number" id="in-intent-sec" min="1" max="15" />
             </label>
             <label class="field">
-              <span>每专注学习（分钟 · 推荐 30）</span>
-              <input type="number" id="in-study-unit" min="5" max="180" placeholder="推荐 30" />
+              <span data-i18n="options.studyUnit">Study per reward (min · rec. 30)</span>
+              <input type="number" id="in-study-unit" min="5" max="180" />
             </label>
             <label class="field">
-              <span>每次学习奖励（分钟 · 推荐 5）</span>
-              <input type="number" id="in-reward-unit" min="1" max="60" placeholder="推荐 5" />
+              <span data-i18n="options.rewardUnit">Reward per unit (min · rec. 5)</span>
+              <input type="number" id="in-reward-unit" min="1" max="60" />
             </label>
             <label class="field">
-              <span>每日学习抵扣上限（分钟 · 推荐 15）</span>
-              <input type="number" id="in-reward-cap" min="0" max="120" placeholder="推荐 15" />
+              <span data-i18n="options.rewardCap">Max daily reward (min · rec. 15)</span>
+              <input type="number" id="in-reward-cap" min="0" max="120" />
             </label>
           </div>
         </div>
 
-        <div class="diff-banner" id="diff-banner">当前参数无改动</div>
+        <div class="diff-banner" id="diff-banner" data-i18n="options.diffUnchanged">No pending rule changes</div>
 
         <div class="actions">
-          <button type="button" class="btn-secondary" id="btn-reset-form">还原当前生效配置</button>
-          <button type="button" class="btn-primary" id="btn-save">保存分组与规则</button>
+          <button type="button" class="btn-secondary" id="btn-reset-form" data-i18n="options.resetForm">Revert Changes</button>
+          <button type="button" class="btn-primary" id="btn-save" data-i18n="options.saveRules">Save Groups & Rules</button>
         </div>
       </section>
 
       <section class="card">
-        <h2>统一白名单管理（全站免计时且锁定期间照常放行）</h2>
+        <h2 data-i18n="options.wlTitle">Unified Whitelist (Untimed & Bypassed During Lock)</h2>
 
         <div class="tabs">
-          <button type="button" class="tab active" data-tab="creator">UP 主 / 频道</button>
-          <button type="button" class="tab" data-tab="partition">B 站分区</button>
-          <button type="button" class="tab" data-tab="url">单视频 / 链接</button>
-          <button type="button" class="tab" data-tab="keyword">标题关键词</button>
+          <button type="button" class="tab active" data-tab="creator" data-i18n="options.tabCreator">Creators / Channels</button>
+          <button type="button" class="tab" data-tab="partition" data-i18n="options.tabPartition">Bilibili Partitions</button>
+          <button type="button" class="tab" data-tab="url" data-i18n="options.tabUrl">Videos / URLs</button>
+          <button type="button" class="tab" data-tab="keyword" data-i18n="options.tabKeyword">Title Keywords</button>
         </div>
 
         <div class="tab-panel active" id="panel-creator">
           <div class="add-row">
-            <select id="creator-site-select" style="max-width:110px;">
-              <option value="bilibili">B站 UP</option>
-              <option value="youtube">YouTube</option>
-            </select>
-            <input type="text" id="creator-id-input" placeholder="UID / 主页链接 或 @handle" />
-            <input type="text" id="creator-name-input" placeholder="名称（可选）" style="max-width:140px;" />
-            <button type="button" class="btn-primary" id="btn-add-creator">添加</button>
+            <select id="creator-site-select" style="max-width:128px;"></select>
+            <input type="text" id="creator-id-input" placeholder="UID / @handle" />
+            <input type="text" id="creator-name-input" data-i18n-placeholder="options.creatorNamePlaceholder" placeholder="Label (optional)" style="max-width:130px;" />
+            <button type="button" class="btn-primary" id="btn-add-creator" data-i18n="common.add">Add</button>
           </div>
           <ul class="item-list" id="list-creator"></ul>
         </div>
 
         <div class="tab-panel" id="panel-partition">
-          <div class="preset-label">常见学习/科研分区一键开关：</div>
+          <div class="preset-label" data-i18n="options.partPresetLabel">Quick-toggle common learning/research partitions:</div>
           <div class="preset-chips" id="preset-chips"></div>
           <div class="add-row" style="margin-top:12px;">
-            <input type="text" id="part-input" placeholder="或输入其他 B 站分区名称（如 野生技术协会）" />
-            <button type="button" class="btn-primary" id="btn-add-part">添加分区</button>
+            <input type="text" id="part-input" data-i18n-placeholder="options.partInputPlaceholder" placeholder="Or type a Bilibili partition name" />
+            <button type="button" class="btn-primary" id="btn-add-part" data-i18n="options.partAdd">Add Partition</button>
           </div>
           <ul class="item-list" id="list-partition"></ul>
         </div>
 
         <div class="tab-panel" id="panel-url">
           <div class="add-row">
-            <input type="text" id="url-input" placeholder="输入 BV号 / YouTube链接 / 知乎专栏等 URL 前缀" />
-            <input type="text" id="url-label-input" placeholder="备注（可选）" style="max-width:150px;" />
-            <button type="button" class="btn-primary" id="btn-add-url">添加链接</button>
+            <input type="text" id="url-input" data-i18n-placeholder="options.urlInputPlaceholder" placeholder="Enter BV ID / YouTube URL / Reddit thread / URL prefix" />
+            <input type="text" id="url-label-input" data-i18n-placeholder="options.urlLabelPlaceholder" placeholder="Label (optional)" style="max-width:140px;" />
+            <button type="button" class="btn-primary" id="btn-add-url" data-i18n="options.urlAdd">Add URL</button>
           </div>
           <ul class="item-list" id="list-url"></ul>
         </div>
 
         <div class="tab-panel" id="panel-keyword">
-          <div class="preset-label">网页标题包含以下任一关键词即免计时放行（适用所有受控网站，不区分大小写）：</div>
+          <div class="preset-label" data-i18n="options.kwHint">Pages whose title contains any keyword below are exempt from timing on all monitored sites (case-insensitive):</div>
           <div class="add-row">
-            <input type="text" id="kw-input" placeholder="输入关键词（如 量子 / Python / 论文 / 公开课）" />
-            <button type="button" class="btn-primary" id="btn-add-kw">添加关键词</button>
+            <input type="text" id="kw-input" data-i18n-placeholder="options.kwPlaceholder" placeholder="Add keyword (e.g. Quantum / Python / Lecture / Paper)" />
+            <button type="button" class="btn-primary" id="btn-add-kw" data-i18n="options.kwAdd">Add Keyword</button>
           </div>
           <ul class="item-list" id="list-keyword"></ul>
         </div>
@@ -163,8 +163,8 @@
       <section class="card full-row">
         <div class="analytics-head">
           <div>
-            <h2>自律复盘与 24 小时时段分布（最近 7 天）</h2>
-            <p class="hint" id="analytics-subtitle">直观查看最容易刷超时与被拦截的高峰时段</p>
+            <h2 data-i18n="options.analyticsTitle">7-Day Review & 24h Peak Vulnerability Profile</h2>
+            <p class="hint" id="analytics-subtitle"></p>
           </div>
           <div class="analytics-kpis" id="analytics-kpis"></div>
         </div>
@@ -174,17 +174,18 @@
       <section class="card full-row">
         <div class="backup-row">
           <div>
-            <h2>配置导出与恢复</h2>
-            <p class="hint">可导出完整分组设置与白名单 JSON 备份；导入包含放宽项的配置时仍需通过冷静门槛。</p>
+            <h2 data-i18n="options.presetsTitle">Scenario Presets & Config Backup</h2>
+            <p class="hint" data-i18n="options.presetsHint">Switch curated presets in one click or share portable JSON configs. Applying looser rules triggers the Calm Challenge.</p>
           </div>
-          <div class="actions">
-            <button type="button" class="btn-secondary" id="btn-export">导出配置 JSON</button>
+          <div class="actions" style="margin-top:0;">
+            <button type="button" class="btn-secondary" id="btn-export" data-i18n="options.exportBtn">Export JSON</button>
             <label class="btn-secondary file-btn">
-              导入配置 JSON
+              <span data-i18n="options.importBtn">Import JSON</span>
               <input type="file" id="file-import" accept="application/json" hidden />
             </label>
           </div>
         </div>
+        <div class="presets-grid" id="presets-container"></div>
       </section>
     </main>
   </div>

@@ -1,3 +1,5 @@
+import { CHALLENGE_SENTENCES } from "./i18n.js";
+
 export const PALETTE = {
   primary: "#0C5DA5",
   safe: "#00B945",
@@ -14,22 +16,25 @@ export const PALETTE = {
 
 export const SITE_PRESETS = {
   video: [
-    { domain: "bilibili.com", label: "B站" },
-    { domain: "youtube.com", label: "YouTube" },
-    { domain: "douyin.com", label: "抖音" },
-    { domain: "v.qq.com", label: "腾讯视频" },
-    { domain: "iqiyi.com", label: "爱奇艺" },
-    { domain: "youku.com", label: "优酷" },
-    { domain: "twitch.tv", label: "Twitch" },
+    { domain: "bilibili.com", label: { en: "Bilibili", zh: "B站" } },
+    { domain: "youtube.com", label: { en: "YouTube", zh: "YouTube" } },
+    { domain: "douyin.com", label: { en: "Douyin", zh: "抖音" } },
+    { domain: "tiktok.com", label: { en: "TikTok", zh: "TikTok" } },
+    { domain: "twitch.tv", label: { en: "Twitch", zh: "Twitch" } },
+    { domain: "v.qq.com", label: { en: "Tencent Video", zh: "腾讯视频" } },
+    { domain: "iqiyi.com", label: { en: "iQIYI", zh: "爱奇艺" } },
+    { domain: "youku.com", label: { en: "Youku", zh: "优酷" } },
   ],
   social: [
-    { domain: "xiaohongshu.com", label: "小红书" },
-    { domain: "zhihu.com", label: "知乎" },
-    { domain: "weibo.com", label: "微博" },
-    { domain: "x.com", label: "X / Twitter" },
-    { domain: "reddit.com", label: "Reddit" },
-    { domain: "tieba.baidu.com", label: "贴吧" },
-    { domain: "douban.com", label: "豆瓣" },
+    { domain: "xiaohongshu.com", label: { en: "Xiaohongshu", zh: "小红书" } },
+    { domain: "zhihu.com", label: { en: "Zhihu", zh: "知乎" } },
+    { domain: "weibo.com", label: { en: "Weibo", zh: "微博" } },
+    { domain: "x.com", label: { en: "X / Twitter", zh: "X / Twitter" } },
+    { domain: "reddit.com", label: { en: "Reddit", zh: "Reddit" } },
+    { domain: "instagram.com", label: { en: "Instagram", zh: "Instagram" } },
+    { domain: "v2ex.com", label: { en: "V2EX", zh: "V2EX" } },
+    { domain: "tieba.baidu.com", label: { en: "Tieba", zh: "贴吧" } },
+    { domain: "douban.com", label: { en: "Douban", zh: "豆瓣" } },
   ],
 };
 
@@ -66,6 +71,7 @@ export const DEFAULT_GROUPS = [
 ];
 
 export const DEFAULT_SETTINGS = {
+  language: "auto", // "auto" | "en" | "zh"
   resetHour: 8,
   graceSeconds: 10,
   extendMinutes: 10,
@@ -82,14 +88,137 @@ export const DEFAULT_SETTINGS = {
   maxDailyStudyRewardMin: 15,
   groups: DEFAULT_GROUPS,
   whitelist: {
-    creators: [], // Array<{ site: "bilibili" | "youtube", id: string, name: string }>
+    creators: [], // Array<{ site: string, id: string, name: string }>
     partitions: [], // Array<string>
     urls: [], // Array<{ pattern: string, label: string }>
     keywords: [], // Array<string>
   },
 };
 
-export const CHALLENGE_SENTENCE = "我确认此次调整经过冷静思考，不会因此继续沉迷刷视频";
+export const SCENARIO_PRESETS = [
+  {
+    id: "grad_research",
+    badge: { en: "Academic", zh: "学术冲刺" },
+    name: { en: "Grad & Research", zh: "科研 / 考研模式" },
+    desc: {
+      en: "Strict quotas for video & feeds + Study-to-Earn enabled (30m -> +5m) & research keywords.",
+      zh: "适度放宽视频查资料、收紧社区摸鱼，开启学习抵扣（30m 换 +5m）并预设科研关键词。",
+    },
+    groups: [
+      {
+        id: "video",
+        name: { en: "🎬 Video & Streams", zh: "🎬 视频娱乐组" },
+        enabled: true,
+        domains: ["bilibili.com", "youtube.com", "douyin.com"],
+        sessionLimitMin: 15,
+        dailyLimitMin: 40,
+        cooldownMin: 30,
+      },
+      {
+        id: "social",
+        name: { en: "💬 Social & Feeds", zh: "💬 社区摸鱼组" },
+        enabled: true,
+        domains: ["xiaohongshu.com", "zhihu.com", "weibo.com", "reddit.com"],
+        sessionLimitMin: 10,
+        dailyLimitMin: 20,
+        cooldownMin: 40,
+      },
+    ],
+    overrides: {
+      pauseOnHomeEnabled: true,
+      minimalHomeEnabled: true,
+      intentGateEnabled: true,
+      intentGateSeconds: 5,
+      studyRewardEnabled: true,
+      studyMinutesPerReward: 30,
+      rewardMinutesPerUnit: 5,
+      maxDailyStudyRewardMin: 15,
+    },
+    suggestedKeywords: ["Lecture", "Tutorial", "Paper", "Quantum", "公开课", "论文"],
+  },
+  {
+    id: "deep_work",
+    badge: { en: "Engineering", zh: "深度编码" },
+    name: { en: "Deep Work / Dev", zh: "程序员深度工作" },
+    desc: {
+      en: "Short 8–10 min breaks, 45 min cooldowns covering X, Reddit, YouTube, Bilibili & V2EX.",
+      zh: "严格缩短单次窗口（8–10m）与 45m 长冷却，覆盖 YouTube/B站/X/Reddit/知乎/V2EX。",
+    },
+    groups: [
+      {
+        id: "video",
+        name: { en: "🎬 Video & Streams", zh: "🎬 视频与直播组" },
+        enabled: true,
+        domains: ["youtube.com", "bilibili.com", "twitch.tv"],
+        sessionLimitMin: 10,
+        dailyLimitMin: 30,
+        cooldownMin: 45,
+      },
+      {
+        id: "social",
+        name: { en: "💬 Dev & Social Feeds", zh: "💬 技术摸鱼社区" },
+        enabled: true,
+        domains: ["x.com", "reddit.com", "zhihu.com", "weibo.com", "v2ex.com"],
+        sessionLimitMin: 8,
+        dailyLimitMin: 20,
+        cooldownMin: 45,
+      },
+    ],
+    overrides: {
+      pauseOnHomeEnabled: true,
+      minimalHomeEnabled: true,
+      intentGateEnabled: true,
+      intentGateSeconds: 7,
+      studyRewardEnabled: true,
+      studyMinutesPerReward: 30,
+      rewardMinutesPerUnit: 5,
+      maxDailyStudyRewardMin: 10,
+    },
+    suggestedKeywords: ["Documentation", "Rust", "TypeScript", "Architecture", "源码", "架构"],
+  },
+  {
+    id: "global_minimal",
+    badge: { en: "Global", zh: "全球站点" },
+    name: { en: "Global Minimal", zh: "全球极简模式" },
+    desc: {
+      en: "Curated for international sites (YouTube, Twitch, TikTok, X, Reddit, Instagram) with balanced quotas.",
+      zh: "针对海外主流视频与社交站（YouTube/Twitch/TikTok/X/Reddit/Instagram）的均衡防护预设。",
+    },
+    groups: [
+      {
+        id: "video",
+        name: { en: "🎬 Video Platforms", zh: "🎬 海外视频平台" },
+        enabled: true,
+        domains: ["youtube.com", "twitch.tv", "tiktok.com"],
+        sessionLimitMin: 15,
+        dailyLimitMin: 45,
+        cooldownMin: 30,
+      },
+      {
+        id: "social",
+        name: { en: "💬 Global Social", zh: "💬 海外社交信息流" },
+        enabled: true,
+        domains: ["x.com", "reddit.com", "instagram.com"],
+        sessionLimitMin: 10,
+        dailyLimitMin: 25,
+        cooldownMin: 30,
+      },
+    ],
+    overrides: {
+      pauseOnHomeEnabled: true,
+      minimalHomeEnabled: true,
+      intentGateEnabled: true,
+      intentGateSeconds: 5,
+      studyRewardEnabled: true,
+      studyMinutesPerReward: 30,
+      rewardMinutesPerUnit: 5,
+      maxDailyStudyRewardMin: 15,
+    },
+    suggestedKeywords: ["Course", "Lecture", "Documentary", "How to"],
+  },
+];
+
+export const CHALLENGE_SENTENCE = CHALLENGE_SENTENCES.zh;
 
 export const STUDY_PARTITION_PRESETS = [
   "知识",

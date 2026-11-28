@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>休息一下 - FocusBrake</title>
+  <title data-i18n="blocked.pageTitle">Take a Break - FocusBrake</title>
   <link rel="stylesheet" href="blocked.css" />
 </head>
 <body>
@@ -11,29 +11,32 @@
     <section class="card">
       <div class="header">
         <img src="icons/icon48.png" alt="FocusBrake" class="logo" />
-        <div>
-          <span class="pill" id="lock-pill">冷静休息中</span>
-          <h1 id="lock-title">先离开娱乐页面，休息或回到科研/学习吧</h1>
+        <div class="header-main">
+          <div class="header-top-row">
+            <span class="pill" id="lock-pill">Cooling Down</span>
+            <button type="button" class="lang-toggle" id="btn-lang-toggle">中文</button>
+          </div>
+          <h1 id="lock-title" data-i18n="blocked.titleCooldown">Step away from distracting sites and reset your focus</h1>
         </div>
       </div>
 
       <div class="countdown-box">
-        <div class="countdown-label" id="countdown-label">距离解锁还剩</div>
+        <div class="countdown-label" id="countdown-label" data-i18n="blocked.labelCooldown">Cooldown Ends In</div>
         <div class="countdown-value" id="countdown-value">--:--</div>
-        <div class="usage-summary" id="usage-summary">本组今日累计已用 -- 分钟</div>
+        <div class="usage-summary" id="usage-summary">--</div>
         <div class="usage-summary" id="streak-summary" style="color:#0C5DA5;font-weight:600;"></div>
       </div>
 
       <div class="portal-box">
-        <h2>白名单直达入口（学习/科研免计时通道）</h2>
-        <p class="portal-hint">该分组非白名单页面当前处于拦截状态，你仍可直接访问以下已加白名单的学习内容：</p>
+        <h2 data-i18n="blocked.portalTitle">Whitelisted Study Portals (Always Allowed)</h2>
+        <p class="portal-hint" data-i18n="blocked.portalHint">Non-whitelisted pages in this group are locked. Direct access to your whitelisted learning content remains open:</p>
         <div class="portal-links" id="portal-links"></div>
       </div>
 
       <div class="actions">
-        <button type="button" class="btn-secondary" id="btn-options">打开分组与白名单设置</button>
-        <button type="button" class="btn-primary" id="btn-back" style="display:none;">已解锁，返回原页面</button>
-        <button type="button" class="btn-danger" id="btn-extend">申请临时续命</button>
+        <button type="button" class="btn-secondary" id="btn-options" data-i18n="blocked.btnOptions">Open Settings & Whitelist</button>
+        <button type="button" class="btn-primary" id="btn-back" style="display:none;" data-i18n="blocked.btnBack">Unlocked — Return to Page</button>
+        <button type="button" class="btn-danger" id="btn-extend"></button>
       </div>
     </section>
   </main>

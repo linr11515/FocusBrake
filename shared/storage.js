@@ -12,6 +12,10 @@ function cloneDefaultGroups() {
   }));
 }
 
+export function normalizeLanguageSetting(val) {
+  return val === "en" || val === "zh" || val === "auto" ? val : "auto";
+}
+
 export function mergeSettings(raw) {
   const s = raw || {};
   const wl = s.whitelist || {};
@@ -25,23 +29,25 @@ export function mergeSettings(raw) {
     }));
   }
 
-  let groups = Array.isArray(s.groups) && s.groups.length > 0
-    ? s.groups.map((g, idx) => ({
-        id: String(g?.id || `group_${idx + 1}`),
-        name: String(g?.name || `自定义分组 ${idx + 1}`),
-        enabled: g?.enabled !== false,
-        domains: Array.from(
-          new Set((Array.isArray(g?.domains) ? g.domains : []).map(normalizeDomain).filter(Boolean))
-        ),
-        sessionLimitMin: Math.max(1, Number(g?.sessionLimitMin) || 15),
-        dailyLimitMin: Math.max(1, Number(g?.dailyLimitMin) || 45),
-        cooldownMin: Math.max(1, Number(g?.cooldownMin) || 30),
-      }))
-    : cloneDefaultGroups();
+  const groups =
+    Array.isArray(s.groups) && s.groups.length > 0
+      ? s.groups.map((g, idx) => ({
+          id: String(g?.id || `group_${idx + 1}`),
+          name: String(g?.name || `Group ${idx + 1}`),
+          enabled: g?.enabled !== false,
+          domains: Array.from(
+            new Set((Array.isArray(g?.domains) ? g.domains : []).map(normalizeDomain).filter(Boolean))
+          ),
+          sessionLimitMin: Math.max(1, Number(g?.sessionLimitMin) || 15),
+          dailyLimitMin: Math.max(1, Number(g?.dailyLimitMin) || 45),
+          cooldownMin: Math.max(1, Number(g?.cooldownMin) || 30),
+        }))
+      : cloneDefaultGroups();
 
   return {
     ...DEFAULT_SETTINGS,
     ...s,
+    language: normalizeLanguageSetting(s.language),
     groups,
     whitelist: {
       creators,

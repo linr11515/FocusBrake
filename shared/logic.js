@@ -1,9 +1,17 @@
 import {
+  buildSiteSearchUrl as registryBuildSiteSearchUrl,
+  detectSiteAdapter as registryDetectSiteAdapter,
+  getAdapterById,
+  isSiteHomepageUrl as registryIsSiteHomepageUrl,
+} from "../adapters/registry.js";
+import { extractBilibiliIds, extractYouTubeIds, hostMatches } from "../adapters/helpers.js";
+import {
   BILIBILI_TID_MAP,
   DEFAULT_GROUPS,
   DEFAULT_SETTINGS,
-  SITE_SEARCH_TEMPLATES,
+  SCENARIO_PRESETS,
 } from "./constants.js";
+import { pickLocalized, resolveLang, t } from "./i18n.js";
 
 function pad2(n) {
   return String(n).padStart(2, "0");
@@ -25,6 +33,12 @@ function normalizeHourArray(arr) {
     }
   }
   return out;
+}
+
+function clampInt(val, min, max, fallback) {
+  const n = Math.round(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
 }
 
 export function getCurrentDayKey(nowMs = Date.now(), resetHour = 8) {
@@ -58,7 +72,7 @@ export function getLastNDaysKeys(nowMs = Date.now(), resetHour = 8, n = 7) {
 }
 
 /**
- * Normalizes a domain or URL string into a clean lowercase apex/subdomain host (without www.).
+ * Normalizes a domain or URL string into a clean lowercase host (without www.).
  */
 export function normalizeDomain(input) {
   if (!input || typeof input !== "string") return "";
@@ -90,10 +104,8 @@ export function getAllMonitoredMatchPatterns(groups = DEFAULT_GROUPS) {
 }
 
 export function hostnameMatchesDomain(hostname, domain) {
-  const h = String(hostname || "").toLowerCase();
-  const d = normalizeDomain(domain);
-  if (!h || !d) return false;
-  return h === d || h.endsWith(`.${d}`);
+  const nd = normalizeDomain(domain);
+  return hostMatches(hostname, nd);
 }
 
 export function findMatchingGroup(url, groups = DEFAULT_GROUPS) {
@@ -119,85 +131,38 @@ export function findMatchingGroup(url, groups = DEFAULT_GROUPS) {
 }
 
 export function detectSiteAdapter(url) {
-  if (!url || typeof url !== "string") return "generic";
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    if (hostnameMatchesDomain(host, "bilibili.com")) return "bilibili";
-    if (hostnameMatchesDomain(host, "youtube.com") || hostnameMatchesDomain(host, "youtu.be")) {
-      return "youtube";
-    }
-    return "generic";
-  } catch {
-    return "generic";
-  }
+  return registryDetectSiteAdapter(url);
 }
 
 export function isSiteHomepageUrl(url) {
-  if (!url || typeof url !== "string") return false;
-  try {
-    const u = new URL(url);
-    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
-    const host = u.hostname.toLowerCase();
-    const path = u.pathname || "/";
-    if (hostnameMatchesDomain(host, "xiaohongshu.com") && path === "/explore") {
-      return true;
-    }
-    if (hostnameMatchesDomain(host, "youtube.com") && (path === "/" || path === "/index.html")) {
-      return true;
-    }
-    if (hostnameMatchesDomain(host, "x.com") && path === "/home") {
-      return true;
-    }
-    return path === "/" || path === "" || path === "/index.html";
-  } catch {
-    return false;
-  }
+  return registryIsSiteHomepageUrl(url);
 }
 
 export function extractBvidFromUrl(url) {
-  if (!url || typeof url !== "string") return "";
-  const match = url.match(/\/video\/(BV[0-9A-Za-z]+)/i);
-  return match ? `BV${match[1].slice(2)}` : "";
+  return extractBilibiliIds(url).bvid;
 }
 
 export function extractAvidFromUrl(url) {
-  if (!url || typeof url !== "string") return "";
-  const match = url.match(/\/video\/av(\d+)/i);
-  return match ? match[1] : "";
+  return extractBilibiliIds(url).avid;
 }
 
 export function extractSpaceUidFromUrl(url) {
-  if (!url || typeof url !== "string") return "";
-  const trimmed = url.trim();
+  const trimmed = String(url || "").trim();
   if (/^\d+$/.test(trimmed)) return trimmed;
-  const match = trimmed.match(/space\.bilibili\.com\/(\d+)/i);
-  return match ? match[1] : "";
+  return extractBilibiliIds(trimmed).spaceUid;
 }
 
 export function extractYouTubeVideoId(url) {
   if (!url || typeof url !== "string") return "";
   try {
-    const u = new URL(url);
-    const host = u.hostname.toLowerCase();
-    if (hostnameMatchesDomain(host, "youtu.be")) {
-      return u.pathname.replace(/^\/+/, "").split("/")[0] || "";
-    }
-    if (hostnameMatchesDomain(host, "youtube.com")) {
-      if (u.pathname === "/watch") {
-        return u.searchParams.get("v") || "";
-      }
-      const m = u.pathname.match(/^\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{6,})/);
-      if (m) return m[1];
-    }
+    return extractYouTubeIds(new URL(url)).videoId;
   } catch {
     return "";
   }
-  return "";
 }
 
 export function extractYouTubeHandleFromUrl(url) {
-  if (!url || typeof url !== "string") return "";
-  const trimmed = url.trim();
+  const trimmed = String(url || "").trim();
   if (/^@[A-Za-z0-9._-]+$/.test(trimmed)) return trimmed.toLowerCase();
   const m = trimmed.match(/youtube\.com\/(@[A-Za-z0-9._-]+)/i);
   return m ? m[1].toLowerCase() : "";
@@ -237,30 +202,7 @@ export function normalizeUrlWhitelistEntry(input) {
 }
 
 export function buildSiteSearchUrl(url, query) {
-  const q = String(query || "").trim();
-  let host = "";
-  try {
-    host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
-  } catch {
-    host = "";
-  }
-
-  for (const [domain, tpl] of Object.entries(SITE_SEARCH_TEMPLATES)) {
-    if (hostnameMatchesDomain(host, domain)) {
-      if (!q) {
-        return domain === "bilibili.com"
-          ? "https://search.bilibili.com/"
-          : `https://www.${domain}/`;
-      }
-      return tpl.replace("{q}", encodeURIComponent(q));
-    }
-  }
-
-  if (!q) {
-    return host ? `https://${host}/` : "https://www.google.com/";
-  }
-  const scoped = host ? `site:${host} ${q}` : q;
-  return `https://www.google.com/search?q=${encodeURIComponent(scoped)}`;
+  return registryBuildSiteSearchUrl(url, query);
 }
 
 export function resolvePartitionNames(tid, tname = "", tnameV2 = "") {
@@ -276,13 +218,14 @@ export function resolvePartitionNames(tid, tname = "", tnameV2 = "") {
 }
 
 /**
- * Matches page metadata against unified multi-site whitelist rules.
+ * Matches page metadata against unified multi-site whitelist rules using pluggable adapters.
  */
-export function matchWhitelist(pageMeta, whitelist) {
+export function matchWhitelist(pageMeta, whitelist, lang = "en") {
   if (!pageMeta || !whitelist) {
     return { matched: false, reason: "" };
   }
 
+  const resolvedLang = resolveLang(lang);
   const creators = Array.isArray(whitelist.creators) ? whitelist.creators : [];
   const legacyUpIds = Array.isArray(whitelist.upIds) ? whitelist.upIds : [];
   const allCreators = [
@@ -294,55 +237,31 @@ export function matchWhitelist(pageMeta, whitelist) {
   const keywords = Array.isArray(whitelist.keywords) ? whitelist.keywords : [];
 
   const site = pageMeta.site || detectSiteAdapter(pageMeta.url || "");
+  const adapter = getAdapterById(site);
 
-  // 1. Creator / Channel match (Bilibili UP & YouTube Channel)
-  if (site === "bilibili") {
-    const metaUids = new Set();
-    const primaryUid = pageMeta.creatorId || pageMeta.upUid;
-    if (primaryUid !== undefined && primaryUid !== null && String(primaryUid).trim()) {
-      metaUids.add(String(primaryUid).trim());
-    }
-    if (Array.isArray(pageMeta.staffUids)) {
-      for (const id of pageMeta.staffUids) {
-        if (id !== undefined && id !== null && String(id).trim()) {
-          metaUids.add(String(id).trim());
-        }
-      }
-    }
-    const spaceUid = extractSpaceUidFromUrl(pageMeta.url || "");
-    if (spaceUid) metaUids.add(spaceUid);
-
-    const metaNames = new Set();
-    const primaryName = pageMeta.creatorName || pageMeta.upName;
-    if (primaryName && typeof primaryName === "string") {
-      metaNames.add(primaryName.trim().toLowerCase());
-    }
-    if (Array.isArray(pageMeta.staffNames)) {
-      for (const n of pageMeta.staffNames) {
-        if (n && typeof n === "string") metaNames.add(n.trim().toLowerCase());
-      }
-    }
-
+  // 1. Pluggable Adapter Creator / Channel / Subreddit / Account match
+  if (adapter && typeof adapter.matchCreator === "function") {
     for (const c of allCreators) {
-      if (c.site && c.site !== "bilibili") continue;
-      const cid = c?.id ? String(c.id).trim() : "";
-      const cname = c?.name ? String(c.name).trim() : "";
-      if (cid && metaUids.has(cid)) {
-        return { matched: true, reason: `白名单 UP 主：${cname || cid}`, type: "creator" };
-      }
-      if (!cid && cname && metaNames.has(cname.toLowerCase())) {
-        return { matched: true, reason: `白名单 UP 主：${cname}`, type: "creator" };
+      const ruleSite = c.site || "bilibili";
+      if (ruleSite !== site) continue;
+      if (adapter.matchCreator(pageMeta, c)) {
+        const displayName = c.name || c.id || "";
+        return {
+          matched: true,
+          reason: t(adapter.whitelistReasonKey || "wl.creatorGeneric", { name: displayName }, resolvedLang),
+          type: "creator",
+        };
       }
     }
+  }
 
-    // 2. Bilibili Partition match
+  // 2. Bilibili Partition match
+  if (site === "bilibili" && partitions.length > 0) {
     const candidatePartitions = new Set(
       resolvePartitionNames(pageMeta.tid, pageMeta.partition, pageMeta.tnameV2)
     );
-    if (Array.isArray(pageMeta.partitions)) {
-      for (const p of pageMeta.partitions) {
-        if (p && typeof p === "string") candidatePartitions.add(p.trim());
-      }
+    for (const p of pageMeta.partitions || []) {
+      if (p && typeof p === "string") candidatePartitions.add(p.trim());
     }
     for (const item of Object.values(BILIBILI_TID_MAP)) {
       if (candidatePartitions.has(item.sub) && item.parent) {
@@ -354,29 +273,12 @@ export function matchWhitelist(pageMeta, whitelist) {
       if (!normalizedWp) continue;
       for (const cp of candidatePartitions) {
         if (cp.toLowerCase() === normalizedWp) {
-          return { matched: true, reason: `白名单分区：${cp}`, type: "partition" };
+          return {
+            matched: true,
+            reason: t("wl.partition", { name: cp }, resolvedLang),
+            type: "partition",
+          };
         }
-      }
-    }
-  } else if (site === "youtube") {
-    const handle = (
-      pageMeta.creatorId ||
-      extractYouTubeHandleFromUrl(pageMeta.url || "") ||
-      ""
-    )
-      .trim()
-      .toLowerCase();
-    const channelName = (pageMeta.creatorName || "").trim().toLowerCase();
-
-    for (const c of allCreators) {
-      if (c.site && c.site !== "youtube") continue;
-      const cid = String(c.id || "").trim().toLowerCase();
-      const cname = String(c.name || "").trim().toLowerCase();
-      if (cid && handle && cid === handle) {
-        return { matched: true, reason: `白名单频道：${c.name || c.id}`, type: "creator" };
-      }
-      if (cname && channelName && cname === channelName) {
-        return { matched: true, reason: `白名单频道：${c.name}`, type: "creator" };
       }
     }
   }
@@ -395,7 +297,7 @@ export function matchWhitelist(pageMeta, whitelist) {
       if (pageBvid && pageBvid === normPattern) {
         return {
           matched: true,
-          reason: `白名单视频：${item?.label || normPattern.toUpperCase()}`,
+          reason: t("wl.video", { name: item?.label || normPattern.toUpperCase() }, resolvedLang),
           type: "url",
         };
       }
@@ -404,14 +306,14 @@ export function matchWhitelist(pageMeta, whitelist) {
       if (pageYtId && pageYtId === id) {
         return {
           matched: true,
-          reason: `白名单视频：${item?.label || id}`,
+          reason: t("wl.video", { name: item?.label || id }, resolvedLang),
           type: "url",
         };
       }
     } else if (normalizedPageUrl && normalizedPageUrl.startsWith(normPattern)) {
       return {
         matched: true,
-        reason: `白名单链接：${item?.label || normPattern}`,
+        reason: t("wl.url", { name: item?.label || normPattern }, resolvedLang),
         type: "url",
       };
     }
@@ -423,7 +325,11 @@ export function matchWhitelist(pageMeta, whitelist) {
     for (const kw of keywords) {
       const k = String(kw || "").trim();
       if (k && titleLower.includes(k.toLowerCase())) {
-        return { matched: true, reason: `白名单关键词：${k}`, type: "keyword" };
+        return {
+          matched: true,
+          reason: t("wl.keyword", { name: k }, resolvedLang),
+          type: "keyword",
+        };
       }
     }
   }
@@ -448,87 +354,125 @@ function whitelistSignatureSet(whitelist) {
 
 /**
  * Checks whether transitioning from `oldSettings` to `newSettings` relaxes rules.
+ * Note: Changing UI `language` alone is never treated as relaxing restrictions.
  */
-export function isRelaxingSettings(oldSettings, newSettings, anyGroupLocked = false) {
+export function isRelaxingSettings(oldSettings, newSettings, anyGroupLocked = false, lang = "en") {
+  const resolvedLang = resolveLang(lang);
   const reasons = [];
 
   if (Number(newSettings.graceSeconds) > Number(oldSettings.graceSeconds)) {
-    reasons.push(`缓冲时长从 ${oldSettings.graceSeconds} 秒放宽至 ${newSettings.graceSeconds} 秒`);
+    reasons.push(t("relax.grace", { old: oldSettings.graceSeconds, next: newSettings.graceSeconds }, resolvedLang));
   }
   if (Number(newSettings.extendMinutes) > Number(oldSettings.extendMinutes)) {
-    reasons.push(`每次续命时长从 ${oldSettings.extendMinutes} 分钟提高至 ${newSettings.extendMinutes} 分钟`);
+    reasons.push(t("relax.extendMin", { old: oldSettings.extendMinutes, next: newSettings.extendMinutes }, resolvedLang));
   }
   if (Number(newSettings.dailyMaxExtensions) > Number(oldSettings.dailyMaxExtensions)) {
-    reasons.push(`每日续命次数从 ${oldSettings.dailyMaxExtensions} 次提高至 ${newSettings.dailyMaxExtensions} 次`);
+    reasons.push(t("relax.extendMax", { old: oldSettings.dailyMaxExtensions, next: newSettings.dailyMaxExtensions }, resolvedLang));
   }
   if (Number(newSettings.challengeSeconds) < Number(oldSettings.challengeSeconds)) {
-    reasons.push(`冷静等待时长从 ${oldSettings.challengeSeconds} 秒缩短至 ${newSettings.challengeSeconds} 秒`);
+    reasons.push(t("relax.challengeSec", { old: oldSettings.challengeSeconds, next: newSettings.challengeSeconds }, resolvedLang));
   }
   if (Number(newSettings.resetHour) !== Number(oldSettings.resetHour)) {
-    reasons.push(`每日重置时间从 ${pad2(oldSettings.resetHour)}:00 修改为 ${pad2(newSettings.resetHour)}:00`);
+    reasons.push(
+      t(
+        "relax.resetHour",
+        { old: pad2(oldSettings.resetHour), next: pad2(newSettings.resetHour) },
+        resolvedLang
+      )
+    );
   }
   if (Boolean(oldSettings.intentGateEnabled) && !Boolean(newSettings.intentGateEnabled)) {
-    reasons.push("关闭「意图拦截」功能");
+    reasons.push(t("relax.intentDisable", {}, resolvedLang));
   }
   if (
     Boolean(newSettings.intentGateEnabled) &&
     Number(newSettings.intentGateSeconds) < Number(oldSettings.intentGateSeconds)
   ) {
-    reasons.push(`意图拦截缓冲从 ${oldSettings.intentGateSeconds} 秒缩短至 ${newSettings.intentGateSeconds} 秒`);
+    reasons.push(
+      t(
+        "relax.intentShorten",
+        { old: oldSettings.intentGateSeconds, next: newSettings.intentGateSeconds },
+        resolvedLang
+      )
+    );
   }
   if (Boolean(oldSettings.popupWarnEnabled) && !Boolean(newSettings.popupWarnEnabled)) {
-    reasons.push("关闭「最后 5 分钟/1 分钟弹窗强提醒」");
+    reasons.push(t("relax.popupWarnDisable", {}, resolvedLang));
   }
   if (anyGroupLocked && Boolean(oldSettings.minimalHomeEnabled) && !Boolean(newSettings.minimalHomeEnabled)) {
-    reasons.push("锁定或倒计时期间关闭「极简首页模式」");
+    reasons.push(t("relax.minimalDisable", {}, resolvedLang));
   }
   if (anyGroupLocked && !Boolean(oldSettings.pauseOnHomeEnabled) && Boolean(newSettings.pauseOnHomeEnabled)) {
-    reasons.push("锁定或倒计时期间开启「首页不计时」");
+    reasons.push(t("relax.pauseHomeEnable", {}, resolvedLang));
   }
   if (Boolean(newSettings.studyRewardEnabled)) {
     if (!Boolean(oldSettings.studyRewardEnabled)) {
-      reasons.push("开启「白名单学习抵扣奖励」");
+      reasons.push(t("relax.studyEnable", {}, resolvedLang));
     } else {
       if (Number(newSettings.studyMinutesPerReward) < Number(oldSettings.studyMinutesPerReward)) {
-        reasons.push(`学习抵扣门槛从 ${oldSettings.studyMinutesPerReward} 分钟降低至 ${newSettings.studyMinutesPerReward} 分钟`);
+        reasons.push(
+          t(
+            "relax.studyUnit",
+            { old: oldSettings.studyMinutesPerReward, next: newSettings.studyMinutesPerReward },
+            resolvedLang
+          )
+        );
       }
       if (Number(newSettings.rewardMinutesPerUnit) > Number(oldSettings.rewardMinutesPerUnit)) {
-        reasons.push(`单次学习奖励从 ${oldSettings.rewardMinutesPerUnit} 分钟提高至 ${newSettings.rewardMinutesPerUnit} 分钟`);
+        reasons.push(
+          t(
+            "relax.rewardUnit",
+            { old: oldSettings.rewardMinutesPerUnit, next: newSettings.rewardMinutesPerUnit },
+            resolvedLang
+          )
+        );
       }
       if (Number(newSettings.maxDailyStudyRewardMin) > Number(oldSettings.maxDailyStudyRewardMin)) {
-        reasons.push(`每日学习抵扣上限从 ${oldSettings.maxDailyStudyRewardMin} 分钟提高至 ${newSettings.maxDailyStudyRewardMin} 分钟`);
+        reasons.push(
+          t(
+            "relax.rewardCap",
+            { old: oldSettings.maxDailyStudyRewardMin, next: newSettings.maxDailyStudyRewardMin },
+            resolvedLang
+          )
+        );
       }
     }
   }
 
-  // Group-level relaxations: disabling group, deleting group, removing monitored domains, relaxing limits
+  // Group-level relaxations
   const newGroupMap = new Map((newSettings.groups || []).map((g) => [g.id, g]));
   for (const og of oldSettings.groups || []) {
     const ng = newGroupMap.get(og.id);
     if (!ng) {
       if (og.enabled !== false && (og.domains || []).length > 0) {
-        reasons.push(`删除受控分组「${og.name}」`);
+        reasons.push(t("relax.deleteGroup", { name: og.name }, resolvedLang));
       }
       continue;
     }
     if (og.enabled !== false && ng.enabled === false) {
-      reasons.push(`关闭受控分组「${og.name}」`);
+      reasons.push(t("relax.disableGroup", { name: og.name }, resolvedLang));
     }
     const newDomSet = new Set((ng.domains || []).map(normalizeDomain));
     for (const od of og.domains || []) {
       const nd = normalizeDomain(od);
       if (nd && !newDomSet.has(nd)) {
-        reasons.push(`从「${og.name}」移除受控网站 ${nd}`);
+        reasons.push(t("relax.removeDomain", { name: og.name, domain: nd }, resolvedLang));
       }
     }
     if (Number(ng.sessionLimitMin) > Number(og.sessionLimitMin)) {
-      reasons.push(`「${og.name}」单次上限从 ${og.sessionLimitMin} 分钟放宽至 ${ng.sessionLimitMin} 分钟`);
+      reasons.push(
+        t("relax.groupSession", { name: og.name, old: og.sessionLimitMin, next: ng.sessionLimitMin }, resolvedLang)
+      );
     }
     if (Number(ng.dailyLimitMin) > Number(og.dailyLimitMin)) {
-      reasons.push(`「${og.name}」每日上限从 ${og.dailyLimitMin} 分钟放宽至 ${ng.dailyLimitMin} 分钟`);
+      reasons.push(
+        t("relax.groupDaily", { name: og.name, old: og.dailyLimitMin, next: ng.dailyLimitMin }, resolvedLang)
+      );
     }
     if (Number(ng.cooldownMin) < Number(og.cooldownMin)) {
-      reasons.push(`「${og.name}」冷却时长从 ${og.cooldownMin} 分钟缩短至 ${ng.cooldownMin} 分钟`);
+      reasons.push(
+        t("relax.groupCooldown", { name: og.name, old: og.cooldownMin, next: ng.cooldownMin }, resolvedLang)
+      );
     }
   }
 
@@ -537,25 +481,25 @@ export function isRelaxingSettings(oldSettings, newSettings, anyGroupLocked = fa
     const newSig = whitelistSignatureSet(newSettings.whitelist);
     for (const k of newSig.cSet) {
       if (!oldSig.cSet.has(k)) {
-        reasons.push("锁定期间新增白名单 UP 主/频道");
+        reasons.push(t("relax.lockWhitelistCreator", {}, resolvedLang));
         break;
       }
     }
     for (const k of newSig.pSet) {
       if (!oldSig.pSet.has(k)) {
-        reasons.push("锁定期间新增白名单分区");
+        reasons.push(t("relax.lockWhitelistPart", {}, resolvedLang));
         break;
       }
     }
     for (const k of newSig.uSet) {
       if (!oldSig.uSet.has(k)) {
-        reasons.push("锁定期间新增白名单视频/链接");
+        reasons.push(t("relax.lockWhitelistUrl", {}, resolvedLang));
         break;
       }
     }
     for (const k of newSig.kSet) {
       if (!oldSig.kSet.has(k)) {
-        reasons.push("锁定期间新增白名单关键词");
+        reasons.push(t("relax.lockWhitelistKw", {}, resolvedLang));
         break;
       }
     }
@@ -564,6 +508,185 @@ export function isRelaxingSettings(oldSettings, newSettings, anyGroupLocked = fa
   return {
     relaxing: reasons.length > 0,
     reasons,
+  };
+}
+
+/**
+ * Validates and sanitizes an imported JSON configuration payload (v2.0 or v2.1 wrapped format).
+ */
+export function validateImportedConfig(raw, lang = "en") {
+  const resolvedLang = resolveLang(lang);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, error: t("err.importInvalid", {}, resolvedLang) };
+  }
+
+  const source =
+    raw.settings && typeof raw.settings === "object" && !Array.isArray(raw.settings)
+      ? raw.settings
+      : raw;
+
+  if (!Array.isArray(source.groups) || source.groups.length === 0) {
+    return { ok: false, error: t("err.importNoGroups", {}, resolvedLang) };
+  }
+
+  const sanitizedGroups = [];
+  const seenIds = new Set();
+  for (let i = 0; i < source.groups.length; i += 1) {
+    const g = source.groups[i];
+    if (!g || typeof g !== "object") continue;
+    let gid = String(g.id || `group_${i + 1}`).trim() || `group_${i + 1}`;
+    while (seenIds.has(gid)) {
+      gid = `${gid}_${i + 1}`;
+    }
+    seenIds.add(gid);
+
+    const domains = Array.from(
+      new Set((Array.isArray(g.domains) ? g.domains : []).map(normalizeDomain).filter(Boolean))
+    );
+
+    sanitizedGroups.push({
+      id: gid,
+      name: String(g.name || `Group ${i + 1}`).trim().slice(0, 40) || `Group ${i + 1}`,
+      enabled: g.enabled !== false,
+      domains,
+      sessionLimitMin: clampInt(g.sessionLimitMin, 1, 240, 15),
+      dailyLimitMin: clampInt(g.dailyLimitMin, 1, 600, 45),
+      cooldownMin: clampInt(g.cooldownMin, 1, 240, 30),
+    });
+  }
+
+  if (sanitizedGroups.length === 0) {
+    return { ok: false, error: t("err.importNoGroups", {}, resolvedLang) };
+  }
+
+  const wl = source.whitelist && typeof source.whitelist === "object" ? source.whitelist : {};
+  const creators = Array.isArray(wl.creators)
+    ? wl.creators
+        .filter((c) => c && typeof c === "object" && (c.id || c.name))
+        .map((c) => ({
+          site: String(c.site || "bilibili").trim().toLowerCase(),
+          id: String(c.id || "").trim(),
+          name: String(c.name || c.id || "").trim(),
+        }))
+    : [];
+
+  const partitions = Array.from(
+    new Set((Array.isArray(wl.partitions) ? wl.partitions : []).map((p) => String(p || "").trim()).filter(Boolean))
+  );
+
+  const urls = (Array.isArray(wl.urls) ? wl.urls : [])
+    .map((u) => {
+      const rawPat = typeof u === "string" ? u : u?.pattern;
+      const pattern = normalizeUrlWhitelistEntry(rawPat || "");
+      const label = typeof u === "object" && u?.label ? String(u.label).trim() : pattern;
+      return pattern ? { pattern, label: label || pattern } : null;
+    })
+    .filter(Boolean);
+
+  const keywords = Array.from(
+    new Set((Array.isArray(wl.keywords) ? wl.keywords : []).map((k) => String(k || "").trim()).filter(Boolean))
+  );
+
+  const sanitized = {
+    language:
+      source.language === "en" || source.language === "zh" || source.language === "auto"
+        ? source.language
+        : "auto",
+    resetHour: clampInt(source.resetHour, 0, 23, DEFAULT_SETTINGS.resetHour),
+    graceSeconds: clampInt(source.graceSeconds, 3, 60, DEFAULT_SETTINGS.graceSeconds),
+    extendMinutes: clampInt(source.extendMinutes, 1, 60, DEFAULT_SETTINGS.extendMinutes),
+    dailyMaxExtensions: clampInt(source.dailyMaxExtensions, 0, 5, DEFAULT_SETTINGS.dailyMaxExtensions),
+    challengeSeconds: clampInt(source.challengeSeconds, 5, 180, DEFAULT_SETTINGS.challengeSeconds),
+    pauseOnHomeEnabled:
+      source.pauseOnHomeEnabled !== undefined
+        ? Boolean(source.pauseOnHomeEnabled)
+        : DEFAULT_SETTINGS.pauseOnHomeEnabled,
+    minimalHomeEnabled:
+      source.minimalHomeEnabled !== undefined
+        ? Boolean(source.minimalHomeEnabled)
+        : DEFAULT_SETTINGS.minimalHomeEnabled,
+    intentGateEnabled:
+      source.intentGateEnabled !== undefined
+        ? Boolean(source.intentGateEnabled)
+        : DEFAULT_SETTINGS.intentGateEnabled,
+    intentGateSeconds: clampInt(source.intentGateSeconds, 1, 15, DEFAULT_SETTINGS.intentGateSeconds),
+    popupWarnEnabled:
+      source.popupWarnEnabled !== undefined
+        ? Boolean(source.popupWarnEnabled)
+        : DEFAULT_SETTINGS.popupWarnEnabled,
+    studyRewardEnabled:
+      source.studyRewardEnabled !== undefined
+        ? Boolean(source.studyRewardEnabled)
+        : DEFAULT_SETTINGS.studyRewardEnabled,
+    studyMinutesPerReward: clampInt(
+      source.studyMinutesPerReward,
+      5,
+      180,
+      DEFAULT_SETTINGS.studyMinutesPerReward
+    ),
+    rewardMinutesPerUnit: clampInt(
+      source.rewardMinutesPerUnit,
+      1,
+      60,
+      DEFAULT_SETTINGS.rewardMinutesPerUnit
+    ),
+    maxDailyStudyRewardMin: clampInt(
+      source.maxDailyStudyRewardMin,
+      0,
+      120,
+      DEFAULT_SETTINGS.maxDailyStudyRewardMin
+    ),
+    groups: sanitizedGroups,
+    whitelist: {
+      creators,
+      partitions,
+      urls,
+      keywords,
+    },
+  };
+
+  return { ok: true, settings: sanitized };
+}
+
+/**
+ * Applies a curated scenario preset on top of `currentSettings` while preserving user language and existing whitelist entries.
+ */
+export function applyScenarioPreset(currentSettings, presetId, lang = "en") {
+  const preset = SCENARIO_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return null;
+  const resolvedLang = resolveLang(lang);
+  const base = currentSettings || DEFAULT_SETTINGS;
+
+  const groups = preset.groups.map((g) => ({
+    id: g.id,
+    name: pickLocalized(g.name, resolvedLang),
+    enabled: g.enabled !== false,
+    domains: [...g.domains],
+    sessionLimitMin: g.sessionLimitMin,
+    dailyLimitMin: g.dailyLimitMin,
+    cooldownMin: g.cooldownMin,
+  }));
+
+  const existingKeywords = Array.isArray(base.whitelist?.keywords) ? [...base.whitelist.keywords] : [];
+  const lowerSet = new Set(existingKeywords.map((k) => String(k).trim().toLowerCase()));
+  for (const kw of preset.suggestedKeywords || []) {
+    if (!lowerSet.has(kw.toLowerCase())) {
+      existingKeywords.push(kw);
+      lowerSet.add(kw.toLowerCase());
+    }
+  }
+
+  return {
+    ...DEFAULT_SETTINGS,
+    ...base,
+    ...preset.overrides,
+    groups,
+    whitelist: {
+      creators: [...(base.whitelist?.creators || [])],
+      partitions: [...(base.whitelist?.partitions || [])],
+      urls: [...(base.whitelist?.urls || [])],
+      keywords: existingKeywords,
+    },
   };
 }
 
@@ -712,7 +835,6 @@ export function ensureDayConsistency(rawState, settings = DEFAULT_SETTINGS, nowM
         studyRewardMin: totalRewardMin,
       };
 
-      // Streak passes only if NO extensions used AND EVERY enabled group stayed within its limit
       let allPassed = Number(next.extensionsUsedToday || 0) === 0;
       if (allPassed) {
         for (const g of settings?.groups || []) {
@@ -815,11 +937,6 @@ export function computeGroupRemaining(groupState, groupConfig, settings, nowMs =
   };
 }
 
-/**
- * Pure multi-group state machine advance.
- * activeCtx: { groupId, isActiveNonWhitelisted, isActiveWhitelisted }
- * Returns { state, events } where events are objects `{ type, groupId? }`.
- */
 export function advanceAllGroupsTick(prevState, settings, nowMs, deltaSec, activeCtx = {}) {
   const events = [];
   const state = ensureDayConsistency(prevState, settings, nowMs);
@@ -830,7 +947,6 @@ export function advanceAllGroupsTick(prevState, settings, nowMs, deltaSec, activ
   const safeDelta = deltaSec > 0 ? Math.min(5, Math.max(0, deltaSec)) : 0;
   const groupConfigs = new Map((settings?.groups || []).map((g) => [g.id, g]));
 
-  // 1. Advance wall-clock lock transitions for EVERY group
   for (const [gid, gc] of groupConfigs.entries()) {
     const gs = state.groups[gid] || createGroupState();
     state.groups[gid] = gs;
@@ -839,7 +955,6 @@ export function advanceAllGroupsTick(prevState, settings, nowMs, deltaSec, activ
     const isWhitelisted = isTargetGroup && Boolean(activeCtx?.isActiveWhitelisted);
     const isNonWhitelisted = isTargetGroup && Boolean(activeCtx?.isActiveNonWhitelisted);
 
-    // Study time & reward for this group (allowed even during lock)
     if (isWhitelisted && safeDelta > 0) {
       gs.studyUsedSecToday = Number(gs.studyUsedSecToday || 0) + safeDelta;
 
@@ -910,7 +1025,6 @@ export function advanceAllGroupsTick(prevState, settings, nowMs, deltaSec, activ
       continue;
     }
 
-    // Voluntary absence >= cooldownMin resets session for this group
     const cooldownMs = Math.max(1, Number(gc.cooldownMin)) * 60 * 1000;
     if (
       isNonWhitelisted &&
@@ -956,7 +1070,6 @@ export function advanceAllGroupsTick(prevState, settings, nowMs, deltaSec, activ
     }
   }
 
-  // Recompute global daily totals
   const totalUsed = Math.round(sumGroupField(state.groups, "dailyUsedSec"));
   state.history[state.dayKey] = totalUsed;
   if (!state.dailyRecords[state.dayKey]) state.dailyRecords[state.dayKey] = emptyDailyRecord();
@@ -997,13 +1110,20 @@ export function finishGroupSessionEarly(prevState, settings, groupId, nowMs = Da
   return { ok: true, state, events: [{ type: "CLOSE_GROUP_TABS", groupId }] };
 }
 
-export function applyGroupEmergencyExtension(prevState, settings, groupId, nowMs = Date.now()) {
+export function applyGroupEmergencyExtension(
+  prevState,
+  settings,
+  groupId,
+  nowMs = Date.now(),
+  lang = "en"
+) {
+  const resolvedLang = resolveLang(lang);
   const state = ensureDayConsistency(prevState, settings, nowMs);
   const maxExt = Math.max(0, Number(settings.dailyMaxExtensions || 0));
   if (state.extensionsUsedToday >= maxExt) {
     return {
       ok: false,
-      error: `今日临时续命次数已用完（上限 ${maxExt} 次）`,
+      error: t("err.maxExtensions", { max: maxExt }, resolvedLang),
       state,
     };
   }
@@ -1011,7 +1131,7 @@ export function applyGroupEmergencyExtension(prevState, settings, groupId, nowMs
   const gc = (settings?.groups || []).find((g) => g.id === groupId);
   const gs = state.groups[groupId];
   if (!gc || !gs) {
-    return { ok: false, error: "未找到对应分组", state };
+    return { ok: false, error: t("err.groupNotFound", {}, resolvedLang), state };
   }
 
   const extendMin = Math.max(1, Number(settings.extendMinutes || 10));

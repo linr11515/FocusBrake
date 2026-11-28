@@ -1,4 +1,5 @@
-import { CHALLENGE_SENTENCE, PALETTE } from "./constants.js";
+import { PALETTE } from "./constants.js";
+import { getChallengeSentence, resolveLang, t } from "./i18n.js";
 
 let styleInjected = false;
 
@@ -62,12 +63,14 @@ function ensureChallengeStyles() {
       background: #f8fafc;
       border: 1px solid ${PALETTE.border};
       font-size: 13px;
+      gap: 8px;
     }
     .bg-ch-timer-num {
       font-size: 20px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: ${PALETTE.primary};
+      flex-shrink: 0;
     }
     .bg-ch-timer-num.done {
       color: ${PALETTE.safe};
@@ -150,12 +153,16 @@ function ensureChallengeStyles() {
  * Resolves `true` if user passes, `false` if cancelled.
  */
 export function runCalmChallenge({
-  title = "冷静确认门槛",
+  lang = "auto",
+  title,
   reasons = [],
   seconds = 30,
-  sentence = CHALLENGE_SENTENCE,
+  sentence,
 } = {}) {
   ensureChallengeStyles();
+  const resolvedLang = resolveLang(lang);
+  const effectiveTitle = title || t("challenge.title", {}, resolvedLang);
+  const effectiveSentence = sentence || getChallengeSentence(resolvedLang);
 
   return new Promise((resolve) => {
     let remaining = Math.max(1, Math.round(Number(seconds) || 30));
@@ -167,30 +174,34 @@ export function runCalmChallenge({
     const card = document.createElement("div");
     card.className = "bg-ch-card";
 
+    const sep = resolvedLang === "zh" ? "；" : "; ";
     const reasonText =
       Array.isArray(reasons) && reasons.length > 0
-        ? reasons.join("；")
-        : "你正在执行放宽限制或临时续命操作。";
+        ? reasons.join(sep)
+        : t("challenge.defaultReason", {}, resolvedLang);
 
     card.innerHTML = `
-      <h3 class="bg-ch-title">⏳ ${title}</h3>
+      <h3 class="bg-ch-title">⏳ <span></span></h3>
       <p class="bg-ch-reason"></p>
       <div class="bg-ch-timer-box">
-        <span class="bg-ch-timer-status">请冷静思考（切离页面会暂停计时）</span>
+        <span class="bg-ch-timer-status"></span>
         <span class="bg-ch-timer-num">${remaining}s</span>
       </div>
-      <label class="bg-ch-label">请在下方手动输入确认句（禁止粘贴）：</label>
+      <label class="bg-ch-label"></label>
       <div class="bg-ch-quote"></div>
-      <input type="text" class="bg-ch-input" placeholder="请逐字输入上方确认句..." autocomplete="off" spellcheck="false" />
-      <div class="bg-ch-hint">需倒计时归零且输入完全一致方可确认</div>
+      <input type="text" class="bg-ch-input" autocomplete="off" spellcheck="false" />
+      <div class="bg-ch-hint"></div>
       <div class="bg-ch-actions">
-        <button type="button" class="bg-ch-btn bg-ch-btn-cancel">算了，保持自律</button>
-        <button type="button" class="bg-ch-btn bg-ch-btn-confirm" disabled>确认执行</button>
+        <button type="button" class="bg-ch-btn bg-ch-btn-cancel"></button>
+        <button type="button" class="bg-ch-btn bg-ch-btn-confirm" disabled></button>
       </div>
     `;
 
+    card.querySelector(".bg-ch-title span").textContent = effectiveTitle;
     card.querySelector(".bg-ch-reason").textContent = reasonText;
-    card.querySelector(".bg-ch-quote").textContent = sentence;
+    card.querySelector(".bg-ch-timer-status").textContent = t("challenge.timerThink", {}, resolvedLang);
+    card.querySelector(".bg-ch-label").textContent = t("challenge.inputLabel", {}, resolvedLang);
+    card.querySelector(".bg-ch-quote").textContent = effectiveSentence;
 
     const timerStatusEl = card.querySelector(".bg-ch-timer-status");
     const timerNumEl = card.querySelector(".bg-ch-timer-num");
@@ -199,19 +210,23 @@ export function runCalmChallenge({
     const cancelBtn = card.querySelector(".bg-ch-btn-cancel");
     const confirmBtn = card.querySelector(".bg-ch-btn-confirm");
 
+    inputEl.setAttribute("placeholder", t("challenge.inputPlaceholder", {}, resolvedLang));
+    cancelBtn.textContent = t("challenge.cancel", {}, resolvedLang);
+    confirmBtn.textContent = t("challenge.confirm", {}, resolvedLang);
+
     function updateButtonState() {
-      const matched = inputEl.value.trim() === sentence;
+      const matched = inputEl.value.trim() === effectiveSentence;
       const timerDone = remaining <= 0;
       confirmBtn.disabled = !(matched && timerDone);
 
       if (timerDone && !matched) {
-        hintEl.textContent = "倒计时已完成，请完整输入上方确认句";
+        hintEl.textContent = t("challenge.hintNeedInput", {}, resolvedLang);
         hintEl.style.color = PALETTE.warning;
       } else if (timerDone && matched) {
-        hintEl.textContent = "校验通过，可以确认";
+        hintEl.textContent = t("challenge.hintReady", {}, resolvedLang);
         hintEl.style.color = PALETTE.safe;
       } else {
-        hintEl.textContent = `需等待冷静倒计时结束（还剩 ${remaining} 秒）并输入确认句`;
+        hintEl.textContent = t("challenge.hintWait", { sec: remaining }, resolvedLang);
         hintEl.style.color = PALETTE.muted;
       }
     }
@@ -228,9 +243,9 @@ export function runCalmChallenge({
 
     function onVisChange() {
       if (document.hidden && remaining > 0) {
-        timerStatusEl.textContent = "页面已隐藏，冷静计时暂停中…";
+        timerStatusEl.textContent = t("challenge.timerPaused", {}, resolvedLang);
       } else if (remaining > 0) {
-        timerStatusEl.textContent = "请冷静思考（切离页面会暂停计时）";
+        timerStatusEl.textContent = t("challenge.timerThink", {}, resolvedLang);
       }
     }
 
@@ -242,9 +257,9 @@ export function runCalmChallenge({
         remaining -= 1;
         timerNumEl.textContent = `${remaining}s`;
         if (remaining <= 0) {
-          timerNumEl.textContent = "完成";
+          timerNumEl.textContent = t("challenge.timerDoneWord", {}, resolvedLang);
           timerNumEl.classList.add("done");
-          timerStatusEl.textContent = "冷静期结束";
+          timerStatusEl.textContent = t("challenge.timerDone", {}, resolvedLang);
         }
         updateButtonState();
       }
@@ -252,7 +267,7 @@ export function runCalmChallenge({
 
     inputEl.addEventListener("paste", (e) => {
       e.preventDefault();
-      hintEl.textContent = "已禁止粘贴，请手动逐字输入";
+      hintEl.textContent = t("challenge.hintNoPaste", {}, resolvedLang);
       hintEl.style.color = PALETTE.urgent;
     });
     inputEl.addEventListener("drop", (e) => {

@@ -1,9 +1,12 @@
+import { buildCreatorPortalLink } from "./adapters/registry.js";
 import { runCalmChallenge } from "./shared/challenge.js";
 import { PALETTE } from "./shared/constants.js";
+import { applyDomI18n, pickLocalized, resolveLang, t } from "./shared/i18n.js";
 import { formatHHMMSS, formatMMSS } from "./shared/logic.js";
 
 const lockPillEl = document.getElementById("lock-pill");
 const lockTitleEl = document.getElementById("lock-title");
+const btnLangToggle = document.getElementById("btn-lang-toggle");
 const countdownLabelEl = document.getElementById("countdown-label");
 const countdownValueEl = document.getElementById("countdown-value");
 const usageSummaryEl = document.getElementById("usage-summary");
@@ -18,6 +21,12 @@ const groupId = params.get("group") || "";
 const fromUrl = params.get("from") || "https://www.bilibili.com";
 
 let latestStatus = null;
+let lastRenderedLang = "";
+
+function currentLang() {
+  if (latestStatus?.lang) return latestStatus.lang;
+  return resolveLang(latestStatus?.settings?.language || "auto");
+}
 
 function sendBg(msg) {
   return new Promise((resolve) => {
@@ -27,20 +36,26 @@ function sendBg(msg) {
   });
 }
 
-function renderPortalLinks(settings) {
+function syncStaticI18n(lang) {
+  if (lastRenderedLang === lang) return;
+  lastRenderedLang = lang;
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = t("blocked.pageTitle", {}, lang);
+  applyDomI18n(document, lang);
+  btnLangToggle.textContent = t("common.langToggle", {}, lang);
+  btnLangToggle.title = t("common.langToggleTitle", {}, lang);
+}
+
+function renderPortalLinks(settings, lang) {
   portalLinksEl.innerHTML = "";
   const items = [];
 
   for (const c of settings.whitelist?.creators || []) {
-    if (c.site === "youtube" && c.id) {
+    const built = buildCreatorPortalLink(c);
+    if (built) {
       items.push({
-        label: `YT：${c.name || c.id}`,
-        href: `https://www.youtube.com/${c.id.startsWith("@") ? c.id : `@${c.id}`}`,
-      });
-    } else if (c.id) {
-      items.push({
-        label: `UP：${c.name || c.id}`,
-        href: `https://space.bilibili.com/${encodeURIComponent(c.id)}`,
+        label: `${pickLocalized(built.shortTag, lang)}：${built.label}`,
+        href: built.href,
       });
     }
   }
@@ -49,12 +64,12 @@ function renderPortalLinks(settings) {
     const pattern = typeof item === "string" ? item : item.pattern;
     const label = typeof item === "string" ? item : item.label || item.pattern;
     if (/^BV[0-9A-Za-z]+$/i.test(pattern)) {
-      items.push({ label: `B站视频：${label}`, href: `https://www.bilibili.com/video/${pattern}` });
+      items.push({ label: `Bili: ${label}`, href: `https://www.bilibili.com/video/${pattern}` });
     } else if (/^yt:/i.test(pattern)) {
-      items.push({ label: `YT视频：${label}`, href: `https://www.youtube.com/watch?v=${pattern.slice(3)}` });
+      items.push({ label: `YT: ${label}`, href: `https://www.youtube.com/watch?v=${pattern.slice(3)}` });
     } else if (pattern) {
       const href = /^https?:\/\//i.test(pattern) ? pattern : `https://${pattern}`;
-      items.push({ label: `链接：${label}`, href });
+      items.push({ label, href });
     }
   }
 
@@ -62,12 +77,12 @@ function renderPortalLinks(settings) {
     const parts = settings.whitelist?.partitions || [];
     const kws = settings.whitelist?.keywords || [];
     const hints = [];
-    if (parts.length > 0) hints.push(`白名单分区（${parts.join("、")}）`);
-    if (kws.length > 0) hints.push(`白名单关键词（${kws.join("、")}）`);
+    if (parts.length > 0) hints.push(parts.join(", "));
+    if (kws.length > 0) hints.push(kws.join(", "));
     const hintText =
       hints.length > 0
-        ? `你已配置 ${hints.join("和")}，直接访问匹配的学习页面即可免计时放行。`
-        : "暂未配置 UP 主 / 频道或单视频白名单，可在设置中添加常用的学习主页。";
+        ? t("blocked.portalEmptyHint", { hints: hints.join(" / ") }, lang)
+        : t("blocked.portalNoRules", {}, lang);
     portalLinksEl.innerHTML = `<span class="portal-empty">${hintText}</span>`;
     return;
   }
@@ -83,59 +98,100 @@ function renderPortalLinks(settings) {
 
 function renderStatus() {
   if (!latestStatus) return;
+  const lang = currentLang();
+  syncStaticI18n(lang);
+
   const { nowMs, state, settings, activeGroup, activeGroupState: gs, remaining, nextResetAt } = latestStatus;
   if (!activeGroup || !gs) return;
 
   const dailyUsedMin = (gs.dailyUsedSec / 60).toFixed(1);
   const dailyBudgetMin =
     activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0);
-  usageSummaryEl.textContent = `${activeGroup.name} · 今日累计已用 ${dailyUsedMin} / ${dailyBudgetMin} 分钟（每天 ${String(
-    settings.resetHour
-  ).padStart(2, "0")}:00 重置）`;
+  const resetStr = String(settings.resetHour).padStart(2, "0");
+
+  usageSummaryEl.textContent = t(
+    "blocked.usageSummary",
+    { name: activeGroup.name, used: dailyUsedMin, total: dailyBudgetMin, hour: resetStr },
+    lang
+  );
 
   const studyHint = settings.studyRewardEnabled
-    ? ` · 看白名单学习内容每 ${settings.studyMinutesPerReward} 分钟可奖励 +${settings.rewardMinutesPerUnit} 分钟`
+    ? t(
+        "blocked.studyHint",
+        { unit: settings.studyMinutesPerReward, reward: settings.rewardMinutesPerUnit },
+        lang
+      )
     : "";
-  streakSummaryEl.textContent = `🛡️ 本组今日已拦截 ${gs.blockedAttemptsToday || 0} 次冲动访问 · 🔥 连续自律 ${
-    state.streakDays || 0
-  } 天${studyHint}`;
+  streakSummaryEl.textContent = t(
+    "blocked.streakSummary",
+    {
+      blocked: gs.blockedAttemptsToday || 0,
+      streak: state.streakDays || 0,
+      studyHint,
+    },
+    lang
+  );
 
   const extLeft = Math.max(0, settings.dailyMaxExtensions - state.extensionsUsedToday);
-  btnExtend.textContent = `申请临时续命 +${settings.extendMinutes}m（今日剩余 ${extLeft} 次）`;
+  btnExtend.textContent = t(
+    "blocked.btnExtend",
+    { min: settings.extendMinutes, left: extLeft },
+    lang
+  );
   btnExtend.disabled = extLeft <= 0 || gs.lockMode === "none";
 
   if (gs.lockMode === "cooldown") {
-    lockPillEl.textContent = `${activeGroup.name} · 单次 ${activeGroup.sessionLimitMin} 分钟已到 · 冷却中`;
+    lockPillEl.textContent = t(
+      "blocked.pillCooldown",
+      { name: activeGroup.name, limit: activeGroup.sessionLimitMin },
+      lang
+    );
     lockPillEl.style.background = "#fef2f2";
     lockPillEl.style.color = PALETTE.urgent;
-    lockTitleEl.textContent = "先离开受控网站休息一下，让大脑切换回专注状态";
-    countdownLabelEl.textContent = "距离本组冷却结束";
+    lockTitleEl.textContent = t("blocked.titleCooldown", {}, lang);
+    countdownLabelEl.textContent = t("blocked.labelCooldown", {}, lang);
     countdownValueEl.textContent = formatMMSS(remaining.cooldownRemainingSec);
     countdownValueEl.style.color = PALETTE.urgent;
     btnBack.style.display = "none";
+    btnExtend.style.display = "inline-block";
   } else if (gs.lockMode === "daily") {
-    lockPillEl.textContent = `${activeGroup.name} · 今日总额度已用完`;
+    lockPillEl.textContent = t("blocked.pillDaily", { name: activeGroup.name }, lang);
     lockPillEl.style.background = "#fef2f2";
     lockPillEl.style.color = PALETTE.urgent;
-    lockTitleEl.textContent = "该分组今天的娱乐时间已到上限，明天再继续吧";
-    countdownLabelEl.textContent = `距离下次 ${String(settings.resetHour).padStart(2, "0")}:00 重置`;
+    lockTitleEl.textContent = t("blocked.titleDaily", {}, lang);
+    countdownLabelEl.textContent = t("blocked.labelDaily", { hour: resetStr }, lang);
     countdownValueEl.textContent = formatHHMMSS(Math.max(0, Math.ceil((nextResetAt - nowMs) / 1000)));
     countdownValueEl.style.color = PALETTE.urgent;
     btnBack.style.display = "none";
+    btnExtend.style.display = "inline-block";
   } else {
-    lockPillEl.textContent = `${activeGroup.name} · 限制已解除`;
+    lockPillEl.textContent = t("blocked.pillUnlocked", { name: activeGroup.name }, lang);
     lockPillEl.style.background = "#ecfdf5";
     lockPillEl.style.color = PALETTE.safe;
-    lockTitleEl.textContent = "冷却已结束或额度已恢复，可以正常访问";
-    countdownLabelEl.textContent = "当前可用剩余";
+    lockTitleEl.textContent = t("blocked.titleUnlocked", {}, lang);
+    countdownLabelEl.textContent = t("blocked.labelUnlocked", {}, lang);
     countdownValueEl.textContent = formatMMSS(remaining.effectiveRemainingSec);
     countdownValueEl.style.color = PALETTE.safe;
     btnBack.style.display = "inline-block";
     btnExtend.style.display = "none";
   }
 
-  renderPortalLinks(settings);
+  renderPortalLinks(settings, lang);
 }
+
+btnLangToggle.addEventListener("click", async () => {
+  if (!latestStatus?.settings) return;
+  const nextLang = currentLang() === "zh" ? "en" : "zh";
+  const resp = await sendBg({
+    type: "UPDATE_SETTINGS",
+    settings: { ...latestStatus.settings, language: nextLang },
+    challengePassed: false,
+  });
+  if (resp?.ok && resp.status) {
+    latestStatus = resp.status;
+    renderStatus();
+  }
+});
 
 btnOptions.addEventListener("click", () => {
   chrome.runtime.openOptionsPage();
@@ -147,11 +203,17 @@ btnBack.addEventListener("click", () => {
 
 btnExtend.addEventListener("click", async () => {
   if (!latestStatus?.activeGroup) return;
+  const lang = currentLang();
   const gid = latestStatus.activeGroup.id;
   const ok = await runCalmChallenge({
-    title: `为「${latestStatus.activeGroup.name}」续命 (+${latestStatus.settings.extendMinutes} 分钟)`,
+    lang,
+    title: t(
+      "popup.extendModalTitle",
+      { name: latestStatus.activeGroup.name, min: latestStatus.settings.extendMinutes },
+      lang
+    ),
     reasons: [
-      `每天全扩展最多可临时续命 ${latestStatus.settings.dailyMaxExtensions} 次，确认后会增加该分组今日额度并解除锁定`,
+      t("popup.extendModalReason", { max: latestStatus.settings.dailyMaxExtensions }, lang),
     ],
     seconds: latestStatus.settings.challengeSeconds,
   });
