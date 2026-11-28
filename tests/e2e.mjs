@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,14 +10,32 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 async function loadPlaywright() {
   try {
     return await import("playwright");
-  } catch (err) {
-    console.error(
-      "Playwright is not installed in NODE_PATH. To run real-Chromium E2E tests:\n" +
-        "  mkdir -p /tmp/pw && npm --prefix /tmp/pw install --no-save playwright && /tmp/pw/node_modules/.bin/playwright install chromium\n" +
-        "  NODE_PATH=/tmp/pw/node_modules node tests/e2e.mjs"
-    );
-    throw err;
+  } catch {
+    // Fall back to NODE_PATH / /tmp/pw for zero-package.json setups in ESM
   }
+
+  const bases = [
+    ...String(process.env.NODE_PATH || "")
+      .split(path.delimiter)
+      .filter(Boolean)
+      .map((dir) => path.join(dir, "_resolve.js")),
+    "/tmp/pw/node_modules/_resolve.js",
+  ];
+  for (const base of bases) {
+    try {
+      const req = createRequire(base);
+      const mod = req("playwright");
+      if (mod?.chromium) return mod;
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  throw new Error(
+    "Playwright is not installed in NODE_PATH. Run:\n" +
+      "  mkdir -p /tmp/pw && npm --prefix /tmp/pw install --no-save playwright && /tmp/pw/node_modules/.bin/playwright install chromium\n" +
+      "  NODE_PATH=/tmp/pw/node_modules node tests/e2e.mjs"
+  );
 }
 
 async function runE2E() {
