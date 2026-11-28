@@ -2,6 +2,32 @@
 
 All notable changes to FocusBrake will be documented in this file.
 
+## [1.5.1] - 2026-11-28
+
+### English
+
+#### Fixed
+- **Homepage Feed Scraping & Whole-Site Whitelist Prevention (`content.js`, `background.js`, `popup.js`)**:
+  - Skipped creator/partition DOM extraction on monitored homepages and discovery feeds (e.g. Bilibili, YouTube, Xiaohongshu, Zhihu, Reddit) so recommended feed cards are never mistaken for the current page.
+  - Hid the Popup Quick Whitelist card on homepage feeds and rejected homepage root URLs in `ADD_WHITELIST` (`url` mode) to prevent accidental whole-site whitelisting.
+- **Zero-Scrollbar Popup Fit (`popup.css`, `popup.js`)**: Tightened card spacing, hero ring size, and chart proportions when Quick Whitelist is shown so Popup stays comfortably within Chrome's 600px vertical limit without triggering a scrollbar.
+- **Security & Edge-Case Hardening (`blocked.js`, `options.js`, `popup.js`, `shared/storage.js`)**: Replaced `innerHTML` string interpolations of localized/custom text with safe DOM `textContent` construction, removed hardcoded fallback URL in `blocked.js`, guarded zero-activity analytics subtitles, and localized default group names on fresh installs.
+
+#### Changed
+- **General-Purpose Polish (`locales/`, `shared/constants.js`, `adapters/reddit.js`, `docs/`)**: Replaced domain-specific placeholders and updated the study preset (`focus_study` / **Focus & Study**) with general-purpose study & developer examples across UI, tests, documentation, and updated `v1.5.1` showcase screenshots.
+
+### 中文
+
+#### 问题修复 (Fixed)
+- **修复受控网站首页误抓推荐流与误放行全站隐患（`content.js`、`background.js`、`popup.js`）**：
+  - 在 B站、YouTube、小红书、知乎、Reddit 等受控网站首页及推荐流页面不再抓取列表中的作者与分区信息，避免将推荐视频/帖子的作者误识别为当前页面。
+  - 浏览首页时自动隐藏 Popup「当前页面一键白名单」卡片，并在后台拦截把受控站首页根路径加入单页 URL 白名单的操作，杜绝误点放行整站。
+- **消除 Popup 超高纵向滚动条（`popup.css`、`popup.js`）**：展示一键白名单时自动微调卡片间距、环形仪表与图表高度，确保在 Chrome 600px 最大弹窗高度内完整呈现、无右侧滚动条与裁切。
+- **安全与边界细节加固（`blocked.js`、`options.js`、`popup.js`、`shared/storage.js`）**：将多处动态文案与自定义语言包的 `innerHTML` 拼接改为安全 DOM `textContent` 渲染；移除 `blocked.js` 无参数时的硬编码站点跳转；修复无活动数据时 24h 分析误报「00:00–01:00 最高频」的问题，并为首次安装按系统语言初始化默认分组名称。
+
+#### 变更 (Changed)
+- **通用化文案、预设与文档视觉统一（`locales/`、`shared/constants.js`、`adapters/reddit.js`、`docs/`）**：将输入框占位提示、情景预设（`focus_study` / **专注学习模式**）、单元测试示例与全套展示截图统一精简为通用学习/编程示例，同步刷新 `v1.5.1` 双语展示素材。
+
 ## [1.5.0] - 2026-11-28
 
 ### English
@@ -97,7 +123,7 @@ All notable changes to FocusBrake will be documented in this file.
 #### Added
 - **Full Bilingual i18n (`shared/i18n.js` & `_locales/`)**: Complete English and Simplified Chinese interfaces across Popup, Options, Blocked page, Calm Challenge modal, Minimal Focus Homepage, Intent Gate, Warning Modals, Grace Banner, and Floating HUD. Automatically follows browser language (`auto`) with one-click `EN / 中文` toggle in UI headers.
 - **Pluggable Site Adapter Architecture (`adapters/`)**: Extracted domain-specific logic into modular adapters (`bilibili.js`, `youtube.js`, `x.js`, `reddit.js`, `douyin.js`, `xiaohongshu.js`) via `adapters/registry.js`. Added deep creator/account/subreddit whitelist support and homepage detection for X/Twitter, Reddit, Douyin, and Xiaohongshu.
-- **Curated Scenario Presets (`Grad & Research`, `Deep Work / Dev`, `Global Minimal`)**: One-click preset cards in Options with Calm Challenge enforcement when relaxing active rules.
+- **Curated Scenario Presets (`Focus & Study`, `Deep Work / Dev`, `Global Minimal`)**: One-click preset cards in Options with Calm Challenge enforcement when relaxing active rules.
 - **Schema-Validated JSON Import/Export**: Wrapped v1.1.0 export format (`validateImportedConfig`) with domain normalization and safe range clamping.
 - **CI, Automated Release & Open-Source Governance**: Added `scripts/verify.mjs`, `tests/logic.test.mjs`, `scripts/package_release.py`, GitHub Actions (`ci.yml`, `release.yml`), `PRIVACY.md`, `CONTRIBUTING.md`, Issue/PR templates, and `docs/social-preview.png`.
 
@@ -106,7 +132,7 @@ All notable changes to FocusBrake will be documented in this file.
 #### 新增 (Added)
 - **全扩展原生中英双语化（`shared/i18n.js` 与 `_locales/`）**：完整覆盖 Popup、设置页、拦截页、冷静挑战、极简首页、意图门控、弹窗提醒、缓冲条与悬浮计时卡，支持跟随系统与顶部一键切换。
 - **可插拔站点适配器架构（`adapters/`）**：内置 B站、YouTube、X/Twitter、Reddit、抖音、小红书 6 大模块化适配器，提供作者/频道/Subreddit 白名单与首页识别。
-- **一键场景预设与配置备份**：提供「科研/考研」「程序员深度工作」「全球极简」预设及带 Schema 校验的安全 JSON 导入导出（放宽规则需冷静挑战）。
+- **一键场景预设与配置备份**：提供「专注学习」「程序员深度工作」「全球极简」预设及带 Schema 校验的安全 JSON 导入导出（放宽规则需冷静挑战）。
 - **开源工程化基建**：新增静态检查与单测、自动化打包脚本、GitHub CI/Release 工作流、`PRIVACY.md`、`CONTRIBUTING.md` 及社区 Issue/PR 模板。
 
 ## [1.0.0] - 2026-11-28

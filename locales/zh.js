@@ -11,7 +11,7 @@ export default {
 
   messages: {
     "common.loading": "读取中…",
-    "common.version": "v1.5.0",
+    "common.version": "v1.5.1",
     "common.langAuto": "🌐 自动",
     "common.langSelectTitle": "切换界面语言",
     "common.minsUnit": "分钟",
@@ -96,6 +96,7 @@ export default {
     "err.importNoGroups": "配置文件必须包含至少一个有效的受控分组",
     "err.localeInvalid": "语言包 JSON 格式无效（需包含合法的 meta.code、meta.name 及文本映射）",
     "err.localeBuiltinConflict": "语言代码「{code}」为内置保留代码，请改用如 \"fr\" 或 \"{code}-custom\"",
+    "err.homepageUrlWhitelist": "不可将受控网站首页直接加入单页白名单，防止误放行全站",
 
     // Popup
     "popup.subtitleDefault": "多站点防沉迷专注刹车",
@@ -133,7 +134,7 @@ export default {
     "popup.wlAddPart": "+ 白名单分区",
     "popup.wlAddVideo": "+ 白名单本视频",
     "popup.wlAddPage": "+ 白名单当前页",
-    "popup.kwPlaceholder": "添加全站标题关键词白名单（如 量子 / 教程）",
+    "popup.kwPlaceholder": "添加全站标题关键词白名单",
     "popup.kwBtn": "+ 关键词",
     "popup.chart7d": "最近 7 天时长",
     "popup.chart24h": "24h 时段分布",
@@ -205,7 +206,7 @@ export default {
     "options.creatorNamePlaceholder": "备注名称（可选）",
     "options.creatorEmpty": "暂无 UP 主 / 频道 / Subreddit / 创作者白名单",
     "options.creatorInvalid": "请输入有效 ID / @handle / 版块名或名称",
-    "options.partPresetLabel": "常见学习/科研分区一键开关：",
+    "options.partPresetLabel": "常见学习/知识分区一键开关：",
     "options.partInputPlaceholder": "或输入其他 B 站分区名称（如 野生技术协会）",
     "options.partAdd": "添加分区",
     "options.partEmpty": "暂无 B 站分区白名单",
@@ -215,7 +216,7 @@ export default {
     "options.urlInvalid": "请输入有效的视频号或链接",
     "options.urlEmpty": "暂无单视频或链接白名单",
     "options.kwHint": "网页标题包含以下任一关键词即免计时放行（适用所有受控网站，不区分大小写）：",
-    "options.kwPlaceholder": "输入关键词（如 量子 / Python / 论文 / 公开课）",
+    "options.kwPlaceholder": "输入关键词（如 教程 / Python / 公开课 / 文档）",
     "options.kwAdd": "添加关键词",
     "options.kwEmpty": "暂无标题关键词白名单",
     "options.wlAddedToast": "已添加到白名单",
@@ -232,10 +233,11 @@ export default {
     "options.importInvalidJson": "JSON 文件格式无效",
     "options.analyticsTitle": "自律复盘与 24 小时时段分布（最近 7 天）",
     "options.analyticsSubtitle": "近 7 天最高频时段：{start}:00–{end}:00（蓝色柱为刷受控站分钟数，红点为破戒被拦截次数）",
-    "options.kpiStreak": "🔥 连续自律<strong>{n} 天</strong>（最佳 {best} 天）",
-    "options.kpiBlocked": "🛡️ 7日拦截<strong>{n} 次</strong>",
-    "options.kpiIntent": "✋ 意图劝退<strong>{n} 次</strong>",
-    "options.kpiStudy": "🎓 7日学习<strong>{n} 分钟</strong>",
+    "options.analyticsSubtitleEmpty": "近 7 天暂无受控站点使用记录（蓝色柱为刷受控站分钟数，红点为破戒被拦截次数）",
+    "options.kpiStreak": "🔥 连续自律 {n} 天（最佳 {best} 天）",
+    "options.kpiBlocked": "🛡️ 7日拦截 {n} 次",
+    "options.kpiIntent": "✋ 意图劝退 {n} 次",
+    "options.kpiStudy": "🎓 7日学习 {n} 分钟",
 
     // Community language packs
     "options.langSectionTitle": "界面语言与可共享社区语言包",
@@ -264,7 +266,7 @@ export default {
     "blocked.usageSummary": "{name} · 今日累计已用 {used} / {total} 分钟（每天 {hour}:00 重置）",
     "blocked.studyHint": " · 看白名单学习内容每 {unit} 分钟可奖励 +{reward} 分钟",
     "blocked.streakSummary": "🛡️ 本组今日已拦截 {blocked} 次冲动访问 · 🔥 连续自律 {streak} 天{studyHint}",
-    "blocked.portalTitle": "白名单直达入口（学习/科研免计时通道）",
+    "blocked.portalTitle": "白名单直达入口（学习免计时通道）",
     "blocked.portalHint": "该分组非白名单页面当前处于拦截状态，你仍可直接访问以下已加白名单的学习内容：",
     "blocked.portalEmptyHint": "你已配置 {hints}，直接访问匹配的学习页面即可免计时放行。",
     "blocked.portalNoRules": "暂未配置创作者、频道或单视频白名单，可在设置中添加常用的学习主页。",

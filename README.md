@@ -83,7 +83,7 @@ Want to support another platform? See our **[5-Minute Adapter Guide](CONTRIBUTIN
 ## Scenario Presets & Portable Configs
 
 Switch curated templates in one click inside **Options → Scenario Presets & Config Backup**:
-- **Grad & Research** (`Academic`): `bilibili.com / youtube.com / douyin.com` + `xiaohongshu.com / zhihu.com / weibo.com / reddit.com`, Study-to-Earn enabled, and pre-seeded academic keywords.
+- **Focus & Study** (`Study`): `bilibili.com / youtube.com / douyin.com` + `xiaohongshu.com / zhihu.com / weibo.com / reddit.com`, Study-to-Earn enabled, and pre-seeded learning keywords.
 - **Deep Work / Dev** (`Engineering`): Short 8–10 min windows + 45 min cooldowns across `youtube.com / bilibili.com / twitch.tv` & `x.com / reddit.com / zhihu.com / v2ex.com`.
 - **Global Minimal** (`Global`): Tailored for `youtube.com / twitch.tv / tiktok.com` & `x.com / reddit.com / instagram.com`.
 - **Schema-Validated JSON Import/Export**: Back up or share presets with friends—importing looser quotas still passes through the Calm Challenge.

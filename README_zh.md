@@ -62,7 +62,7 @@
 | **B站** (`bilibili.js`) | `bilibili.com` | UP 主 UID、合作团队 `staff`、主/子分区、`BV`/`av` | `/` |
 | **YouTube** (`youtube.js`) | `youtube.com`, `youtu.be` | `@handle` 频道、频道名称、视频 ID | `/` |
 | **X / Twitter** (`x.js`) | `x.com`, `twitter.com` | `@handle` 账号（自动过滤系统保留路径） | `/`, `/home`, `/explore` |
-| **Reddit** (`reddit.js`) | `reddit.com`, `old.reddit.com` | `r/<subreddit>` 学术/技术子版块 | `/`, `/r/popular`, `/r/all` |
+| **Reddit** (`reddit.js`) | `reddit.com`, `old.reddit.com` | `r/<subreddit>` 学习/技术子版块 | `/`, `/r/popular`, `/r/all` |
 | **抖音** (`douyin.js`) | `douyin.com` | 作者 ID / `sec_uid` 与昵称匹配 | `/`, `/discover`, `/recommend` |
 | **小红书** (`xiaohongshu.js`) | `xiaohongshu.com` | 博主主页 ID 与昵称匹配 | `/`, `/explore` |
 | **知乎** (`zhihu.js`) | `zhihu.com`, `zhuanlan.zhihu.com` | `/people/*` 答主、`/topic/*` 话题、知乎专栏与昵称 | `/`, `/follow`, `/hot`, `/zvideo` |
@@ -81,7 +81,7 @@
 ## 一键场景预设与配置备份
 
 在「设置 → **场景预设与配置备份**」中可直接一键切换或分享配置：
-- **科研 / 考研模式**：覆盖 B站/YouTube/抖音 + 小红书/知乎/微博/Reddit，开启学习抵扣（30m 换 +5m）并预设学术关键词。
+- **专注学习模式**：覆盖 B站/YouTube/抖音 + 小红书/知乎/微博/Reddit，开启学习抵扣（30m 换 +5m）并预设常用学习关键词。
 - **程序员深度工作**：缩短单次窗口（8–10m）与 45m 长冷却，覆盖 YouTube/B站/Twitch 与 X/Reddit/知乎/V2EX。
 - **全球极简模式**：针对海外高频站点（YouTube/Twitch/TikTok/X/Reddit/Instagram）的均衡防护配置。
 - **带校验的 JSON 导入/导出**：可将个人预设导出 `.json` 分享给同学/同事；若导入规则更宽松仍须通过冷静门槛。

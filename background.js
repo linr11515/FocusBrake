@@ -211,6 +211,7 @@ async function resolveTabMeta(tabId, url, domMeta = null) {
   const urlCtx = extractAdapterContextFromUrl(effectiveUrl);
   const site = urlCtx.site || detectSiteAdapter(effectiveUrl);
   const sameUrl = prev?.url === effectiveUrl;
+  const isHome = effectiveUrl ? isSiteHomepageUrl(effectiveUrl) : false;
 
   let domain = "";
   try {
@@ -219,24 +220,41 @@ async function resolveTabMeta(tabId, url, domMeta = null) {
     domain = "";
   }
 
-  let merged = {
-    url: effectiveUrl,
-    domain,
-    site,
-    bvid: site === "bilibili" ? urlCtx.bvid || (sameUrl ? prev.bvid : "") : "",
-    videoId: site === "youtube" ? urlCtx.videoId || (sameUrl ? prev.videoId : "") : "",
-    title: domMeta?.title || (sameUrl ? prev.title : "") || "",
-    creatorId: domMeta?.creatorId || urlCtx.creatorId || (sameUrl ? prev.creatorId : "") || "",
-    creatorName: domMeta?.creatorName || urlCtx.creatorName || (sameUrl ? prev.creatorName : "") || "",
-    staffUids: sameUrl ? prev.staffUids || [] : [],
-    staffNames: sameUrl ? prev.staffNames || [] : [],
-    tid: sameUrl ? prev.tid || 0 : 0,
-    partition: domMeta?.partition || (sameUrl ? prev.partition : "") || "",
-    tnameV2: sameUrl ? prev.tnameV2 || "" : "",
-    partitions: sameUrl ? prev.partitions || [] : [],
-  };
+  let merged = isHome
+    ? {
+        url: effectiveUrl,
+        domain,
+        site,
+        bvid: "",
+        videoId: "",
+        title: domMeta?.title || (sameUrl ? prev.title : "") || "",
+        creatorId: "",
+        creatorName: "",
+        staffUids: [],
+        staffNames: [],
+        tid: 0,
+        partition: "",
+        tnameV2: "",
+        partitions: [],
+      }
+    : {
+        url: effectiveUrl,
+        domain,
+        site,
+        bvid: site === "bilibili" ? urlCtx.bvid || (sameUrl ? prev.bvid : "") : "",
+        videoId: site === "youtube" ? urlCtx.videoId || (sameUrl ? prev.videoId : "") : "",
+        title: domMeta?.title || (sameUrl ? prev.title : "") || "",
+        creatorId: domMeta?.creatorId || urlCtx.creatorId || (sameUrl ? prev.creatorId : "") || "",
+        creatorName: domMeta?.creatorName || urlCtx.creatorName || (sameUrl ? prev.creatorName : "") || "",
+        staffUids: sameUrl ? prev.staffUids || [] : [],
+        staffNames: sameUrl ? prev.staffNames || [] : [],
+        tid: sameUrl ? prev.tid || 0 : 0,
+        partition: domMeta?.partition || (sameUrl ? prev.partition : "") || "",
+        tnameV2: sameUrl ? prev.tnameV2 || "" : "",
+        partitions: sameUrl ? prev.partitions || [] : [],
+      };
 
-  if (site === "bilibili") {
+  if (!isHome && site === "bilibili") {
     const bvid = extractBvidFromUrl(effectiveUrl);
     const avid = extractAvidFromUrl(effectiveUrl);
     if (bvid || avid) {
@@ -897,6 +915,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         if (p && !wl.partitions.includes(p)) wl.partitions.push(p);
       } else if (msg.kind === "url" && msg.item) {
         const rawPattern = typeof msg.item === "string" ? msg.item : msg.item.pattern;
+        const candidateUrl = /^https?:\/\//i.test(String(rawPattern || "").trim())
+          ? String(rawPattern || "").trim()
+          : `https://${String(rawPattern || "").trim()}`;
+        if (isSiteHomepageUrl(candidateUrl)) {
+          return {
+            ok: false,
+            error: t("err.homepageUrlWhitelist", {}, uiLang, uiCustom),
+          };
+        }
         const pattern = normalizeUrlWhitelistEntry(rawPattern);
         const label = typeof msg.item === "object" ? msg.item.label || pattern : pattern;
         if (pattern && !wl.urls.some((u) => normalizeUrlWhitelistEntry(u.pattern || u) === pattern)) {

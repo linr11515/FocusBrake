@@ -1,6 +1,6 @@
 # Privacy Policy & Permission Audit
 
-FocusBrake is built for students, researchers, and engineers who want full control over their attention without surrendering browsing history.
+FocusBrake is built for learners, creators, and developers who want full control over their attention without surrendering browsing history.
 
 ## 1. Local-First by Design
 

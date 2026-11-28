@@ -34,10 +34,10 @@ body {
 }
 
 .container {
-  padding: 14px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .header {
@@ -216,22 +216,22 @@ body {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 13px 14px;
+  border-radius: 13px;
+  padding: 10px 12px;
   box-shadow: var(--shadow-card);
 }
 
 /* Hero Timer + Ring Gauge */
 .timer-card {
-  padding: 14px;
+  padding: 11px 13px;
 }
 
 .hero-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
 .hero-main {
@@ -247,13 +247,13 @@ body {
 }
 
 .hero-time {
-  margin-top: 2px;
-  font-size: 33px;
+  margin-top: 1px;
+  font-size: 30px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
   color: var(--ink);
-  line-height: 1.08;
+  line-height: 1.06;
 }
 
 .hero-actions {
@@ -261,7 +261,7 @@ body {
   gap: 6px;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .hero-actions:empty {
@@ -270,8 +270,8 @@ body {
 
 .hero-ring-wrap {
   position: relative;
-  width: 66px;
-  height: 66px;
+  width: 56px;
+  height: 56px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -301,7 +301,7 @@ body {
 
 .hero-ring-pct {
   position: absolute;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -311,10 +311,10 @@ body {
   background: var(--well-soft);
   border: 1px solid rgba(15, 23, 42, 0.055);
   border-radius: 10px;
-  padding: 9px 11px;
+  padding: 7px 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .progress-group {
@@ -327,7 +327,7 @@ body {
   font-size: 11px;
   font-weight: 600;
   color: var(--dark);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .progress-num {
@@ -361,7 +361,7 @@ body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 9px 8px;
+  padding: 7px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -412,7 +412,7 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: var(--ink);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .wl-status {
@@ -425,8 +425,8 @@ body {
   background: var(--well-soft);
   border: 1px solid rgba(15, 23, 42, 0.055);
   border-radius: 9px;
-  padding: 8px 10px;
-  margin-bottom: 8px;
+  padding: 6px 9px;
+  margin-bottom: 6px;
 }
 
 .meta-title {
@@ -446,13 +446,13 @@ body {
 
 .wl-actions {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
 .btn-chip {
   flex: 1 1 auto;
-  padding: 6px 9px;
+  padding: 5px 8px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--well-soft);
@@ -478,13 +478,13 @@ body {
 .kw-quick-row {
   display: flex;
   gap: 6px;
-  margin-top: 7px;
+  margin-top: 6px;
 }
 
 .kw-quick-row input {
   flex: 1;
   min-width: 0;
-  padding: 6px 9px;
+  padding: 5px 9px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--well-soft);
@@ -501,7 +501,7 @@ body {
 }
 
 .kw-quick-row button {
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -588,11 +588,11 @@ body {
 
 .chart-wrap {
   width: 100%;
-  min-height: 114px;
+  min-height: 92px;
 }
 
 .chart-note {
-  margin-top: 4px;
+  margin-top: 3px;
   font-size: 10.5px;
   color: var(--dark);
   text-align: right;
@@ -608,7 +608,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 12px;
+  padding: 7px 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -623,4 +623,98 @@ body {
 .btn-link:hover {
   background: #f8fafc;
   border-color: rgba(12, 93, 165, 0.30);
+}
+
+/* Compact layout when Quick Whitelist is shown so Popup fits <= 595px without a vertical scrollbar */
+body.has-quick-wl .container {
+  padding: 9px 12px;
+  gap: 6px;
+}
+
+body.has-quick-wl .group-pill {
+  padding: 5px 8px;
+}
+
+body.has-quick-wl .card {
+  padding: 8px 11px;
+}
+
+body.has-quick-wl .timer-card {
+  padding: 9px 11px;
+}
+
+body.has-quick-wl .hero-row {
+  margin-bottom: 6px;
+}
+
+body.has-quick-wl .hero-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+
+body.has-quick-wl .hero-label {
+  flex-basis: 100%;
+}
+
+body.has-quick-wl .hero-time {
+  font-size: 27px;
+  margin-top: 0;
+}
+
+body.has-quick-wl .hero-actions {
+  margin-top: 0;
+}
+
+body.has-quick-wl .hero-ring-wrap,
+body.has-quick-wl .hero-ring {
+  width: 50px;
+  height: 50px;
+}
+
+body.has-quick-wl .hero-ring-pct {
+  font-size: 10px;
+}
+
+body.has-quick-wl .progress-well {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 6px 9px;
+}
+
+body.has-quick-wl .insight-item {
+  padding: 5px 6px;
+}
+
+body.has-quick-wl .section-title {
+  margin-bottom: 5px;
+}
+
+body.has-quick-wl .page-meta {
+  padding: 5px 8px;
+  margin-bottom: 5px;
+}
+
+body.has-quick-wl .btn-chip {
+  padding: 4px 7px;
+}
+
+body.has-quick-wl .kw-quick-row {
+  margin-top: 5px;
+}
+
+body.has-quick-wl .kw-quick-row input,
+body.has-quick-wl .kw-quick-row button {
+  padding: 4px 8px;
+}
+
+body.has-quick-wl .chart-wrap {
+  min-height: 72px;
+}
+
+body.has-quick-wl .btn-link {
+  padding: 6px 10px;
 }

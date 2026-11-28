@@ -11,7 +11,7 @@ export default {
 
   messages: {
     "common.loading": "Loading…",
-    "common.version": "v1.5.0",
+    "common.version": "v1.5.1",
     "common.langAuto": "🌐 Auto",
     "common.langSelectTitle": "Switch interface language",
     "common.minsUnit": "min",
@@ -96,6 +96,7 @@ export default {
     "err.importNoGroups": "Configuration must include at least one valid site group",
     "err.localeInvalid": "Invalid language pack JSON (requires valid meta.code, meta.name, and string entries)",
     "err.localeBuiltinConflict": "Code \"{code}\" is reserved by a built-in language; use a code like \"fr\" or \"{code}-custom\"",
+    "err.homepageUrlWhitelist": "A site homepage cannot be whitelisted as a single page",
 
     // Popup
     "popup.subtitleDefault": "Mindful multi-site focus limiter",
@@ -133,7 +134,7 @@ export default {
     "popup.wlAddPart": "+ Whitelist Partition",
     "popup.wlAddVideo": "+ Whitelist Video",
     "popup.wlAddPage": "+ Whitelist Page",
-    "popup.kwPlaceholder": "Add global title keyword (e.g. Tutorial / Quantum)",
+    "popup.kwPlaceholder": "Add global title keyword",
     "popup.kwBtn": "+ Keyword",
     "popup.chart7d": "Last 7 Days",
     "popup.chart24h": "24h Profile",
@@ -205,7 +206,7 @@ export default {
     "options.creatorNamePlaceholder": "Label (optional)",
     "options.creatorEmpty": "No whitelisted creators, channels, or subreddits yet",
     "options.creatorInvalid": "Enter a valid creator ID / handle or display name",
-    "options.partPresetLabel": "Quick-toggle common learning/research partitions:",
+    "options.partPresetLabel": "Quick-toggle common learning & knowledge partitions:",
     "options.partInputPlaceholder": "Or type a Bilibili partition name (e.g. 科学科普)",
     "options.partAdd": "Add Partition",
     "options.partEmpty": "No whitelisted Bilibili partitions yet",
@@ -215,7 +216,7 @@ export default {
     "options.urlInvalid": "Enter a valid video ID or URL prefix",
     "options.urlEmpty": "No whitelisted videos or URLs yet",
     "options.kwHint": "Pages whose title contains any keyword below are exempt from timing on all monitored sites (case-insensitive):",
-    "options.kwPlaceholder": "Add keyword (e.g. Quantum / Python / Lecture / Paper)",
+    "options.kwPlaceholder": "Add keyword (e.g. Tutorial / Course / Python / Guide)",
     "options.kwAdd": "Add Keyword",
     "options.kwEmpty": "No title keyword rules yet",
     "options.wlAddedToast": "Added to whitelist",
@@ -232,10 +233,11 @@ export default {
     "options.importInvalidJson": "Invalid JSON file",
     "options.analyticsTitle": "7-Day Review & 24h Peak Vulnerability Profile",
     "options.analyticsSubtitle": "Peak hour over last 7 days: {start}:00–{end}:00 (Blue bars: usage min · Red dots: blocked attempts)",
-    "options.kpiStreak": "🔥 Streak <strong>{n}d</strong> (Best {best}d)",
-    "options.kpiBlocked": "🛡️ 7d Blocked <strong>{n}</strong>",
-    "options.kpiIntent": "✋ Intent Saved <strong>{n}</strong>",
-    "options.kpiStudy": "🎓 7d Study <strong>{n}m</strong>",
+    "options.analyticsSubtitleEmpty": "No monitored usage recorded in the last 7 days yet (Blue bars: usage min · Red dots: blocked attempts)",
+    "options.kpiStreak": "🔥 Streak {n}d (Best {best}d)",
+    "options.kpiBlocked": "🛡️ 7d Blocked {n}",
+    "options.kpiIntent": "✋ Intent Saved {n}",
+    "options.kpiStudy": "🎓 7d Study {n}m",
 
     // Community language packs
     "options.langSectionTitle": "Language & Shareable Community Language Packs",

@@ -25,7 +25,8 @@ const btnExtend = document.getElementById("btn-extend");
 
 const params = new URLSearchParams(location.search);
 const groupId = params.get("group") || "";
-const fromUrl = params.get("from") || "https://www.bilibili.com";
+const rawFromParam = params.get("from") || "";
+const fromUrl = /^https?:\/\//i.test(rawFromParam) ? rawFromParam : "";
 
 let latestStatus = null;
 let lastRenderedLangSig = "";
@@ -101,7 +102,10 @@ function renderPortalLinks(settings, lang) {
       hints.length > 0
         ? tr("blocked.portalEmptyHint", { hints: hints.join(" / ") })
         : tr("blocked.portalNoRules");
-    portalLinksEl.innerHTML = `<span class="portal-empty">${hintText}</span>`;
+    const emptySpan = document.createElement("span");
+    emptySpan.className = "portal-empty";
+    emptySpan.textContent = hintText;
+    portalLinksEl.appendChild(emptySpan);
     return;
   }
 
@@ -177,6 +181,8 @@ function renderStatus() {
     btnBack.style.display = "none";
     btnExtend.style.display = "inline-block";
   } else {
+    const fallbackBack =
+      fromUrl || (activeGroup?.domains?.[0] ? `https://${activeGroup.domains[0]}/` : "");
     lockPillEl.textContent = tr("blocked.pillUnlocked", { name: activeGroup.name });
     lockPillEl.style.background = "#ecfdf5";
     lockPillEl.style.color = PALETTE.safe;
@@ -184,7 +190,7 @@ function renderStatus() {
     countdownLabelEl.textContent = tr("blocked.labelUnlocked");
     countdownValueEl.textContent = formatMMSS(remaining.effectiveRemainingSec);
     countdownValueEl.style.color = PALETTE.safe;
-    btnBack.style.display = "inline-block";
+    btnBack.style.display = fallbackBack ? "inline-block" : "none";
     btnExtend.style.display = "none";
   }
 
@@ -210,7 +216,12 @@ btnOptions.addEventListener("click", () => {
 });
 
 btnBack.addEventListener("click", () => {
-  location.href = /^https?:\/\//i.test(fromUrl) ? fromUrl : "https://www.bilibili.com";
+  const fallbackDomain = latestStatus?.activeGroup?.domains?.[0];
+  const target =
+    fromUrl || (fallbackDomain ? `https://${fallbackDomain}/` : "");
+  if (target) {
+    location.href = target;
+  }
 });
 
 btnExtend.addEventListener("click", async () => {

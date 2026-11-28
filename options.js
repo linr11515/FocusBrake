@@ -113,6 +113,14 @@ function showToast(text) {
   setTimeout(() => toastMsg.classList.remove("show"), 2600);
 }
 
+function appendEmptyRow(container, text) {
+  const li = document.createElement("li");
+  li.className = "item-row";
+  li.style.color = "#9e9e9e";
+  li.textContent = text;
+  container.appendChild(li);
+}
+
 function cloneGroups(groups) {
   return (groups || []).map((g) => ({
     ...g,
@@ -260,7 +268,11 @@ function renderGroups() {
 
     const chipsWrap = card.querySelector(".domain-chips");
     if ((g.domains || []).length === 0) {
-      chipsWrap.innerHTML = `<span style="font-size:11px;color:#9e9e9e;">${tr("options.emptyDomains")}</span>`;
+      const emptySpan = document.createElement("span");
+      emptySpan.style.fontSize = "11px";
+      emptySpan.style.color = "#9e9e9e";
+      emptySpan.textContent = tr("options.emptyDomains");
+      chipsWrap.appendChild(emptySpan);
     } else {
       for (const dom of g.domains) {
         const chip = document.createElement("span");
@@ -346,7 +358,7 @@ function renderWhitelists() {
   listCreator.innerHTML = "";
   const creators = wl.creators || [];
   if (creators.length === 0) {
-    listCreator.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.creatorEmpty")}</li>`;
+    appendEmptyRow(listCreator, tr("options.creatorEmpty"));
   } else {
     for (const c of creators) {
       const adapter = getAdapterById(c.site || "bilibili");
@@ -396,7 +408,7 @@ function renderWhitelists() {
 
   listPartition.innerHTML = "";
   if (wl.partitions.length === 0) {
-    listPartition.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.partEmpty")}</li>`;
+    appendEmptyRow(listPartition, tr("options.partEmpty"));
   } else {
     for (const p of wl.partitions) {
       const li = document.createElement("li");
@@ -418,7 +430,7 @@ function renderWhitelists() {
   // URLs
   listUrl.innerHTML = "";
   if (wl.urls.length === 0) {
-    listUrl.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.urlEmpty")}</li>`;
+    appendEmptyRow(listUrl, tr("options.urlEmpty"));
   } else {
     for (const item of wl.urls) {
       const pattern = typeof item === "string" ? item : item.pattern;
@@ -444,7 +456,7 @@ function renderWhitelists() {
   listKeyword.innerHTML = "";
   const kws = wl.keywords || [];
   if (kws.length === 0) {
-    listKeyword.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.kwEmpty")}</li>`;
+    appendEmptyRow(listKeyword, tr("options.kwEmpty"));
   } else {
     for (const k of kws) {
       const li = document.createElement("li");
@@ -551,7 +563,7 @@ function renderCustomLocales() {
   listCustomLocales.innerHTML = "";
 
   if (entries.length === 0) {
-    listCustomLocales.innerHTML = `<li class="item-row" style="color:#9e9e9e;">${tr("options.langCustomEmpty")}</li>`;
+    appendEmptyRow(listCustomLocales, tr("options.langCustomEmpty"));
     return;
   }
 
@@ -647,18 +659,29 @@ function renderAnalytics() {
   if (!latestStatus) return;
   const { state, settings, nowMs } = latestStatus;
   const agg = aggregateHourlyStats(state, settings, nowMs, 7);
+  const hasAnyActivity =
+    agg.usageMinByHour.some((v) => v > 0) || agg.blockedByHour.some((v) => v > 0);
 
-  analyticsSubtitle.textContent = tr("options.analyticsSubtitle", {
-    start: String(agg.peakHour).padStart(2, "0"),
-    end: String((agg.peakHour + 1) % 24).padStart(2, "0"),
-  });
+  analyticsSubtitle.textContent = hasAnyActivity
+    ? tr("options.analyticsSubtitle", {
+        start: String(agg.peakHour).padStart(2, "0"),
+        end: String((agg.peakHour + 1) % 24).padStart(2, "0"),
+      })
+    : tr("options.analyticsSubtitleEmpty");
 
-  analyticsKpis.innerHTML = `
-    <span class="kpi-pill">${tr("options.kpiStreak", { n: state.streakDays || 0, best: state.bestStreakDays || 0 })}</span>
-    <span class="kpi-pill">${tr("options.kpiBlocked", { n: agg.totalBlocked })}</span>
-    <span class="kpi-pill">${tr("options.kpiIntent", { n: agg.totalIntentSaved })}</span>
-    <span class="kpi-pill">${tr("options.kpiStudy", { n: agg.totalStudyMin })}</span>
-  `;
+  analyticsKpis.innerHTML = "";
+  const kpiTexts = [
+    tr("options.kpiStreak", { n: state.streakDays || 0, best: state.bestStreakDays || 0 }),
+    tr("options.kpiBlocked", { n: agg.totalBlocked }),
+    tr("options.kpiIntent", { n: agg.totalIntentSaved }),
+    tr("options.kpiStudy", { n: agg.totalStudyMin }),
+  ];
+  for (const text of kpiTexts) {
+    const span = document.createElement("span");
+    span.className = "kpi-pill";
+    span.textContent = text;
+    analyticsKpis.appendChild(span);
+  }
 
   const maxMin = Math.max(...agg.usageMinByHour, 10);
   const W = 880;
@@ -733,6 +756,9 @@ async function addWhitelistWithGate(kind, item) {
     renderAll();
     showToast(tr("options.wlAddedToast"));
     return true;
+  }
+  if (resp?.error) {
+    showToast(resp.error);
   }
   return false;
 }

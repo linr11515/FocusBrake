@@ -365,6 +365,17 @@
     const site = siteInfo?.id || "generic";
     const selectors = siteInfo?.domSelectors || null;
 
+    if (isHomepageUrl(url)) {
+      return {
+        url,
+        site,
+        title: document.title || "",
+        creatorId: "",
+        creatorName: "",
+        partition: "",
+      };
+    }
+
     let title = document.title || "";
     let creatorId = "";
     let creatorName = "";

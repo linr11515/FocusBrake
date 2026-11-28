@@ -83,7 +83,7 @@
 ## シナリオプリセットと多言語共有パック
 
 **設定 → シナリオプリセット & 設定バックアップ** で構成をワンクリック切替できます：
-- **研究・受験モード**：動画（Bilibili/YouTube/Douyin）＋ SNS（Xiaohongshu/Zhihu/Weibo/Reddit）、学習ボーナス有効、学術キーワード初期設定。
+- **学習集中モード**：動画（Bilibili/YouTube/Douyin）＋ SNS（Xiaohongshu/Zhihu/Weibo/Reddit）、学習ボーナス有効、学習キーワード初期設定。
 - **開発・ディープワーク**：8〜10分の短い枠＋45分クールダウン（YouTube/Bilibili/Twitch & X/Reddit/Zhihu/V2EX）。
 - **グローバルミニマル**：YouTube / Twitch / TikTok & X / Reddit / Instagram 向けバランス構成。
 

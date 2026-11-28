@@ -11,7 +11,7 @@ export default {
 
   messages: {
     "common.loading": "불러오는 중…",
-    "common.version": "v1.5.0",
+    "common.version": "v1.5.1",
     "common.langAuto": "🌐 자동",
     "common.langSelectTitle": "언어 전환",
     "common.minsUnit": "분",
@@ -96,6 +96,7 @@ export default {
     "err.importNoGroups": "최소 1개 이상의 유효한 사이트 그룹이 포함되어야 합니다",
     "err.localeInvalid": "언어 팩 JSON 형식이 올바르지 않습니다 (meta.code, meta.name, 번역 문자열 필요)",
     "err.localeBuiltinConflict": "\"{code}\" 코드는 기본 내장 언어 코드입니다. \"fr\" 또는 \"{code}-custom\" 등을 사용하세요",
+    "err.homepageUrlWhitelist": "사이트 홈페이지는 단일 페이지 화이트리스트에 추가할 수 없습니다",
 
     // Popup
     "popup.subtitleDefault": "멀티사이트 집중 브레이크",
@@ -133,7 +134,7 @@ export default {
     "popup.wlAddPart": "+ 카테고리 허용",
     "popup.wlAddVideo": "+ 이 동영상 허용",
     "popup.wlAddPage": "+ 이 페이지 허용",
-    "popup.kwPlaceholder": "전체 사이트 제목 키워드 추가 (예: Tutorial / Quantum)",
+    "popup.kwPlaceholder": "전체 사이트 제목 키워드 추가",
     "popup.kwBtn": "+ 키워드",
     "popup.chart7d": "최근 7일",
     "popup.chart24h": "24시간 분포",
@@ -205,7 +206,7 @@ export default {
     "options.creatorNamePlaceholder": "이름 (선택)",
     "options.creatorEmpty": "허용된 크리에이터나 채널이 아직 없습니다",
     "options.creatorInvalid": "유효한 ID / @handle 또는 이름을 입력하세요",
-    "options.partPresetLabel": "학습/연구 카테고리 빠른 토글:",
+    "options.partPresetLabel": "학습/지식 카테고리 빠른 토글:",
     "options.partInputPlaceholder": "Bilibili 카테고리 이름 입력 (예: 科学科普)",
     "options.partAdd": "추가",
     "options.partEmpty": "허용된 카테고리가 없습니다",
@@ -215,7 +216,7 @@ export default {
     "options.urlInvalid": "유효한 동영상 ID 또는 URL을 입력하세요",
     "options.urlEmpty": "허용된 동영상이나 URL이 없습니다",
     "options.kwHint": "페이지 제목에 아래 키워드가 포함되면 모든 감시 사이트에서 시간이 차감되지 않습니다 (대소문자 무관):",
-    "options.kwPlaceholder": "키워드 입력 (예: Quantum / Python / 강의 / 논문)",
+    "options.kwPlaceholder": "키워드 입력 (예: Tutorial / Python / 강의 / 가이드)",
     "options.kwAdd": "추가",
     "options.kwEmpty": "제목 키워드 규칙이 없습니다",
     "options.wlAddedToast": "화이트리스트에 추가됨",
@@ -232,10 +233,11 @@ export default {
     "options.importInvalidJson": "잘못된 JSON 파일입니다",
     "options.analyticsTitle": "7일 리뷰 및 24시간 취약 시간대 분석",
     "options.analyticsSubtitle": "최근 7일 피크 시간대: {start}:00–{end}:00 (파란 막대: 사용 분 · 빨간 점: 차단 횟수)",
-    "options.kpiStreak": "🔥 연속 달성 <strong>{n}일</strong> (최고 {best}일)",
-    "options.kpiBlocked": "🛡️ 7일 차단 <strong>{n}회</strong>",
-    "options.kpiIntent": "✋ 유혹 방어 <strong>{n}회</strong>",
-    "options.kpiStudy": "🎓 7일 학습 <strong>{n}분</strong>",
+    "options.analyticsSubtitleEmpty": "최근 7일간 기록된 사용 내역이 없습니다 (파란 막대: 사용 분 · 빨간 점: 차단 횟수)",
+    "options.kpiStreak": "🔥 연속 달성 {n}일 (최고 {best}일)",
+    "options.kpiBlocked": "🛡️ 7일 차단 {n}회",
+    "options.kpiIntent": "✋ 유혹 방어 {n}회",
+    "options.kpiStudy": "🎓 7일 학습 {n}분",
 
     // Community language packs
     "options.langSectionTitle": "언어 설정 및 공유 가능한 커뮤니티 언어 팩",

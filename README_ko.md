@@ -83,7 +83,7 @@
 ## 시나리오 프리셋 & 공유형 커뮤니티 언어 팩
 
 **설정 → 시나리오 프리셋 & 설정 백업**에서 원클릭으로 구성을 전환할 수 있습니다:
-- **연구·시험 대비**: Bilibili / YouTube / Douyin + Xiaohongshu / Zhihu / Weibo / Reddit, 학습 보너스 활성화 및 학술 키워드 기본 포함.
+- **집중 학습 모드**: Bilibili / YouTube / Douyin + Xiaohongshu / Zhihu / Weibo / Reddit, 학습 보너스 활성화 및 학습 키워드 기본 포함.
 - **개발·딥 워크**: 8~10분 짧은 세션 + 45분 쿨다운 (YouTube / Bilibili / Twitch & X / Reddit / Zhihu / V2EX).
 - **글로벌 미니멀**: YouTube / Twitch / TikTok & X / Reddit / Instagram 중심 구성.
 

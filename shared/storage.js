@@ -1,14 +1,15 @@
-import { DEFAULT_GROUPS, DEFAULT_SETTINGS } from "./constants.js";
-import { isValidLangCode, validateLocalePack } from "./i18n.js";
+import { DEFAULT_GROUP_NAMES, DEFAULT_GROUPS, DEFAULT_SETTINGS } from "./constants.js";
+import { isValidLangCode, pickLocalized, resolveLang, validateLocalePack } from "./i18n.js";
 import { createInitialState, ensureDayConsistency, normalizeDomain } from "./logic.js";
 
 const SETTINGS_KEY = "focusbrake_settings";
 const STATE_KEY = "focusbrake_state";
 const CAPSULE_POS_KEY = "focusbrake_capsule_pos_v2";
 
-function cloneDefaultGroups() {
+function cloneDefaultGroups(lang = "en") {
   return DEFAULT_GROUPS.map((g) => ({
     ...g,
+    name: pickLocalized(DEFAULT_GROUP_NAMES[g.id], lang) || g.name,
     domains: [...g.domains],
   }));
 }
@@ -44,6 +45,10 @@ export function mergeSettings(raw) {
     }));
   }
 
+  const normalizedLang = normalizeLanguageSetting(s.language);
+  const sanitizedCustom = sanitizeCustomLocales(s.customLocales);
+  const resolvedLang = resolveLang(normalizedLang, null, sanitizedCustom);
+
   const groups =
     Array.isArray(s.groups) && s.groups.length > 0
       ? s.groups.map((g, idx) => ({
@@ -57,13 +62,13 @@ export function mergeSettings(raw) {
           dailyLimitMin: Math.max(1, Number(g?.dailyLimitMin) || 45),
           cooldownMin: Math.max(1, Number(g?.cooldownMin) || 30),
         }))
-      : cloneDefaultGroups();
+      : cloneDefaultGroups(resolvedLang);
 
   return {
     ...DEFAULT_SETTINGS,
     ...s,
-    language: normalizeLanguageSetting(s.language),
-    customLocales: sanitizeCustomLocales(s.customLocales),
+    language: normalizedLang,
+    customLocales: sanitizedCustom,
     groups,
     whitelist: {
       creators,

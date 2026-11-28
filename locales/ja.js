@@ -11,7 +11,7 @@ export default {
 
   messages: {
     "common.loading": "読み込み中…",
-    "common.version": "v1.5.0",
+    "common.version": "v1.5.1",
     "common.langAuto": "🌐 自動",
     "common.langSelectTitle": "表示言語を切り替え",
     "common.minsUnit": "分",
@@ -96,6 +96,7 @@ export default {
     "err.importNoGroups": "有効なサイトグループを1つ以上含める必要があります",
     "err.localeInvalid": "言語パック JSON が無効です（meta.code・meta.name・翻訳辞書が必要です）",
     "err.localeBuiltinConflict": "コード「{code}」は組み込み言語の予約コードです。「fr」や「{code}-custom」等を使用してください",
+    "err.homepageUrlWhitelist": "サイトのトップページ自体は単一ページ許可リストに追加できません",
 
     // Popup
     "popup.subtitleDefault": "マルチサイト集中ブレーキ",
@@ -133,7 +134,7 @@ export default {
     "popup.wlAddPart": "+ カテゴリを許可",
     "popup.wlAddVideo": "+ この動画を許可",
     "popup.wlAddPage": "+ このページを許可",
-    "popup.kwPlaceholder": "全サイトタイトル用キーワードを追加（例：Tutorial）",
+    "popup.kwPlaceholder": "全サイト共通タイトルキーワードを追加",
     "popup.kwBtn": "+ キーワード",
     "popup.chart7d": "直近7日間",
     "popup.chart24h": "24時間分布",
@@ -215,7 +216,7 @@ export default {
     "options.urlInvalid": "有効な動画IDまたはURLを入力してください",
     "options.urlEmpty": "許可URLはまだ登録されていません",
     "options.kwHint": "ページタイトルに以下のキーワードが含まれる場合、全サイトで無計測許可されます（大小文字区別なし）：",
-    "options.kwPlaceholder": "キーワード入力（例：Quantum / Python / 講義 / 論文）",
+    "options.kwPlaceholder": "キーワード入力（例：Tutorial / Python / 講座 / 入門）",
     "options.kwAdd": "追加",
     "options.kwEmpty": "タイトルキーワードはまだ登録されていません",
     "options.wlAddedToast": "ホワイトリストに追加しました",
@@ -232,10 +233,11 @@ export default {
     "options.importInvalidJson": "JSON ファイルの形式が無効です",
     "options.analyticsTitle": "7日間レビュー・24時間ピーク時間帯分析",
     "options.analyticsSubtitle": "直近7日のピーク：{start}:00–{end}:00（青棒：利用分・赤点：ブロック回数）",
-    "options.kpiStreak": "🔥 連続達成 <strong>{n}日</strong>（最高 {best}日）",
-    "options.kpiBlocked": "🛡️ 7日ブロック <strong>{n}回</strong>",
-    "options.kpiIntent": "✋ 意図回避 <strong>{n}回</strong>",
-    "options.kpiStudy": "🎓 7日学習 <strong>{n}分</strong>",
+    "options.analyticsSubtitleEmpty": "直近7日間の記録はまだありません（青棒：利用分・赤点：ブロック回数）",
+    "options.kpiStreak": "🔥 連続達成 {n}日（最高 {best}日）",
+    "options.kpiBlocked": "🛡️ 7日ブロック {n}回",
+    "options.kpiIntent": "✋ 意図回避 {n}回",
+    "options.kpiStudy": "🎓 7日学習 {n}分",
 
     // Community language packs
     "options.langSectionTitle": "表示言語＆コミュニティ言語パック共有",

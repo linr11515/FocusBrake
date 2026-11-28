@@ -58,6 +58,21 @@ export const SITE_SEARCH_TEMPLATES = {
   "news.ycombinator.com": "https://hn.algolia.com/?q={q}",
 };
 
+export const DEFAULT_GROUP_NAMES = {
+  video: {
+    en: "🎬 Video & Streams",
+    zh: "🎬 视频娱乐组",
+    ja: "🎬 動画・配信",
+    ko: "🎬 동영상·스트리밍",
+  },
+  social: {
+    en: "💬 Social & Feeds",
+    zh: "💬 社区摸鱼组",
+    ja: "💬 SNS・コミュニティ",
+    ko: "💬 SNS·커뮤니티",
+  },
+};
+
 export const DEFAULT_GROUPS = [
   {
     id: "video",
@@ -107,14 +122,14 @@ export const DEFAULT_SETTINGS = {
 
 export const SCENARIO_PRESETS = [
   {
-    id: "grad_research",
-    badge: { en: "Academic", zh: "学术冲刺", ja: "学術・研究", ko: "학술·연구" },
-    name: { en: "Grad & Research", zh: "科研 / 考研模式", ja: "研究・試験集中", ko: "연구 / 시험 집중" },
+    id: "focus_study",
+    badge: { en: "Study", zh: "学习专注", ja: "学習集中", ko: "학습 집중" },
+    name: { en: "Focus & Study", zh: "专注学习模式", ja: "学習集中モード", ko: "집중 학습 모드" },
     desc: {
-      en: "Strict quotas for video & feeds + Study-to-Earn enabled (30m -> +5m) & research keywords.",
-      zh: "适度放宽视频查资料、收紧社区摸鱼，开启学习抵扣（30m 换 +5m）并预设科研关键词。",
-      ja: "学習向け動画や論文検索に配慮しつつSNSを制限。学習ボーナス（30分→+5分）有効。",
-      ko: "연구 영상은 배려하고 SNS를 엄격 제한. 학습 보상(30분→+5분) 및 연구 키워드 자동 활성화.",
+      en: "Balanced quotas for video & feeds + Study-to-Earn enabled (30m -> +5m) & learning keywords.",
+      zh: "适度放宽视频查资料、收紧社区摸鱼，开启学习抵扣（30m 换 +5m）并预设常见学习关键词。",
+      ja: "学習向け動画に配慮しつつSNSを制限。学習ボーナス（30分→+5分）と学習キーワードを有効化。",
+      ko: "학습 영상은 배려하고 SNS를 엄격 제한. 학습 보상(30분→+5분) 및 학습 키워드 자동 활성화.",
     },
     groups: [
       {
@@ -146,7 +161,7 @@ export const SCENARIO_PRESETS = [
       rewardMinutesPerUnit: 5,
       maxDailyStudyRewardMin: 15,
     },
-    suggestedKeywords: ["Lecture", "Tutorial", "Paper", "Quantum", "公开课", "论文"],
+    suggestedKeywords: ["Tutorial", "Course", "Lecture", "Documentation", "教程", "公开课"],
   },
   {
     id: "deep_work",

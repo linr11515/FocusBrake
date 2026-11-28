@@ -40,6 +40,8 @@ async function loadPlaywright() {
 
 async function runE2E() {
   const { chromium } = await loadPlaywright();
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
+  const expectedVerTag = `v${manifest.version}`;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "focusbrake-e2e-"));
   const userDataDir = path.join(tmpDir, "profile");
   const packPath = path.join(tmpDir, "fr-pack.json");
@@ -102,7 +104,7 @@ async function runE2E() {
     });
 
     const verText = await popup.locator(".ver-tag").textContent();
-    assert.equal(verText?.trim(), "v1.5.0");
+    assert.equal(verText?.trim(), expectedVerTag);
     assert.equal(await popup.locator("#hero-ring-svg").count(), 1);
     assert.equal(await popup.locator(".insight-icon").count(), 3);
 
@@ -163,9 +165,9 @@ async function runE2E() {
     await context.route("https://www.zhihu.com/**", async (route) => {
       const url = route.request().url();
       const body = url.includes("/question/")
-        ? `<!doctype html><html><head><title>Quantum Sensing Notes - 知乎</title></head><body>
-             <h1 class="QuestionHeader-title">Quantum Sensing Notes</h1>
-             <div class="AuthorInfo-head"><a class="UserLink-link" href="/people/alice-nv">AliceNV</a></div>
+        ? `<!doctype html><html><head><title>TypeScript Generics Guide - 知乎</title></head><body>
+             <h1 class="QuestionHeader-title">TypeScript Generics Guide</h1>
+             <div class="AuthorInfo-head"><a class="UserLink-link" href="/people/dev-studio">DevStudio</a></div>
            </body></html>`
         : `<!doctype html><html><head><title>知乎 - 首页</title></head><body><h1>Zhihu Home</h1></body></html>`;
       await route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body });
@@ -207,8 +209,8 @@ async function runE2E() {
       return (
         resp?.ok &&
         resp?.status?.siteInfo?.id === "zhihu" &&
-        resp?.status?.currentTabMeta?.creatorId === "alice-nv" &&
-        resp?.status?.currentTabMeta?.creatorName === "AliceNV"
+        resp?.status?.currentTabMeta?.creatorId === "dev-studio" &&
+        resp?.status?.currentTabMeta?.creatorName === "DevStudio"
       );
     });
 

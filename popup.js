@@ -120,19 +120,42 @@ function syncStaticI18n(lang) {
   populateLangSelect(langSelect, langSetting, lang, custom);
 }
 
-function render7DayChart(history, settings, nowMs, lang) {
+function setLegendLine(text) {
+  chartLegendEl.innerHTML = "";
+  const line = document.createElement("i");
+  line.className = "legend-line";
+  chartLegendEl.appendChild(line);
+  chartLegendEl.appendChild(document.createTextNode(text));
+}
+
+function setLegend24h(timeLabel, blockedLabel) {
+  chartLegendEl.innerHTML = "";
+  const sq = document.createElement("span");
+  sq.style.color = PALETTE.primary;
+  sq.style.fontWeight = "700";
+  sq.textContent = "■";
+  const dot = document.createElement("span");
+  dot.style.color = "#DC2626";
+  dot.style.fontWeight = "700";
+  dot.style.marginLeft = "4px";
+  dot.textContent = "●";
+  chartLegendEl.appendChild(sq);
+  chartLegendEl.appendChild(document.createTextNode(timeLabel));
+  chartLegendEl.appendChild(document.createTextNode(" "));
+  chartLegendEl.appendChild(dot);
+  chartLegendEl.appendChild(document.createTextNode(blockedLabel));
+}
+
+function render7DayChart(history, settings, nowMs, lang, compact = false) {
   const custom = customLocalesMap();
   const totalDailyCap =
     (settings.groups || [])
       .filter((g) => g.enabled !== false)
       .reduce((acc, g) => acc + Number(g.dailyLimitMin || 0), 0) || 45;
 
-  chartLegendEl.innerHTML = `<i class="legend-line"></i>${t(
-    "popup.chartLegend7d",
-    { min: totalDailyCap },
-    lang,
-    custom
-  )}`;
+  setLegendLine(
+    t("popup.chartLegend7d", { min: totalDailyCap }, lang, custom)
+  );
   chartNoteEl.style.display = "none";
 
   const keys = getLastNDaysKeys(nowMs, settings.resetHour, 7);
@@ -144,11 +167,11 @@ function render7DayChart(history, settings, nowMs, lang) {
     : Math.max(totalDailyCap * 1.15, peakMin * 1.12, 16);
 
   const W = 326;
-  const H = 114;
+  const H = compact ? 74 : 112;
   const padL = 8;
   const padR = 8;
-  const padT = 20;
-  const padB = 22;
+  const padT = compact ? 15 : 20;
+  const padB = compact ? 17 : 22;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const step = plotW / keys.length;
@@ -206,28 +229,21 @@ function render7DayChart(history, settings, nowMs, lang) {
   `;
 }
 
-function render24hChart(state, settings, nowMs, lang) {
+function render24hChart(state, settings, nowMs, lang, compact = false) {
   const custom = customLocalesMap();
-  chartLegendEl.innerHTML = `<span style="color:${PALETTE.primary};font-weight:700;">■</span>${t(
-    "popup.chartLegendTime",
-    {},
-    lang,
-    custom
-  )} <span style="color:#DC2626;font-weight:700;margin-left:4px;">●</span>${t(
-    "popup.chartLegendBlocked",
-    {},
-    lang,
-    custom
-  )}`;
+  setLegend24h(
+    t("popup.chartLegendTime", {}, lang, custom),
+    t("popup.chartLegendBlocked", {}, lang, custom)
+  );
   const agg = aggregateHourlyStats(state, settings, nowMs, 7);
   const maxMin = Math.max(...agg.usageMinByHour, 10);
 
   const W = 326;
-  const H = 104;
+  const H = compact ? 70 : 104;
   const padL = 6;
   const padR = 6;
-  const padT = 14;
-  const padB = 20;
+  const padT = compact ? 11 : 14;
+  const padB = compact ? 16 : 20;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const step = plotW / 24;
@@ -464,8 +480,15 @@ function renderStatus() {
     updateHeroRing(remaining.effectiveRemainingSec / Math.max(1, activeBudgetSec), ringColor);
   }
 
-  // Current monitored site quick whitelist
-  if (currentTabMeta && currentTabMeta.url && currentMatchedGroupId) {
+  // Current monitored site quick whitelist (hidden on homepage feeds to prevent accidental whole-site whitelisting)
+  const showQuickWl = Boolean(
+    currentTabMeta &&
+      currentTabMeta.url &&
+      currentMatchedGroupId &&
+      !latestStatus.isCurrentPageHomepage
+  );
+  document.body.classList.toggle("has-quick-wl", showQuickWl);
+  if (showQuickWl) {
     quickWlCard.style.display = "block";
     metaTitleEl.textContent = currentTabMeta.title || currentTabMeta.url;
     const site = currentTabMeta.site || "generic";
@@ -516,9 +539,9 @@ function renderStatus() {
   }
 
   if (activeChartMode === "24h") {
-    render24hChart(state, settings, nowMs, lang);
+    render24hChart(state, settings, nowMs, lang, showQuickWl);
   } else {
-    render7DayChart(state.history, settings, nowMs, lang);
+    render7DayChart(state.history, settings, nowMs, lang, showQuickWl);
   }
 }
 

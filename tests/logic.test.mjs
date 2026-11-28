@@ -179,12 +179,12 @@ function testAdapterSingleSourceOfTruthContracts() {
       creators: [
         { site: "youtube", id: "@3blue1brown", name: "3Blue1Brown" },
         { site: "youtube", id: "@3blue1brown", name: "3Blue1Brown Duplicate" },
-        { site: "zhihu", id: "column:quantum", name: "Quantum Col" },
+        { site: "zhihu", id: "column:webdev", name: "WebDev Col" },
       ],
       urls: [
         "BV1xx411c7mD",
         { pattern: "yt:aircAruvnKk", label: "Deep Learning" },
-        { pattern: "arxiv.org/list/quant-ph/new", label: "arXiv quant-ph" },
+        { pattern: "developer.mozilla.org/en-US/docs/Web", label: "MDN Web Docs" },
       ],
     },
     "ja",
@@ -193,10 +193,10 @@ function testAdapterSingleSourceOfTruthContracts() {
   assert.equal(portalLinks.length, 5);
   assert.equal(portalLinks[0].href, "https://www.youtube.com/@3blue1brown");
   assert.ok(portalLinks[0].label.includes("3Blue1Brown"));
-  assert.equal(portalLinks[1].href, "https://zhuanlan.zhihu.com/quantum");
+  assert.equal(portalLinks[1].href, "https://zhuanlan.zhihu.com/webdev");
   assert.equal(portalLinks[2].href, "https://www.bilibili.com/video/BV1xx411c7mD");
   assert.equal(portalLinks[3].href, "https://www.youtube.com/watch?v=aircAruvnKk");
-  assert.equal(portalLinks[4].href, "https://arxiv.org/list/quant-ph/new");
+  assert.equal(portalLinks[4].href, "https://developer.mozilla.org/en-US/docs/Web");
 }
 
 function testDomainAndGroupMatching() {
@@ -213,7 +213,7 @@ function testDomainAndGroupMatching() {
   assert.equal(ytGroup?.id, "video");
   const xhsGroup = findMatchingGroup("https://www.xiaohongshu.com/explore", s.groups);
   assert.equal(xhsGroup?.id, "social");
-  assert.equal(findMatchingGroup("https://scholar.google.com/", s.groups), null);
+  assert.equal(findMatchingGroup("https://docs.python.org/", s.groups), null);
 
   const patterns = getAllMonitoredMatchPatterns(s.groups);
   assert.ok(patterns.includes("*://bilibili.com/*"));
@@ -229,7 +229,7 @@ function testAllFourteenSiteAdapters() {
   assert.equal(detectSiteAdapter("https://youtu.be/aircAruvnKk"), "youtube");
   assert.equal(detectSiteAdapter("https://x.com/karpathy"), "x");
   assert.equal(detectSiteAdapter("https://twitter.com/karpathy/status/123"), "x");
-  assert.equal(detectSiteAdapter("https://www.reddit.com/r/AskPhysics/comments/abc"), "reddit");
+  assert.equal(detectSiteAdapter("https://www.reddit.com/r/learnprogramming/comments/abc"), "reddit");
   assert.equal(detectSiteAdapter("https://www.douyin.com/user/MS4wLjABAAAA123"), "douyin");
   assert.equal(detectSiteAdapter("https://www.xiaohongshu.com/user/profile/5a1b2c3d"), "xiaohongshu");
   assert.equal(detectSiteAdapter("https://www.zhihu.com/question/123"), "zhihu");
@@ -239,7 +239,7 @@ function testAllFourteenSiteAdapters() {
   assert.equal(detectSiteAdapter("https://www.tiktok.com/@3blue1brown"), "tiktok");
   assert.equal(detectSiteAdapter("https://www.instagram.com/nasa/"), "instagram");
   assert.equal(detectSiteAdapter("https://www.twitch.tv/theprimeagen"), "twitch");
-  assert.equal(detectSiteAdapter("https://www.facebook.com/groups/physics"), "facebook");
+  assert.equal(detectSiteAdapter("https://www.facebook.com/groups/webdev"), "facebook");
   assert.equal(detectSiteAdapter("https://news.ycombinator.com/item?id=999"), "hackernews");
   assert.equal(detectSiteAdapter("https://v2ex.com/t/12345"), "generic");
 
@@ -253,7 +253,7 @@ function testAllFourteenSiteAdapters() {
   assert.equal(isSiteHomepageUrl("https://x.com/karpathy"), false);
   assert.equal(isSiteHomepageUrl("https://www.reddit.com/r/popular"), true);
   assert.equal(isSiteHomepageUrl("https://www.reddit.com/r/all"), true);
-  assert.equal(isSiteHomepageUrl("https://www.reddit.com/r/AskPhysics/"), false);
+  assert.equal(isSiteHomepageUrl("https://www.reddit.com/r/learnprogramming/"), false);
   assert.equal(isSiteHomepageUrl("https://www.douyin.com/discover"), true);
   assert.equal(isSiteHomepageUrl("https://www.xiaohongshu.com/explore"), true);
   assert.equal(isSiteHomepageUrl("https://www.zhihu.com/hot"), true);
@@ -267,18 +267,18 @@ function testAllFourteenSiteAdapters() {
   assert.equal(isSiteHomepageUrl("https://www.twitch.tv/directory/following"), true);
   assert.equal(isSiteHomepageUrl("https://www.twitch.tv/theprimeagen"), false);
   assert.equal(isSiteHomepageUrl("https://www.facebook.com/watch"), true);
-  assert.equal(isSiteHomepageUrl("https://www.facebook.com/groups/physics"), false);
+  assert.equal(isSiteHomepageUrl("https://www.facebook.com/groups/webdev"), false);
   assert.equal(isSiteHomepageUrl("https://news.ycombinator.com/news"), true);
   assert.equal(isSiteHomepageUrl("https://news.ycombinator.com/item?id=999"), false);
 
   // Search URLs
   assert.equal(
-    buildSiteSearchUrl("https://x.com/home", "quantum"),
-    "https://x.com/search?q=quantum"
+    buildSiteSearchUrl("https://x.com/home", "typescript"),
+    "https://x.com/search?q=typescript"
   );
   assert.equal(
-    buildSiteSearchUrl("https://www.reddit.com/", "nv center"),
-    "https://www.reddit.com/search/?q=nv%20center"
+    buildSiteSearchUrl("https://www.reddit.com/", "web basics"),
+    "https://www.reddit.com/search/?q=web%20basics"
   );
   assert.equal(
     buildSiteSearchUrl("https://news.ycombinator.com/", "focus"),
@@ -301,11 +301,11 @@ function testAllFourteenSiteAdapters() {
     "https://x.com/karpathy"
   );
 
-  const redditAdapter = getAdapterForUrl("https://www.reddit.com/r/AskPhysics");
-  assert.equal(redditAdapter.normalizeCreatorId("AskPhysics"), "r/askphysics");
+  const redditAdapter = getAdapterForUrl("https://www.reddit.com/r/learnprogramming");
+  assert.equal(redditAdapter.normalizeCreatorId("learnprogramming"), "r/learnprogramming");
   assert.equal(
-    buildCreatorPortalLink({ site: "reddit", id: "r/askphysics", name: "r/AskPhysics" }).href,
-    "https://www.reddit.com/r/askphysics/"
+    buildCreatorPortalLink({ site: "reddit", id: "r/learnprogramming", name: "r/learnprogramming" }).href,
+    "https://www.reddit.com/r/learnprogramming/"
   );
 
   const dyAdapter = getAdapterForUrl("https://www.douyin.com/");
@@ -332,7 +332,7 @@ function testAllFourteenSiteAdapters() {
   assert.equal(ksAdapter.normalizeCreatorId("https://www.kuaishou.com/profile/ks777"), "ks777");
 
   const ttAdapter = getAdapterForUrl("https://www.tiktok.com/");
-  assert.equal(ttAdapter.normalizeCreatorId("https://www.tiktok.com/@PhysicsLab"), "@physicslab");
+  assert.equal(ttAdapter.normalizeCreatorId("https://www.tiktok.com/@CodeLab"), "@codelab");
 
   const igAdapter = getAdapterForUrl("https://www.instagram.com/");
   assert.equal(igAdapter.normalizeCreatorId("https://www.instagram.com/NASA/"), "@nasa");
@@ -341,7 +341,7 @@ function testAllFourteenSiteAdapters() {
   assert.equal(twAdapter.normalizeCreatorId("https://www.twitch.tv/ThePrimeagen"), "theprimeagen");
 
   const fbAdapter = getAdapterForUrl("https://www.facebook.com/");
-  assert.equal(fbAdapter.normalizeCreatorId("https://www.facebook.com/groups/QuantumOptics"), "group:quantumoptics");
+  assert.equal(fbAdapter.normalizeCreatorId("https://www.facebook.com/groups/FrontendTips"), "group:frontendtips");
 
   const hnAdapter = getAdapterForUrl("https://news.ycombinator.com/");
   assert.equal(hnAdapter.normalizeCreatorId("https://news.ycombinator.com/user?id=PG"), "pg");
@@ -353,25 +353,25 @@ function testWhitelistAllAdapters() {
       { site: "bilibili", id: "946974", name: "毕导" },
       { site: "youtube", id: "@3blue1brown", name: "3Blue1Brown" },
       { site: "x", id: "@karpathy", name: "Karpathy" },
-      { site: "reddit", id: "r/askphysics", name: "r/AskPhysics" },
+      { site: "reddit", id: "r/learnprogramming", name: "r/learnprogramming" },
       { site: "douyin", id: "sec_sci", name: "科普号" },
-      { site: "xiaohongshu", id: "xhs_prof", name: "科研笔记" },
+      { site: "xiaohongshu", id: "xhs_prof", name: "学习笔记" },
       { site: "zhihu", id: "zhangsan", name: "张三" },
-      { site: "weibo", id: "7654321", name: "科研君" },
-      { site: "kuaishou", id: "ks777", name: "物理实验" },
-      { site: "tiktok", id: "@physicslab", name: "PhysicsLab" },
+      { site: "weibo", id: "7654321", name: "教程君" },
+      { site: "kuaishou", id: "ks777", name: "编程实验" },
+      { site: "tiktok", id: "@codelab", name: "CodeLab" },
       { site: "instagram", id: "@nasa", name: "NASA" },
       { site: "twitch", id: "theprimeagen", name: "ThePrimeagen" },
-      { site: "facebook", id: "group:quantumoptics", name: "Quantum Optics" },
+      { site: "facebook", id: "group:frontendtips", name: "Frontend Tips" },
       { site: "hackernews", id: "pg", name: "pg" },
     ],
     partitions: ["知识", "科学科普"],
     urls: [
-      { pattern: "BV1xx411c7mD", label: "Quantum" },
+      { pattern: "BV1xx411c7mD", label: "Tutorial" },
       { pattern: "yt:aircAruvnKk", label: "Neural Nets" },
-      { pattern: "zhihu.com/column/quantum", label: "Zhihu Column" },
+      { pattern: "zhihu.com/column/webdev", label: "Zhihu Column" },
     ],
-    keywords: ["Quantum", "论文"],
+    keywords: ["Tutorial", "教程"],
   };
 
   assert.equal(
@@ -393,7 +393,7 @@ function testWhitelistAllAdapters() {
     false
   );
   assert.equal(
-    matchWhitelist({ site: "reddit", url: "https://www.reddit.com/r/AskPhysics/comments/123" }, wl, "en").matched,
+    matchWhitelist({ site: "reddit", url: "https://www.reddit.com/r/learnprogramming/comments/123" }, wl, "en").matched,
     true
   );
   assert.equal(
@@ -402,7 +402,7 @@ function testWhitelistAllAdapters() {
   );
   assert.equal(
     matchWhitelist(
-      { site: "xiaohongshu", creatorName: "科研笔记", url: "https://www.xiaohongshu.com/explore/abc" },
+      { site: "xiaohongshu", creatorName: "学习笔记", url: "https://www.xiaohongshu.com/explore/abc" },
       wl,
       "en"
     ).matched,
@@ -422,7 +422,7 @@ function testWhitelistAllAdapters() {
     true
   );
   assert.equal(
-    matchWhitelist({ site: "tiktok", url: "https://www.tiktok.com/@physicslab/video/1" }, wl, "en").matched,
+    matchWhitelist({ site: "tiktok", url: "https://www.tiktok.com/@codelab/video/1" }, wl, "en").matched,
     true
   );
   assert.equal(
@@ -434,7 +434,7 @@ function testWhitelistAllAdapters() {
     true
   );
   assert.equal(
-    matchWhitelist({ site: "facebook", url: "https://www.facebook.com/groups/quantumoptics" }, wl, "en").matched,
+    matchWhitelist({ site: "facebook", url: "https://www.facebook.com/groups/frontendtips" }, wl, "en").matched,
     true
   );
   assert.equal(
@@ -442,7 +442,7 @@ function testWhitelistAllAdapters() {
     true
   );
   assert.equal(
-    matchWhitelist({ site: "generic", title: "NV Center Quantum Optics", url: "https://v2ex.com/t/1" }, wl, "zh")
+    matchWhitelist({ site: "generic", title: "Web Dev Tutorial Series", url: "https://v2ex.com/t/1" }, wl, "zh")
       .type,
     "keyword"
   );
@@ -574,6 +574,11 @@ function testPresetsImportValidationAndRelaxChecks() {
 
   // Scenario preset preserves existing whitelist keywords while merging suggested ones
   base.whitelist.keywords = ["MyCustomKeyword"];
+  const studyPreset = applyScenarioPreset(base, "focus_study", "en");
+  assert.ok(studyPreset);
+  assert.ok(studyPreset.whitelist.keywords.includes("Tutorial"));
+  assert.ok(studyPreset.whitelist.keywords.includes("Course"));
+
   const presetApplied = applyScenarioPreset(base, "deep_work", "en");
   assert.equal(presetApplied.groups.length, 2);
   assert.ok(presetApplied.groups[1].domains.includes("x.com"));
@@ -590,7 +595,7 @@ function testPresetsImportValidationAndRelaxChecks() {
         resetHour: 99,
         graceSeconds: 1,
         groups: [{ id: "g1", name: "Study", domains: ["https://www.X.com/home", "bad domain"] }],
-        whitelist: { keywords: ["Quantum", ""] },
+        whitelist: { keywords: ["Tutorial", ""] },
       },
     },
     "en"
@@ -599,7 +604,7 @@ function testPresetsImportValidationAndRelaxChecks() {
   assert.equal(validWrap.settings.resetHour, 23);
   assert.equal(validWrap.settings.graceSeconds, 3);
   assert.deepEqual(validWrap.settings.groups[0].domains, ["x.com"]);
-  assert.deepEqual(validWrap.settings.whitelist.keywords, ["Quantum"]);
+  assert.deepEqual(validWrap.settings.whitelist.keywords, ["Tutorial"]);
 }
 
 testI18nParity();
