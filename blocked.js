@@ -14,6 +14,7 @@ const btnBack = document.getElementById("btn-back");
 const btnExtend = document.getElementById("btn-extend");
 
 const params = new URLSearchParams(location.search);
+const groupId = params.get("group") || "";
 const fromUrl = params.get("from") || "https://www.bilibili.com";
 
 let latestStatus = null;
@@ -30,23 +31,27 @@ function renderPortalLinks(settings) {
   portalLinksEl.innerHTML = "";
   const items = [];
 
-  for (const u of settings.whitelist.upIds || []) {
-    if (u.uid) {
+  for (const c of settings.whitelist?.creators || []) {
+    if (c.site === "youtube" && c.id) {
       items.push({
-        label: `UP：${u.name || u.uid}`,
-        href: `https://space.bilibili.com/${encodeURIComponent(u.uid)}`,
+        label: `YT：${c.name || c.id}`,
+        href: `https://www.youtube.com/${c.id.startsWith("@") ? c.id : `@${c.id}`}`,
+      });
+    } else if (c.id) {
+      items.push({
+        label: `UP：${c.name || c.id}`,
+        href: `https://space.bilibili.com/${encodeURIComponent(c.id)}`,
       });
     }
   }
 
-  for (const item of settings.whitelist.urls || []) {
+  for (const item of settings.whitelist?.urls || []) {
     const pattern = typeof item === "string" ? item : item.pattern;
     const label = typeof item === "string" ? item : item.label || item.pattern;
     if (/^BV[0-9A-Za-z]+$/i.test(pattern)) {
-      items.push({
-        label: `视频：${label}`,
-        href: `https://www.bilibili.com/video/${pattern}`,
-      });
+      items.push({ label: `B站视频：${label}`, href: `https://www.bilibili.com/video/${pattern}` });
+    } else if (/^yt:/i.test(pattern)) {
+      items.push({ label: `YT视频：${label}`, href: `https://www.youtube.com/watch?v=${pattern.slice(3)}` });
     } else if (pattern) {
       const href = /^https?:\/\//i.test(pattern) ? pattern : `https://${pattern}`;
       items.push({ label: `链接：${label}`, href });
@@ -54,12 +59,16 @@ function renderPortalLinks(settings) {
   }
 
   if (items.length === 0) {
-    const parts = settings.whitelist.partitions || [];
-    const hint =
-      parts.length > 0
-        ? `你已设置白名单分区（${parts.join("、")}），直接访问对应学习视频链接即可免计时放行。`
-        : "暂未配置 UP 主或单视频白名单，可在设置中添加常用的学习 UP 主。";
-    portalLinksEl.innerHTML = `<span class="portal-empty">${hint}</span>`;
+    const parts = settings.whitelist?.partitions || [];
+    const kws = settings.whitelist?.keywords || [];
+    const hints = [];
+    if (parts.length > 0) hints.push(`白名单分区（${parts.join("、")}）`);
+    if (kws.length > 0) hints.push(`白名单关键词（${kws.join("、")}）`);
+    const hintText =
+      hints.length > 0
+        ? `你已配置 ${hints.join("和")}，直接访问匹配的学习页面即可免计时放行。`
+        : "暂未配置 UP 主 / 频道或单视频白名单，可在设置中添加常用的学习主页。";
+    portalLinksEl.innerHTML = `<span class="portal-empty">${hintText}</span>`;
     return;
   }
 
@@ -74,45 +83,47 @@ function renderPortalLinks(settings) {
 
 function renderStatus() {
   if (!latestStatus) return;
-  const { nowMs, state, settings, remaining, nextResetAt } = latestStatus;
+  const { nowMs, state, settings, activeGroup, activeGroupState: gs, remaining, nextResetAt } = latestStatus;
+  if (!activeGroup || !gs) return;
 
-  const dailyUsedMin = (state.dailyUsedSec / 60).toFixed(1);
+  const dailyUsedMin = (gs.dailyUsedSec / 60).toFixed(1);
   const dailyBudgetMin =
-    settings.dailyLimitMin + (state.dailyBonusMin || 0) + (state.studyRewardMinToday || 0);
-  usageSummaryEl.textContent = `今日累计已刷 ${dailyUsedMin} / ${dailyBudgetMin} 分钟（每天 ${String(
+    activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0);
+  usageSummaryEl.textContent = `${activeGroup.name} · 今日累计已用 ${dailyUsedMin} / ${dailyBudgetMin} 分钟（每天 ${String(
     settings.resetHour
   ).padStart(2, "0")}:00 重置）`;
+
   const studyHint = settings.studyRewardEnabled
-    ? ` · 看白名单学习视频每 ${settings.studyMinutesPerReward} 分钟可奖励 +${settings.rewardMinutesPerUnit} 分钟`
+    ? ` · 看白名单学习内容每 ${settings.studyMinutesPerReward} 分钟可奖励 +${settings.rewardMinutesPerUnit} 分钟`
     : "";
-  streakSummaryEl.textContent = `🛡️ 今日已拦截 ${state.blockedAttemptsToday || 0} 次冲动访问 · 🔥 连续自律 ${
+  streakSummaryEl.textContent = `🛡️ 本组今日已拦截 ${gs.blockedAttemptsToday || 0} 次冲动访问 · 🔥 连续自律 ${
     state.streakDays || 0
   } 天${studyHint}`;
 
   const extLeft = Math.max(0, settings.dailyMaxExtensions - state.extensionsUsedToday);
   btnExtend.textContent = `申请临时续命 +${settings.extendMinutes}m（今日剩余 ${extLeft} 次）`;
-  btnExtend.disabled = extLeft <= 0 || state.lockMode === "none";
+  btnExtend.disabled = extLeft <= 0 || gs.lockMode === "none";
 
-  if (state.lockMode === "cooldown") {
-    lockPillEl.textContent = `单次 ${settings.sessionLimitMin} 分钟已到 · 冷却中`;
+  if (gs.lockMode === "cooldown") {
+    lockPillEl.textContent = `${activeGroup.name} · 单次 ${activeGroup.sessionLimitMin} 分钟已到 · 冷却中`;
     lockPillEl.style.background = "#fef2f2";
     lockPillEl.style.color = PALETTE.urgent;
-    lockTitleEl.textContent = "先离开 B 站休息一下，让大脑切换回专注状态";
-    countdownLabelEl.textContent = "距离本轮冷却结束";
+    lockTitleEl.textContent = "先离开受控网站休息一下，让大脑切换回专注状态";
+    countdownLabelEl.textContent = "距离本组冷却结束";
     countdownValueEl.textContent = formatMMSS(remaining.cooldownRemainingSec);
     countdownValueEl.style.color = PALETTE.urgent;
     btnBack.style.display = "none";
-  } else if (state.lockMode === "daily") {
-    lockPillEl.textContent = "今日总额度已用完";
+  } else if (gs.lockMode === "daily") {
+    lockPillEl.textContent = `${activeGroup.name} · 今日总额度已用完`;
     lockPillEl.style.background = "#fef2f2";
     lockPillEl.style.color = PALETTE.urgent;
-    lockTitleEl.textContent = "今天的 B 站娱乐时间已到上限，明天再继续吧";
+    lockTitleEl.textContent = "该分组今天的娱乐时间已到上限，明天再继续吧";
     countdownLabelEl.textContent = `距离下次 ${String(settings.resetHour).padStart(2, "0")}:00 重置`;
     countdownValueEl.textContent = formatHHMMSS(Math.max(0, Math.ceil((nextResetAt - nowMs) / 1000)));
     countdownValueEl.style.color = PALETTE.urgent;
     btnBack.style.display = "none";
   } else {
-    lockPillEl.textContent = "限制已解除";
+    lockPillEl.textContent = `${activeGroup.name} · 限制已解除`;
     lockPillEl.style.background = "#ecfdf5";
     lockPillEl.style.color = PALETTE.safe;
     lockTitleEl.textContent = "冷却已结束或额度已恢复，可以正常访问";
@@ -131,23 +142,22 @@ btnOptions.addEventListener("click", () => {
 });
 
 btnBack.addEventListener("click", () => {
-  location.href = /^https?:\/\/([a-z0-9-]+\.)?bilibili\.com\//i.test(fromUrl)
-    ? fromUrl
-    : "https://www.bilibili.com";
+  location.href = /^https?:\/\//i.test(fromUrl) ? fromUrl : "https://www.bilibili.com";
 });
 
 btnExtend.addEventListener("click", async () => {
-  if (!latestStatus) return;
+  if (!latestStatus?.activeGroup) return;
+  const gid = latestStatus.activeGroup.id;
   const ok = await runCalmChallenge({
-    title: `申请临时续命 (+${latestStatus.settings.extendMinutes} 分钟)`,
+    title: `为「${latestStatus.activeGroup.name}」续命 (+${latestStatus.settings.extendMinutes} 分钟)`,
     reasons: [
-      `每天最多可临时续命 ${latestStatus.settings.dailyMaxExtensions} 次，确认后会增加今日额度并解除当前锁定`,
+      `每天全扩展最多可临时续命 ${latestStatus.settings.dailyMaxExtensions} 次，确认后会增加该分组今日额度并解除锁定`,
     ],
     seconds: latestStatus.settings.challengeSeconds,
   });
   if (!ok) return;
 
-  const resp = await sendBg({ type: "REQUEST_EXTENSION", challengePassed: true });
+  const resp = await sendBg({ type: "REQUEST_EXTENSION", groupId: gid, challengePassed: true });
   if (resp?.ok && resp.status) {
     latestStatus = resp.status;
     renderStatus();
@@ -155,7 +165,7 @@ btnExtend.addEventListener("click", async () => {
 });
 
 async function refresh() {
-  const resp = await sendBg({ type: "GET_STATUS" });
+  const resp = await sendBg({ type: "GET_STATUS", groupId: groupId || null });
   if (resp?.ok && resp.status) {
     latestStatus = resp.status;
     renderStatus();

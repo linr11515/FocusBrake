@@ -10,6 +10,7 @@ import {
 
 const statusBadgeEl = document.getElementById("status-badge");
 const statusSubtitleEl = document.getElementById("status-subtitle");
+const groupStripEl = document.getElementById("group-strip");
 const heroLabelEl = document.getElementById("hero-label");
 const heroTimeEl = document.getElementById("hero-time");
 const btnFinishSession = document.getElementById("btn-finish-session");
@@ -30,9 +31,11 @@ const quickWlCard = document.getElementById("quick-wl-card");
 const wlStatusEl = document.getElementById("wl-status");
 const metaTitleEl = document.getElementById("meta-title");
 const metaSubEl = document.getElementById("meta-sub");
-const btnWlUp = document.getElementById("btn-wl-up");
+const btnWlCreator = document.getElementById("btn-wl-creator");
 const btnWlPart = document.getElementById("btn-wl-part");
-const btnWlVideo = document.getElementById("btn-wl-video");
+const btnWlUrl = document.getElementById("btn-wl-url");
+const inQuickKw = document.getElementById("in-quick-kw");
+const btnQuickKw = document.getElementById("btn-quick-kw");
 
 const chartWrapEl = document.getElementById("chart-wrap");
 const chartLegendEl = document.getElementById("chart-legend");
@@ -41,7 +44,8 @@ const btnOptions = document.getElementById("btn-options");
 
 let latestStatus = null;
 let activeTabId = null;
-let activeChartMode = "7d"; // "7d" | "24h"
+let selectedGroupId = null;
+let activeChartMode = "7d";
 
 function sendBg(msg) {
   return new Promise((resolve) => {
@@ -52,13 +56,16 @@ function sendBg(msg) {
 }
 
 function render7DayChart(history, settings, nowMs) {
-  chartLegendEl.innerHTML = `<i class="legend-line"></i>每日上限`;
+  const totalDailyCap = (settings.groups || [])
+    .filter((g) => g.enabled !== false)
+    .reduce((acc, g) => acc + Number(g.dailyLimitMin || 0), 0) || 45;
+
+  chartLegendEl.innerHTML = `<i class="legend-line"></i>全组日限合计(${totalDailyCap}m)`;
   chartNoteEl.style.display = "none";
 
   const keys = getLastNDaysKeys(nowMs, settings.resetHour, 7);
   const dailyMinList = keys.map((k) => Math.round((history?.[k] || 0) / 60));
-  const limitMin = Number(settings.dailyLimitMin || 45);
-  const maxVal = Math.max(limitMin * 1.15, ...dailyMinList, 10);
+  const maxVal = Math.max(totalDailyCap * 1.15, ...dailyMinList, 10);
 
   const W = 326;
   const H = 114;
@@ -71,7 +78,7 @@ function render7DayChart(history, settings, nowMs) {
   const step = plotW / keys.length;
   const barW = Math.min(24, step * 0.56);
 
-  const limitY = padT + plotH * (1 - limitMin / maxVal);
+  const limitY = padT + plotH * (1 - totalDailyCap / maxVal);
 
   let barsSvg = "";
   keys.forEach((k, i) => {
@@ -79,7 +86,7 @@ function render7DayChart(history, settings, nowMs) {
     const barH = Math.max(2, (val / maxVal) * plotH);
     const x = padL + i * step + (step - barW) / 2;
     const y = padT + plotH - barH;
-    const fill = val > limitMin ? PALETTE.urgent : PALETTE.primary;
+    const fill = val > totalDailyCap ? PALETTE.urgent : PALETTE.primary;
     const label = k.slice(5).replace("-", "/");
 
     barsSvg += `
@@ -143,20 +150,65 @@ function render24hChart(state, settings, nowMs) {
   chartNoteEl.textContent = `近7天高频时段 ${String(agg.peakHour).padStart(2, "0")}:00 · 累计拦截 ${agg.totalBlocked} 次`;
 }
 
+function renderGroupStrip(groupSummaries, activeId) {
+  groupStripEl.innerHTML = "";
+  const enabledSummaries = (groupSummaries || []).filter((s) => s.groupConfig.enabled !== false);
+  for (const s of enabledSummaries) {
+    const gc = s.groupConfig;
+    const gs = s.groupState;
+    const rem = s.remaining;
+    const isLocked = gs.lockMode === "cooldown" || gs.lockMode === "daily" || gs.lockMode === "grace";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `group-pill ${gc.id === activeId ? "active" : ""} ${isLocked ? "locked" : ""}`;
+
+    let timeText = formatMMSS(rem.effectiveRemainingSec);
+    if (gs.lockMode === "cooldown") timeText = `休 ${formatMMSS(rem.cooldownRemainingSec)}`;
+    else if (gs.lockMode === "daily") timeText = "今日封顶";
+    else if (gs.lockMode === "grace") timeText = `${rem.graceRemainingSec}s`;
+
+    btn.innerHTML = `<span></span><span class="gp-time"></span>`;
+    btn.querySelector("span").textContent = gc.name;
+    btn.querySelector(".gp-time").textContent = timeText;
+    btn.addEventListener("click", () => {
+      selectedGroupId = gc.id;
+      refresh();
+    });
+    groupStripEl.appendChild(btn);
+  }
+}
+
 function renderStatus() {
   if (!latestStatus) return;
-  const { nowMs, state, settings, remaining, nextResetAt, currentTabMeta, currentWhitelistMatch } = latestStatus;
+  const {
+    nowMs,
+    state,
+    settings,
+    groupSummaries,
+    activeGroup,
+    activeGroupState: gs,
+    remaining,
+    nextResetAt,
+    currentTabMeta,
+    currentMatchedGroupId,
+    currentWhitelistMatch,
+  } = latestStatus;
 
-  const sessionUsedMin = (state.sessionUsedSec / 60).toFixed(1);
-  const dailyUsedMin = (state.dailyUsedSec / 60).toFixed(1);
+  if (!activeGroup || !gs) return;
+  if (!selectedGroupId) selectedGroupId = activeGroup.id;
+
+  renderGroupStrip(groupSummaries, activeGroup.id);
+
+  const sessionUsedMin = (gs.sessionUsedSec / 60).toFixed(1);
+  const dailyUsedMin = (gs.dailyUsedSec / 60).toFixed(1);
   const dailyBudgetMin =
-    settings.dailyLimitMin + (state.dailyBonusMin || 0) + (state.studyRewardMinToday || 0);
+    activeGroup.dailyLimitMin + (gs.dailyBonusMin || 0) + (gs.studyRewardMinToday || 0);
 
-  sessionTextEl.textContent = `${sessionUsedMin} / ${settings.sessionLimitMin} 分钟`;
+  sessionTextEl.textContent = `${sessionUsedMin} / ${activeGroup.sessionLimitMin} 分钟`;
   dailyTextEl.textContent = `${dailyUsedMin} / ${dailyBudgetMin} 分钟`;
 
-  const sessionPct = Math.min(100, (state.sessionUsedSec / remaining.sessionTotalSec) * 100);
-  const dailyPct = Math.min(100, (state.dailyUsedSec / remaining.dailyTotalSec) * 100);
+  const sessionPct = Math.min(100, (gs.sessionUsedSec / remaining.sessionTotalSec) * 100);
+  const dailyPct = Math.min(100, (gs.dailyUsedSec / remaining.dailyTotalSec) * 100);
   sessionBarEl.style.width = `${sessionPct.toFixed(1)}%`;
   dailyBarEl.style.width = `${dailyPct.toFixed(1)}%`;
 
@@ -166,21 +218,22 @@ function renderStatus() {
   sessionBarEl.style.backgroundColor = barColor;
   dailyBarEl.style.backgroundColor = remaining.dailyRemainingSec <= 300 ? PALETTE.warning : PALETTE.accent;
 
-  // Insight strip
+  // Insight strip (streak global + selected group blocked/study)
   insStreakEl.textContent = `🔥 ${state.streakDays || 0} 天`;
   insStreakSubEl.textContent = `最佳 ${state.bestStreakDays || 0} 天`;
-  insBlockedEl.textContent = `🛡️ ${state.blockedAttemptsToday || 0} 次`;
-  insBlockedSubEl.textContent = `意图劝退 ${state.intentSavedToday || 0} 次`;
-  insStudyEl.textContent = `🎓 +${state.studyRewardMinToday || 0}m`;
-  insStudySubEl.textContent = `已学 ${Math.floor((state.studyUsedSecToday || 0) / 60)} 分钟`;
+  insBlockedEl.textContent = `🛡️ ${gs.blockedAttemptsToday || 0} 次`;
+  insBlockedSubEl.textContent = `意图劝退 ${gs.intentSavedToday || 0} 次`;
+  insStudyEl.textContent = `🎓 +${gs.studyRewardMinToday || 0}m`;
+  insStudySubEl.textContent = `本组已学 ${Math.floor((gs.studyUsedSecToday || 0) / 60)} 分钟`;
 
   const extLeft = Math.max(0, settings.dailyMaxExtensions - state.extensionsUsedToday);
+  const isViewingMatchedGroup = currentMatchedGroupId === activeGroup.id;
 
-  if (state.lockMode === "cooldown") {
+  if (gs.lockMode === "cooldown") {
     statusBadgeEl.textContent = "冷却中";
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = "仅白名单学习视频可访问";
+    statusSubtitleEl.textContent = `${activeGroup.name} · 仅白名单学习内容可访问`;
     heroLabelEl.textContent = "冷却休息倒计时";
     heroTimeEl.textContent = formatMMSS(remaining.cooldownRemainingSec);
     heroTimeEl.style.color = PALETTE.urgent;
@@ -188,11 +241,11 @@ function renderStatus() {
     btnExtend.textContent = `续命 +${settings.extendMinutes}m (${extLeft})`;
     btnExtend.disabled = extLeft <= 0;
     btnFinishSession.style.display = "none";
-  } else if (state.lockMode === "daily") {
+  } else if (gs.lockMode === "daily") {
     statusBadgeEl.textContent = "今日已封顶";
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = `每天 ${String(settings.resetHour).padStart(2, "0")}:00 自动重置`;
+    statusSubtitleEl.textContent = `${activeGroup.name} · 每天 ${String(settings.resetHour).padStart(2, "0")}:00 重置`;
     heroLabelEl.textContent = "距离下次重置";
     heroTimeEl.textContent = formatHHMMSS(Math.max(0, Math.ceil((nextResetAt - nowMs) / 1000)));
     heroTimeEl.style.color = PALETTE.urgent;
@@ -200,11 +253,11 @@ function renderStatus() {
     btnExtend.textContent = `续命 +${settings.extendMinutes}m (${extLeft})`;
     btnExtend.disabled = extLeft <= 0;
     btnFinishSession.style.display = "none";
-  } else if (state.lockMode === "grace") {
+  } else if (gs.lockMode === "grace") {
     statusBadgeEl.textContent = "即将关闭";
     statusBadgeEl.style.background = "#fef2f2";
     statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = "非白名单页面即将自动关闭";
+    statusSubtitleEl.textContent = `${activeGroup.name} · 即将自动关闭标签页`;
     heroLabelEl.textContent = "最后缓冲";
     heroTimeEl.textContent = `${remaining.graceRemainingSec}s`;
     heroTimeEl.style.color = PALETTE.urgent;
@@ -212,22 +265,22 @@ function renderStatus() {
     btnFinishSession.style.display = "none";
   } else {
     btnExtend.style.display = "none";
-    btnFinishSession.style.display = state.sessionUsedSec > 0 ? "inline-block" : "none";
-    if (currentWhitelistMatch?.matched) {
+    btnFinishSession.style.display = gs.sessionUsedSec > 0 ? "inline-block" : "none";
+    if (isViewingMatchedGroup && currentWhitelistMatch?.matched) {
       statusBadgeEl.textContent = "白名单放行";
       statusBadgeEl.style.background = "#ecfdf5";
       statusBadgeEl.style.color = PALETTE.safe;
       statusSubtitleEl.textContent = currentWhitelistMatch.reason;
-    } else if (latestStatus.isPausedOnHomepage) {
+    } else if (isViewingMatchedGroup && latestStatus.isPausedOnHomepage) {
       statusBadgeEl.textContent = "首页暂停";
       statusBadgeEl.style.background = "#f1f5f9";
       statusBadgeEl.style.color = "#475569";
-      statusSubtitleEl.textContent = "当前在 B 站首页，暂停扣减时长";
+      statusSubtitleEl.textContent = `${activeGroup.name} · 首页不计时`;
     } else {
-      statusBadgeEl.textContent = "自律计时中";
+      statusBadgeEl.textContent = isViewingMatchedGroup ? "自律计时中" : "分组就绪";
       statusBadgeEl.style.background = "#eff6ff";
       statusBadgeEl.style.color = PALETTE.primary;
-      statusSubtitleEl.textContent = `每天 ${String(settings.resetHour).padStart(2, "0")}:00 重置额度`;
+      statusSubtitleEl.textContent = `${activeGroup.name} · ${activeGroup.domains.join(", ")}`;
     }
     heroLabelEl.textContent = remaining.effectiveReason === "daily" ? "今日可用剩余" : "本次可用剩余";
     heroTimeEl.textContent = formatMMSS(remaining.effectiveRemainingSec);
@@ -239,20 +292,44 @@ function renderStatus() {
           : PALETTE.primary;
   }
 
-  // Current Bilibili page quick whitelist
-  if (currentTabMeta && currentTabMeta.url) {
+  // Current monitored site quick whitelist
+  if (currentTabMeta && currentTabMeta.url && currentMatchedGroupId) {
     quickWlCard.style.display = "block";
     metaTitleEl.textContent = currentTabMeta.title || currentTabMeta.url;
-    const parts = resolvePartitionNames(currentTabMeta.tid, currentTabMeta.partition, currentTabMeta.tnameV2);
-    const partDisplay = currentTabMeta.partition || parts[0] || "未识别分区";
-    const upDisplay = currentTabMeta.upName || (currentTabMeta.upUid ? `UID ${currentTabMeta.upUid}` : "未识别 UP 主");
-    metaSubEl.textContent = `UP：${upDisplay} · 分区：${partDisplay}`;
-
+    const site = currentTabMeta.site || "generic";
     wlStatusEl.textContent = currentWhitelistMatch?.matched ? "✓ 已在白名单" : "";
 
-    btnWlUp.disabled = !(currentTabMeta.upUid || currentTabMeta.upName);
-    btnWlPart.disabled = !(currentTabMeta.partition || parts.length > 0);
-    btnWlVideo.disabled = !(currentTabMeta.bvid || currentTabMeta.url);
+    if (site === "bilibili") {
+      const parts = resolvePartitionNames(currentTabMeta.tid, currentTabMeta.partition, currentTabMeta.tnameV2);
+      const partDisplay = currentTabMeta.partition || parts[0] || "未识别分区";
+      const upDisplay =
+        currentTabMeta.creatorName || (currentTabMeta.creatorId ? `UID ${currentTabMeta.creatorId}` : "未识别 UP 主");
+      metaSubEl.textContent = `B站 · UP：${upDisplay} · 分区：${partDisplay}`;
+
+      btnWlCreator.style.display = "inline-block";
+      btnWlCreator.textContent = "+ 白名单 UP 主";
+      btnWlCreator.disabled = !(currentTabMeta.creatorId || currentTabMeta.creatorName);
+
+      btnWlPart.style.display = "inline-block";
+      btnWlPart.disabled = !(currentTabMeta.partition || parts.length > 0);
+      btnWlUrl.textContent = "+ 白名单本视频";
+    } else if (site === "youtube") {
+      const chDisplay =
+        currentTabMeta.creatorName || currentTabMeta.creatorId || "未识别频道";
+      metaSubEl.textContent = `YouTube · 频道：${chDisplay}`;
+
+      btnWlCreator.style.display = "inline-block";
+      btnWlCreator.textContent = "+ 白名单频道";
+      btnWlCreator.disabled = !(currentTabMeta.creatorId || currentTabMeta.creatorName);
+
+      btnWlPart.style.display = "none";
+      btnWlUrl.textContent = "+ 白名单本视频";
+    } else {
+      metaSubEl.textContent = `域名：${currentTabMeta.domain || ""}`;
+      btnWlCreator.style.display = "none";
+      btnWlPart.style.display = "none";
+      btnWlUrl.textContent = "+ 白名单当前页";
+    }
   } else {
     quickWlCard.style.display = "none";
   }
@@ -274,12 +351,11 @@ document.querySelectorAll(".chart-tab").forEach((btn) => {
 });
 
 async function addWhitelistWithGate(kind, item) {
-  const isLocked = latestStatus?.state?.lockMode && latestStatus.state.lockMode !== "none";
   let challengePassed = false;
-  if (isLocked) {
+  if (latestStatus?.anyGroupLocked) {
     challengePassed = await runCalmChallenge({
       title: "锁定期间新增白名单",
-      reasons: ["当前正处于冷静/限制期间，新增白名单需通过冷静确认"],
+      reasons: ["当前有分组处于限制/冷却期间，新增白名单需通过冷静确认"],
       seconds: latestStatus.settings.challengeSeconds,
     });
     if (!challengePassed) return;
@@ -298,10 +374,14 @@ async function addWhitelistWithGate(kind, item) {
   }
 }
 
-btnWlUp.addEventListener("click", () => {
+btnWlCreator.addEventListener("click", () => {
   const m = latestStatus?.currentTabMeta;
   if (!m) return;
-  addWhitelistWithGate("up", { uid: m.upUid || "", name: m.upName || `UID:${m.upUid}` });
+  addWhitelistWithGate("creator", {
+    site: m.site === "youtube" ? "youtube" : "bilibili",
+    id: m.creatorId || "",
+    name: m.creatorName || m.creatorId || "",
+  });
 });
 
 btnWlPart.addEventListener("click", () => {
@@ -311,17 +391,26 @@ btnWlPart.addEventListener("click", () => {
   if (part) addWhitelistWithGate("partition", part);
 });
 
-btnWlVideo.addEventListener("click", () => {
+btnWlUrl.addEventListener("click", () => {
   const m = latestStatus?.currentTabMeta;
   if (!m) return;
   addWhitelistWithGate("url", {
-    pattern: m.bvid || m.url,
+    pattern: m.bvid || (m.videoId ? `yt:${m.videoId}` : m.url),
     label: m.title ? m.title.slice(0, 26) : m.bvid || m.url,
   });
 });
 
+btnQuickKw.addEventListener("click", async () => {
+  const kw = inQuickKw.value.trim();
+  if (!kw) return;
+  await addWhitelistWithGate("keyword", kw);
+  inQuickKw.value = "";
+});
+
 btnFinishSession.addEventListener("click", async () => {
-  const resp = await sendBg({ type: "FINISH_SESSION_NOW" });
+  const gid = latestStatus?.activeGroup?.id;
+  if (!gid) return;
+  const resp = await sendBg({ type: "FINISH_SESSION_NOW", groupId: gid });
   if (resp?.ok && resp.status) {
     latestStatus = resp.status;
     renderStatus();
@@ -329,11 +418,12 @@ btnFinishSession.addEventListener("click", async () => {
 });
 
 btnExtend.addEventListener("click", async () => {
-  if (!latestStatus) return;
+  if (!latestStatus?.activeGroup) return;
+  const gid = latestStatus.activeGroup.id;
   const ok = await runCalmChallenge({
-    title: `申请临时续命 (+${latestStatus.settings.extendMinutes} 分钟)`,
+    title: `为「${latestStatus.activeGroup.name}」续命 (+${latestStatus.settings.extendMinutes} 分钟)`,
     reasons: [
-      `每天最多可临时续命 ${latestStatus.settings.dailyMaxExtensions} 次，使用后今日额度将临时增加 ${latestStatus.settings.extendMinutes} 分钟`,
+      `每天全扩展最多可临时续命 ${latestStatus.settings.dailyMaxExtensions} 次，使用后会增加该分组今日额度并解除锁定`,
     ],
     seconds: latestStatus.settings.challengeSeconds,
   });
@@ -341,6 +431,7 @@ btnExtend.addEventListener("click", async () => {
 
   const resp = await sendBg({
     type: "REQUEST_EXTENSION",
+    groupId: gid,
     tabId: activeTabId,
     challengePassed: true,
   });
@@ -357,7 +448,11 @@ btnOptions.addEventListener("click", () => {
 async function refresh() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   activeTabId = tab?.id ?? null;
-  const resp = await sendBg({ type: "GET_STATUS", tabId: activeTabId });
+  const resp = await sendBg({
+    type: "GET_STATUS",
+    tabId: activeTabId,
+    groupId: selectedGroupId,
+  });
   if (resp?.ok && resp.status) {
     latestStatus = resp.status;
     renderStatus();

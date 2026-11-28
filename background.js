@@ -1,27 +1,34 @@
 import { PALETTE } from "./shared/constants.js";
 import {
-  advanceTick,
-  applyEmergencyExtension,
-  computeRemaining,
+  advanceAllGroupsTick,
+  applyGroupEmergencyExtension,
+  computeGroupRemaining,
+  detectSiteAdapter,
   extractAvidFromUrl,
   extractBvidFromUrl,
   extractSpaceUidFromUrl,
-  finishSessionEarly,
+  extractYouTubeHandleFromUrl,
+  extractYouTubeVideoId,
+  findMatchingGroup,
+  finishGroupSessionEarly,
+  getAllMonitoredMatchPatterns,
   getNextResetTimestamp,
-  isBilibiliHomepageUrl,
   isRelaxingSettings,
+  isSiteHomepageUrl,
   matchWhitelist,
+  normalizeDomain,
   normalizeUrlWhitelistEntry,
-  recordBlockedAttempt,
-  recordIntentSaved,
+  recordGroupBlockedAttempt,
+  recordGroupIntentSaved,
   resolvePartitionNames,
 } from "./shared/logic.js";
 import { loadSettings, loadState, mergeSettings, saveSettings, saveState } from "./shared/storage.js";
 
-const ALARM_RECONCILE = "bilibrake-reconcile";
-const ALARM_GRACE_END = "bilibrake-grace-end";
-const ALARM_UNLOCK = "bilibrake-unlock";
-const ALARM_DAILY_RESET = "bilibrake-daily-reset";
+const ALARM_RECONCILE = "focusbrake-reconcile";
+const ALARM_DAILY_RESET = "focusbrake-daily-reset";
+const ALARM_GRACE_PREFIX = "focusbrake-grace:";
+const ALARM_UNLOCK_PREFIX = "focusbrake-unlock:";
+const SCRIPT_ID = "focusbrake-sites";
 
 let settings = null;
 let state = null;
@@ -35,36 +42,7 @@ const videoApiCache = new Map(); // key ("bv:..." | "av:...") -> VideoApiInfo
 const pendingVideoFetches = new Map(); // key -> Promise
 const lastInjectAttemptMs = new Map(); // tabId -> timestamp
 const lastBlockedCountByTab = new Map(); // tabId -> { url, ts }
-const minimalHomeBypassedTabs = new Set(); // tabId -> temporarily bypassed minimal homepage
-
-async function injectContentScript(tabId) {
-  if (!tabId) return;
-  const now = Date.now();
-  const prev = lastInjectAttemptMs.get(tabId) || 0;
-  if (now - prev < 5000) return;
-  lastInjectAttemptMs.set(tabId, now);
-  try {
-    await chrome.scripting.executeScript({
-      target: { tabId },
-      files: ["content.js"],
-    });
-  } catch {
-    // Tab may be restricted or closing
-  }
-}
-
-async function injectContentIntoAllBiliTabs() {
-  try {
-    const tabs = await chrome.tabs.query({ url: "*://*.bilibili.com/*" });
-    for (const tab of tabs) {
-      if (tab.id && !portsByTabId.has(tab.id)) {
-        await injectContentScript(tab.id);
-      }
-    }
-  } catch {
-    // Ignore
-  }
-}
+const minimalHomeBypassedTabs = new Set(); // tabId -> bypassed homepage
 
 let opQueue = Promise.resolve();
 function withLock(fn) {
@@ -77,60 +55,116 @@ const initPromise = (async () => {
   settings = await loadSettings();
   state = await loadState(settings, Date.now());
   lastTickMs = Date.now();
+  await syncDynamicContentScripts();
   await ensureAlarms();
   await updateBadgeAndLoop();
 })();
 
-function isBilibiliPageUrl(url) {
+function isHttpUrl(url) {
   if (!url || typeof url !== "string") return false;
-  try {
-    const u = new URL(url);
-    return (u.protocol === "https:" || u.protocol === "http:") &&
-      (u.hostname === "bilibili.com" || u.hostname.endsWith(".bilibili.com"));
-  } catch {
-    return false;
-  }
+  return url.startsWith("https://") || url.startsWith("http://");
 }
 
-function isPotentiallyWhitelistableUrl(url) {
-  if (!isBilibiliPageUrl(url)) return false;
-  return Boolean(extractBvidFromUrl(url) || extractAvidFromUrl(url) || extractSpaceUidFromUrl(url));
+function getMatchedGroupForUrl(url) {
+  if (!isHttpUrl(url)) return null;
+  return findMatchingGroup(url, settings?.groups || []);
+}
+
+function getAnyGroupLocked() {
+  for (const g of settings?.groups || []) {
+    const gs = state?.groups?.[g.id];
+    if (gs && gs.lockMode !== "none") return true;
+  }
+  return false;
 }
 
 function hasAnyWhitelistRule(wl) {
   if (!wl) return false;
   return (
-    (wl.upIds && wl.upIds.length > 0) ||
+    (wl.creators && wl.creators.length > 0) ||
     (wl.partitions && wl.partitions.length > 0) ||
-    (wl.urls && wl.urls.length > 0)
+    (wl.urls && wl.urls.length > 0) ||
+    (wl.keywords && wl.keywords.length > 0)
   );
 }
 
-async function fetchVideoInfo(bvid, avid) {
+function isPotentiallyWhitelistableUrl(url) {
+  const site = detectSiteAdapter(url);
+  if (site === "bilibili") {
+    return Boolean(extractBvidFromUrl(url) || extractAvidFromUrl(url) || extractSpaceUidFromUrl(url));
+  }
+  if (site === "youtube") {
+    return Boolean(extractYouTubeVideoId(url) || extractYouTubeHandleFromUrl(url));
+  }
+  return !isSiteHomepageUrl(url);
+}
+
+async function syncDynamicContentScripts() {
+  const matches = getAllMonitoredMatchPatterns(settings.groups);
+  try {
+    await chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] });
+  } catch {
+    // Not registered yet
+  }
+  if (matches.length > 0) {
+    try {
+      await chrome.scripting.registerContentScripts([
+        {
+          id: SCRIPT_ID,
+          matches,
+          js: ["content.js"],
+          runAt: "document_start",
+        },
+      ]);
+    } catch {
+      // Ignore registration error
+    }
+  }
+}
+
+async function injectContentScript(tabId) {
+  if (!tabId) return;
+  const now = Date.now();
+  const prev = lastInjectAttemptMs.get(tabId) || 0;
+  if (now - prev < 4000) return;
+  lastInjectAttemptMs.set(tabId, now);
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ["content.js"],
+    });
+  } catch {
+    // Restricted or closing tab
+  }
+}
+
+async function injectContentIntoMonitoredTabs() {
+  try {
+    const tabs = await chrome.tabs.query({});
+    for (const tab of tabs) {
+      if (tab.id && getMatchedGroupForUrl(tab.url) && !portsByTabId.has(tab.id)) {
+        await injectContentScript(tab.id);
+      }
+    }
+  } catch {
+    // Ignore
+  }
+}
+
+async function fetchBilibiliVideoInfo(bvid, avid) {
   const cacheKey = bvid ? `bv:${bvid}` : avid ? `av:${avid}` : "";
   if (!cacheKey) return null;
+  if (videoApiCache.has(cacheKey)) return videoApiCache.get(cacheKey);
+  if (pendingVideoFetches.has(cacheKey)) return pendingVideoFetches.get(cacheKey);
 
-  if (videoApiCache.has(cacheKey)) {
-    return videoApiCache.get(cacheKey);
-  }
-  if (pendingVideoFetches.has(cacheKey)) {
-    return pendingVideoFetches.get(cacheKey);
-  }
-
-  const query = bvid
-    ? `bvid=${encodeURIComponent(bvid)}`
-    : `aid=${encodeURIComponent(avid)}`;
+  const query = bvid ? `bvid=${encodeURIComponent(bvid)}` : `aid=${encodeURIComponent(avid)}`;
   const endpoint = `https://api.bilibili.com/x/web-interface/view?${query}`;
 
   const promise = (async () => {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3500);
-      const resp = await fetch(endpoint, {
-        method: "GET",
-        credentials: "omit",
-        signal: controller.signal,
-      });
+      const resp = await fetch(endpoint, { method: "GET", credentials: "omit", signal: controller.signal });
       clearTimeout(timer);
       if (!resp.ok) return null;
       const json = await resp.json();
@@ -141,8 +175,8 @@ async function fetchVideoInfo(bvid, avid) {
       const info = {
         bvid: d.bvid || bvid || "",
         title: d.title || "",
-        upUid: d.owner?.mid ? String(d.owner.mid) : "",
-        upName: d.owner?.name || "",
+        creatorId: d.owner?.mid ? String(d.owner.mid) : "",
+        creatorName: d.owner?.name || "",
         staffUids: staff.map((s) => String(s.mid || "")).filter(Boolean),
         staffNames: staff.map((s) => s.name || "").filter(Boolean),
         tid: Number(d.tid) || 0,
@@ -171,41 +205,57 @@ async function fetchVideoInfo(bvid, avid) {
 async function resolveTabMeta(tabId, url, domMeta = null) {
   const prev = tabMetaMap.get(tabId);
   const effectiveUrl = url || domMeta?.url || prev?.url || "";
-  const bvid = extractBvidFromUrl(effectiveUrl);
-  const avid = extractAvidFromUrl(effectiveUrl);
-  const spaceUid = extractSpaceUidFromUrl(effectiveUrl);
+  const site = detectSiteAdapter(effectiveUrl);
+  const sameUrl = prev?.url === effectiveUrl;
+
+  let domain = "";
+  try {
+    domain = normalizeDomain(new URL(effectiveUrl).hostname);
+  } catch {
+    domain = "";
+  }
 
   let merged = {
     url: effectiveUrl,
-    bvid: bvid || (prev?.url === effectiveUrl ? prev.bvid : ""),
-    avid: avid || "",
-    title: domMeta?.title || (prev?.url === effectiveUrl ? prev.title : "") || "",
-    upUid: domMeta?.upUid || spaceUid || (prev?.url === effectiveUrl ? prev.upUid : "") || "",
-    upName: domMeta?.upName || (prev?.url === effectiveUrl ? prev.upName : "") || "",
-    staffUids: prev?.url === effectiveUrl ? prev.staffUids || [] : [],
-    staffNames: prev?.url === effectiveUrl ? prev.staffNames || [] : [],
-    tid: prev?.url === effectiveUrl ? prev.tid || 0 : 0,
-    partition: domMeta?.partition || (prev?.url === effectiveUrl ? prev.partition : "") || "",
-    tnameV2: prev?.url === effectiveUrl ? prev.tnameV2 || "" : "",
-    partitions: prev?.url === effectiveUrl ? prev.partitions || [] : [],
+    domain,
+    site,
+    bvid: site === "bilibili" ? extractBvidFromUrl(effectiveUrl) || (sameUrl ? prev.bvid : "") : "",
+    videoId: site === "youtube" ? extractYouTubeVideoId(effectiveUrl) || (sameUrl ? prev.videoId : "") : "",
+    title: domMeta?.title || (sameUrl ? prev.title : "") || "",
+    creatorId:
+      domMeta?.creatorId ||
+      (site === "bilibili" ? extractSpaceUidFromUrl(effectiveUrl) : extractYouTubeHandleFromUrl(effectiveUrl)) ||
+      (sameUrl ? prev.creatorId : "") ||
+      "",
+    creatorName: domMeta?.creatorName || (sameUrl ? prev.creatorName : "") || "",
+    staffUids: sameUrl ? prev.staffUids || [] : [],
+    staffNames: sameUrl ? prev.staffNames || [] : [],
+    tid: sameUrl ? prev.tid || 0 : 0,
+    partition: domMeta?.partition || (sameUrl ? prev.partition : "") || "",
+    tnameV2: sameUrl ? prev.tnameV2 || "" : "",
+    partitions: sameUrl ? prev.partitions || [] : [],
   };
 
-  if (bvid || avid) {
-    const apiInfo = await fetchVideoInfo(bvid, avid);
-    if (apiInfo) {
-      merged = {
-        ...merged,
-        bvid: apiInfo.bvid || merged.bvid,
-        title: apiInfo.title || merged.title,
-        upUid: apiInfo.upUid || merged.upUid,
-        upName: apiInfo.upName || merged.upName,
-        staffUids: apiInfo.staffUids,
-        staffNames: apiInfo.staffNames,
-        tid: apiInfo.tid,
-        partition: apiInfo.tname || merged.partition,
-        tnameV2: apiInfo.tnameV2 || merged.tnameV2,
-        partitions: apiInfo.partitions,
-      };
+  if (site === "bilibili") {
+    const bvid = extractBvidFromUrl(effectiveUrl);
+    const avid = extractAvidFromUrl(effectiveUrl);
+    if (bvid || avid) {
+      const apiInfo = await fetchBilibiliVideoInfo(bvid, avid);
+      if (apiInfo) {
+        merged = {
+          ...merged,
+          bvid: apiInfo.bvid || merged.bvid,
+          title: apiInfo.title || merged.title,
+          creatorId: apiInfo.creatorId || merged.creatorId,
+          creatorName: apiInfo.creatorName || merged.creatorName,
+          staffUids: apiInfo.staffUids,
+          staffNames: apiInfo.staffNames,
+          tid: apiInfo.tid,
+          partition: apiInfo.tname || merged.partition,
+          tnameV2: apiInfo.tnameV2 || merged.tnameV2,
+          partitions: apiInfo.partitions,
+        };
+      }
     }
   }
 
@@ -213,27 +263,56 @@ async function resolveTabMeta(tabId, url, domMeta = null) {
   return merged;
 }
 
-function buildStatusPayload(tabId = null, tabMeta = null, extraEvents = []) {
+function buildStatusPayload(tabId = null, tabMeta = null, extraEvents = [], selectedGroupId = null) {
   const nowMs = Date.now();
-  const remaining = computeRemaining(state, settings, nowMs);
+  const mergedSettings = mergeSettings(settings);
   const meta = tabMeta || (tabId !== null ? tabMetaMap.get(tabId) || null : null);
-  const wlMatch = meta ? matchWhitelist(meta, settings.whitelist) : { matched: false, reason: "" };
+  const matchedGroup = meta?.url ? getMatchedGroupForUrl(meta.url) : null;
+  const wlMatch = meta ? matchWhitelist(meta, mergedSettings.whitelist) : { matched: false, reason: "" };
+
+  const groupSummaries = mergedSettings.groups.map((gc) => {
+    const gs = state.groups[gc.id] || {};
+    return {
+      groupConfig: gc,
+      groupState: gs,
+      remaining: computeGroupRemaining(gs, gc, mergedSettings, nowMs),
+    };
+  });
+
+  const targetGroupId =
+    selectedGroupId ||
+    matchedGroup?.id ||
+    mergedSettings.groups.find((g) => g.enabled !== false)?.id ||
+    mergedSettings.groups[0]?.id ||
+    "";
+
+  const activeSummary =
+    groupSummaries.find((s) => s.groupConfig.id === targetGroupId) || groupSummaries[0] || null;
+  const activeGroup = activeSummary?.groupConfig || null;
+  const activeGroupState = activeSummary?.groupState || null;
+  const remaining = activeSummary?.remaining || computeGroupRemaining({}, {}, mergedSettings, nowMs);
 
   const isPausedOnHomepage =
-    state.lockMode === "none" &&
-    Boolean(settings.pauseOnHomeEnabled) &&
-    isBilibiliHomepageUrl(meta?.url || "");
+    Boolean(matchedGroup) &&
+    activeGroupState?.lockMode === "none" &&
+    Boolean(mergedSettings.pauseOnHomeEnabled) &&
+    isSiteHomepageUrl(meta?.url || "");
 
   return {
     nowMs,
     state,
-    settings: mergeSettings(settings),
+    settings: mergedSettings,
+    groupSummaries,
+    activeGroup,
+    activeGroupState,
     remaining,
-    nextResetAt: getNextResetTimestamp(nowMs, settings.resetHour),
+    nextResetAt: getNextResetTimestamp(nowMs, mergedSettings.resetHour),
     currentTabMeta: meta,
+    currentMatchedGroupId: matchedGroup?.id || "",
     currentWhitelistMatch: wlMatch,
     minimalHomeBypassed: tabId !== null ? minimalHomeBypassedTabs.has(tabId) : false,
     isPausedOnHomepage,
+    anyGroupLocked: getAnyGroupLocked(),
     events: extraEvents,
   };
 }
@@ -244,45 +323,34 @@ async function ensureAlarms() {
     when: getNextResetTimestamp(Date.now(), settings.resetHour) + 250,
   });
 
-  if (state.lockMode === "grace" && state.graceEndsAt > 0) {
-    await chrome.alarms.create(ALARM_GRACE_END, { when: Math.max(Date.now() + 200, state.graceEndsAt + 120) });
-  } else {
-    await chrome.alarms.clear(ALARM_GRACE_END);
-  }
-
-  if (state.lockMode === "cooldown" && state.cooldownEndsAt > 0) {
-    await chrome.alarms.create(ALARM_UNLOCK, { when: Math.max(Date.now() + 200, state.cooldownEndsAt + 120) });
-  } else {
-    await chrome.alarms.clear(ALARM_UNLOCK);
+  for (const g of settings.groups || []) {
+    const gs = state.groups[g.id];
+    const graceAlarm = `${ALARM_GRACE_PREFIX}${g.id}`;
+    const unlockAlarm = `${ALARM_UNLOCK_PREFIX}${g.id}`;
+    if (gs?.lockMode === "grace" && gs.graceEndsAt > 0) {
+      await chrome.alarms.create(graceAlarm, { when: Math.max(Date.now() + 200, gs.graceEndsAt + 120) });
+    } else {
+      await chrome.alarms.clear(graceAlarm);
+    }
+    if (gs?.lockMode === "cooldown" && gs.cooldownEndsAt > 0) {
+      await chrome.alarms.create(unlockAlarm, { when: Math.max(Date.now() + 200, gs.cooldownEndsAt + 120) });
+    } else {
+      await chrome.alarms.clear(unlockAlarm);
+    }
   }
 }
 
-async function getActiveBilibiliContext() {
+async function getActiveMonitoredContext() {
   try {
-    const win = await chrome.windows.getLastFocused({
-      populate: false,
-      windowTypes: ["normal"],
-    });
+    const win = await chrome.windows.getLastFocused({ populate: false, windowTypes: ["normal"] });
     if (!win) {
-      return {
-        onBilibili: false,
-        windowFocused: false,
-        tab: null,
-        meta: null,
-        whitelistMatch: { matched: false, reason: "" },
-      };
+      return { onMonitored: false, windowFocused: false, group: null, tab: null, meta: null, whitelistMatch: { matched: false, reason: "" } };
     }
-
     const windowFocused = Boolean(win.focused);
     const [activeTab] = await chrome.tabs.query({ active: true, windowId: win.id });
-    if (!activeTab || !isBilibiliPageUrl(activeTab.url)) {
-      return {
-        onBilibili: false,
-        windowFocused,
-        tab: activeTab || null,
-        meta: null,
-        whitelistMatch: { matched: false, reason: "" },
-      };
+    const group = activeTab ? getMatchedGroupForUrl(activeTab.url) : null;
+    if (!activeTab || !group) {
+      return { onMonitored: false, windowFocused, group: null, tab: activeTab || null, meta: null, whitelistMatch: { matched: false, reason: "" } };
     }
 
     let meta = tabMetaMap.get(activeTab.id);
@@ -290,15 +358,9 @@ async function getActiveBilibiliContext() {
       meta = await resolveTabMeta(activeTab.id, activeTab.url, null);
     }
     const whitelistMatch = matchWhitelist(meta, settings.whitelist);
-    return { onBilibili: true, windowFocused, tab: activeTab, meta, whitelistMatch };
+    return { onMonitored: true, windowFocused, group, tab: activeTab, meta, whitelistMatch };
   } catch {
-    return {
-      onBilibili: false,
-      windowFocused: false,
-      tab: null,
-      meta: null,
-      whitelistMatch: { matched: false, reason: "" },
-    };
+    return { onMonitored: false, windowFocused: false, group: null, tab: null, meta: null, whitelistMatch: { matched: false, reason: "" } };
   }
 }
 
@@ -311,19 +373,19 @@ async function isSystemActive() {
   }
 }
 
-async function redirectToBlocked(tabId, fromUrl) {
+async function redirectToBlocked(tabId, groupId, lockMode, fromUrl) {
   const now = Date.now();
   const prev = lastBlockedCountByTab.get(tabId);
   const urlKey = fromUrl || "";
   if (!prev || prev.url !== urlKey || now - prev.ts > 3000) {
     lastBlockedCountByTab.set(tabId, { url: urlKey, ts: now });
-    state = recordBlockedAttempt(state, settings, now);
+    state = recordGroupBlockedAttempt(state, settings, groupId, now);
     await saveState(state);
   }
 
-  const target = `${chrome.runtime.getURL("blocked.html")}?reason=${encodeURIComponent(
-    state.lockMode
-  )}&from=${encodeURIComponent(fromUrl || "")}`;
+  const target = `${chrome.runtime.getURL("blocked.html")}?group=${encodeURIComponent(
+    groupId
+  )}&reason=${encodeURIComponent(lockMode)}&from=${encodeURIComponent(fromUrl || "")}`;
   try {
     await chrome.tabs.update(tabId, { url: target });
   } catch {
@@ -332,32 +394,40 @@ async function redirectToBlocked(tabId, fromUrl) {
 }
 
 async function enforceLockOnTab(tab) {
-  if (!tab || !tab.id || !isBilibiliPageUrl(tab.url)) return false;
-  if (state.lockMode !== "cooldown" && state.lockMode !== "daily") return false;
+  if (!tab || !tab.id || !isHttpUrl(tab.url)) return false;
+  const group = getMatchedGroupForUrl(tab.url);
+  if (!group) return false;
+  const gs = state.groups[group.id];
+  if (!gs || (gs.lockMode !== "cooldown" && gs.lockMode !== "daily")) return false;
 
   const meta = await resolveTabMeta(tab.id, tab.url, null);
   const wl = matchWhitelist(meta, settings.whitelist);
   if (wl.matched) return false;
 
-  await redirectToBlocked(tab.id, tab.url);
+  await redirectToBlocked(tab.id, group.id, gs.lockMode, tab.url);
   return true;
 }
 
 async function enforceLockOnAllTabs() {
-  if (state.lockMode !== "cooldown" && state.lockMode !== "daily") return;
-  const tabs = await chrome.tabs.query({ url: "*://*.bilibili.com/*" });
+  const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
-    await enforceLockOnTab(tab);
+    if (getMatchedGroupForUrl(tab.url)) {
+      await enforceLockOnTab(tab);
+    }
   }
 }
 
-async function closeAllNonWhitelistedBiliTabs() {
-  const tabs = await chrome.tabs.query({ url: "*://*.bilibili.com/*" });
+async function closeGroupNonWhitelistedTabs(groupId) {
+  const tabs = await chrome.tabs.query({});
   const toClose = [];
   for (const tab of tabs) {
+    if (!tab.id || !isHttpUrl(tab.url)) continue;
+    const grp = getMatchedGroupForUrl(tab.url);
+    if (!grp || grp.id !== groupId) continue;
+
     const meta = await resolveTabMeta(tab.id, tab.url, null);
     const wl = matchWhitelist(meta, settings.whitelist);
-    if (!wl.matched && tab.id) {
+    if (!wl.matched) {
       toClose.push(tab.id);
     }
   }
@@ -365,7 +435,7 @@ async function closeAllNonWhitelistedBiliTabs() {
     try {
       await chrome.tabs.remove(toClose);
     } catch {
-      // Some tabs may have already closed
+      // Ignore already-closed tabs
     }
   }
 }
@@ -377,12 +447,13 @@ function pushStatusToPort(port, tabId, events = []) {
       payload: buildStatusPayload(tabId, null, events),
     });
   } catch {
-    // Disconnected port will be cleaned up on onDisconnect
+    // Disconnected
   }
 }
 
 function broadcastToPorts(events = [], activeTabId = null) {
-  const shouldBroadcastAll = events.length > 0 || state.lockMode !== "none";
+  const anyGraceOrLock = getAnyGroupLocked();
+  const shouldBroadcastAll = events.length > 0 || anyGraceOrLock;
   for (const [tabId, portSet] of portsByTabId.entries()) {
     if (!shouldBroadcastAll && tabId !== activeTabId) continue;
     for (const port of portSet) {
@@ -401,24 +472,25 @@ async function setBadge(text, color) {
       await chrome.action.setBadgeBackgroundColor({ color });
     }
   } catch {
-    // Ignore badge errors
+    // Ignore
   }
 }
 
 async function updateBadge(ctx) {
-  const nowMs = Date.now();
-  const rem = computeRemaining(state, settings, nowMs);
+  if (!ctx.onMonitored || !ctx.group) {
+    await setBadge("", PALETTE.primary);
+    return;
+  }
 
-  if (state.lockMode === "grace") {
+  const gs = state.groups[ctx.group.id];
+  const rem = computeGroupRemaining(gs, ctx.group, settings, Date.now());
+
+  if (gs?.lockMode === "grace") {
     await setBadge(`${rem.graceRemainingSec}s`, PALETTE.urgent);
     return;
   }
-  if (state.lockMode === "cooldown" || state.lockMode === "daily") {
+  if (gs?.lockMode === "cooldown" || gs?.lockMode === "daily") {
     await setBadge("休", PALETTE.urgent);
-    return;
-  }
-  if (!ctx.onBilibili) {
-    await setBadge("", PALETTE.primary);
     return;
   }
   if (ctx.whitelistMatch.matched) {
@@ -428,28 +500,28 @@ async function updateBadge(ctx) {
 
   const mins = Math.ceil(rem.effectiveRemainingSec / 60);
   const label = rem.effectiveRemainingSec < 60 ? "<1m" : `${mins}m`;
-  if (Boolean(settings.pauseOnHomeEnabled) && isBilibiliHomepageUrl(ctx.tab?.url || "")) {
+  if (Boolean(settings.pauseOnHomeEnabled) && isSiteHomepageUrl(ctx.tab?.url || "")) {
     await setBadge(label, "#64748B");
     return;
   }
   let color = PALETTE.primary;
-  if (rem.effectiveRemainingSec <= 60) {
-    color = PALETTE.urgent;
-  } else if (rem.effectiveRemainingSec <= 300) {
-    color = PALETTE.warning;
-  }
+  if (rem.effectiveRemainingSec <= 60) color = PALETTE.urgent;
+  else if (rem.effectiveRemainingSec <= 300) color = PALETTE.warning;
   await setBadge(label, color);
 }
 
 async function shouldKeepFastLoop() {
-  if (state.lockMode === "grace" || state.lockMode === "cooldown") return true;
+  for (const g of settings.groups || []) {
+    const gs = state.groups[g.id];
+    if (gs && (gs.lockMode === "grace" || gs.lockMode === "cooldown")) return true;
+  }
   if (portsByTabId.size > 0) return true;
-  const tabs = await chrome.tabs.query({ url: "*://*.bilibili.com/*" });
-  return tabs.length > 0;
+  const tabs = await chrome.tabs.query({});
+  return tabs.some((t) => Boolean(getMatchedGroupForUrl(t.url)));
 }
 
 async function updateBadgeAndLoop(ctxOverride = null) {
-  const ctx = ctxOverride || (await getActiveBilibiliContext());
+  const ctx = ctxOverride || (await getActiveMonitoredContext());
   await updateBadge(ctx);
 
   const needLoop = await shouldKeepFastLoop();
@@ -473,50 +545,58 @@ async function runTick(forcePersist = false) {
   lastTickMs = nowMs;
   const deltaSec = Math.min(5, rawDelta);
 
-  const ctx = await getActiveBilibiliContext();
-  if (ctx.onBilibili && ctx.tab?.id && !portsByTabId.has(ctx.tab.id)) {
+  const ctx = await getActiveMonitoredContext();
+  if (ctx.onMonitored && ctx.tab?.id && !portsByTabId.has(ctx.tab.id)) {
     injectContentScript(ctx.tab.id);
   }
-  const sysActive = ctx.windowFocused && ctx.onBilibili ? await isSystemActive() : false;
+
+  const sysActive = ctx.windowFocused && ctx.onMonitored ? await isSystemActive() : false;
   const activeUrl = ctx.tab?.url || "";
-  const onHomepage = isBilibiliHomepageUrl(activeUrl);
+  const activeGroupId = ctx.group?.id || "";
+  const activeGs = activeGroupId ? state.groups[activeGroupId] : null;
+  const onHomepage = isSiteHomepageUrl(activeUrl);
   const pausedByHomepage = Boolean(settings.pauseOnHomeEnabled) && onHomepage;
   const inMinimalHome =
-    Boolean(settings.minimalHomeEnabled) &&
-    onHomepage &&
-    !minimalHomeBypassedTabs.has(ctx.tab?.id);
-  const waitingIntent = Boolean(settings.intentGateEnabled) && !state.intentApprovedForSession;
+    Boolean(settings.minimalHomeEnabled) && onHomepage && !minimalHomeBypassedTabs.has(ctx.tab?.id);
+  const waitingIntent = Boolean(settings.intentGateEnabled) && !activeGs?.intentApprovedForSession;
+
   const isActiveWhitelisted =
-    ctx.windowFocused &&
-    ctx.onBilibili &&
-    sysActive &&
-    ctx.whitelistMatch.matched;
+    ctx.windowFocused && ctx.onMonitored && sysActive && ctx.whitelistMatch.matched;
   const isActiveNonWhitelisted =
     ctx.windowFocused &&
-    ctx.onBilibili &&
+    ctx.onMonitored &&
     sysActive &&
-    state.lockMode === "none" &&
+    activeGs?.lockMode === "none" &&
     !ctx.whitelistMatch.matched &&
     !pausedByHomepage &&
     !inMinimalHome &&
     !waitingIntent;
 
-  const prevLockMode = state.lockMode;
-  const { state: nextState, events } = advanceTick(
-    state,
-    settings,
-    nowMs,
-    deltaSec,
-    isActiveNonWhitelisted,
-    isActiveWhitelisted
+  const prevLockSignature = JSON.stringify(
+    Object.fromEntries(Object.entries(state.groups || {}).map(([k, v]) => [k, v.lockMode]))
   );
+
+  const { state: nextState, events } = advanceAllGroupsTick(state, settings, nowMs, deltaSec, {
+    groupId: activeGroupId,
+    isActiveNonWhitelisted,
+    isActiveWhitelisted,
+  });
   state = nextState;
 
-  if (events.includes("CLOSE_NON_WHITELISTED_TABS")) {
-    await closeAllNonWhitelistedBiliTabs();
+  for (const ev of events) {
+    if (ev.type === "CLOSE_GROUP_TABS" && ev.groupId) {
+      await closeGroupNonWhitelistedTabs(ev.groupId);
+    }
   }
 
-  if (state.lockMode !== prevLockMode || events.includes("DAY_RESET") || events.includes("STUDY_REWARD_EARNED")) {
+  const nextLockSignature = JSON.stringify(
+    Object.fromEntries(Object.entries(state.groups || {}).map(([k, v]) => [k, v.lockMode]))
+  );
+  const hasImportantEvent = events.some(
+    (e) => e.type === "DAY_RESET" || e.type === "STUDY_REWARD_EARNED" || e.type === "CLOSE_GROUP_TABS"
+  );
+
+  if (nextLockSignature !== prevLockSignature || hasImportantEvent) {
     await ensureAlarms();
     forcePersist = true;
   }
@@ -538,13 +618,15 @@ async function runTick(forcePersist = false) {
 
 chrome.runtime.onInstalled.addListener(async () => {
   await initPromise;
+  await syncDynamicContentScripts();
   await ensureAlarms();
-  await injectContentIntoAllBiliTabs();
+  await injectContentIntoMonitoredTabs();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   await initPromise;
-  await injectContentIntoAllBiliTabs();
+  await syncDynamicContentScripts();
+  await injectContentIntoMonitoredTabs();
   await withLock(() => runTick(true));
 });
 
@@ -552,9 +634,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   await initPromise;
   if (
     alarm.name === ALARM_RECONCILE ||
-    alarm.name === ALARM_GRACE_END ||
-    alarm.name === ALARM_UNLOCK ||
-    alarm.name === ALARM_DAILY_RESET
+    alarm.name === ALARM_DAILY_RESET ||
+    alarm.name.startsWith(ALARM_GRACE_PREFIX) ||
+    alarm.name.startsWith(ALARM_UNLOCK_PREFIX)
   ) {
     await withLock(() => runTick(true));
   }
@@ -571,20 +653,27 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (!changeInfo.url && changeInfo.status !== "loading") return;
   const url = changeInfo.url || tab?.url;
-  if (!isBilibiliPageUrl(url)) return;
-  if (!isBilibiliHomepageUrl(url)) {
+  if (!isHttpUrl(url)) return;
+  if (!isSiteHomepageUrl(url)) {
     minimalHomeBypassedTabs.delete(tabId);
   }
 
   withLock(async () => {
     await initPromise;
+    const grp = getMatchedGroupForUrl(url);
+    if (!grp) return;
     await runTick();
-    if (state.lockMode === "cooldown" || state.lockMode === "daily") {
-      // Wait for content script / API check if potentially whitelisted and whitelist rules exist
+
+    if (!portsByTabId.has(tabId)) {
+      injectContentScript(tabId);
+    }
+
+    const gs = state.groups[grp.id];
+    if (gs && (gs.lockMode === "cooldown" || gs.lockMode === "daily")) {
       if (isPotentiallyWhitelistableUrl(url) && hasAnyWhitelistRule(settings.whitelist)) {
         await enforceLockOnTab({ id: tabId, url });
       } else {
-        await redirectToBlocked(tabId, url);
+        await redirectToBlocked(tabId, grp.id, gs.lockMode, url);
       }
     }
   }).catch(() => {});
@@ -605,7 +694,7 @@ chrome.windows.onFocusChanged.addListener(() => {
 });
 
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== "bili-page") return;
+  if (port.name !== "focusbrake-page") return;
   const tabId = port.sender?.tab?.id;
   if (!tabId) return;
 
@@ -640,21 +729,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === "PAGE_META_UPDATE") {
       const tabId = sender.tab?.id;
       const url = msg.meta?.url || sender.tab?.url || "";
-      if (!tabId || !isBilibiliPageUrl(url)) {
-        return { ok: true, status: buildStatusPayload() };
+      const grp = getMatchedGroupForUrl(url);
+      if (!tabId || !grp) {
+        return { ok: true, monitored: false, status: buildStatusPayload() };
       }
 
       const meta = await resolveTabMeta(tabId, url, msg.meta);
       await runTick();
 
+      const gs = state.groups[grp.id];
       const wl = matchWhitelist(meta, settings.whitelist);
-      if ((state.lockMode === "cooldown" || state.lockMode === "daily") && !wl.matched) {
-        await redirectToBlocked(tabId, url);
-        return { ok: true, redirected: true, status: buildStatusPayload(tabId, meta) };
+      if (gs && (gs.lockMode === "cooldown" || gs.lockMode === "daily") && !wl.matched) {
+        await redirectToBlocked(tabId, grp.id, gs.lockMode, url);
+        return { ok: true, monitored: true, redirected: true, status: buildStatusPayload(tabId, meta) };
       }
 
       await updateBadgeAndLoop();
-      return { ok: true, redirected: false, status: buildStatusPayload(tabId, meta) };
+      return { ok: true, monitored: true, redirected: false, status: buildStatusPayload(tabId, meta) };
     }
 
     if (msg.type === "GET_STATUS") {
@@ -663,7 +754,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       let targetMeta = null;
       if (targetTabId === null) {
         const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (activeTab && isBilibiliPageUrl(activeTab.url)) {
+        if (activeTab && getMatchedGroupForUrl(activeTab.url)) {
           targetTabId = activeTab.id;
           targetMeta = await resolveTabMeta(activeTab.id, activeTab.url, null);
           if (!portsByTabId.has(activeTab.id)) {
@@ -673,28 +764,33 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       } else {
         targetMeta = tabMetaMap.get(targetTabId) || null;
       }
-      return { ok: true, status: buildStatusPayload(targetTabId, targetMeta) };
+      return {
+        ok: true,
+        status: buildStatusPayload(targetTabId, targetMeta, [], msg.groupId || null),
+      };
     }
 
     if (msg.type === "UPDATE_SETTINGS") {
       const candidate = mergeSettings(msg.settings);
-      const check = isRelaxingSettings(settings, candidate, state.lockMode);
+      const check = isRelaxingSettings(settings, candidate, getAnyGroupLocked());
       if (check.relaxing && !msg.challengePassed) {
         return {
           ok: false,
           needChallenge: true,
           reasons: check.reasons,
-          error: "放宽限制需要完成冷静确认",
+          error: "放宽限制或移除受控网站需要完成冷静确认",
         };
       }
       settings = await saveSettings(candidate);
+      await syncDynamicContentScripts();
+      await injectContentIntoMonitoredTabs();
       await runTick(true);
       await enforceLockOnAllTabs();
       return { ok: true, status: buildStatusPayload(sender.tab?.id ?? null) };
     }
 
     if (msg.type === "ADD_WHITELIST") {
-      if (state.lockMode !== "none" && !msg.challengePassed) {
+      if (getAnyGroupLocked() && !msg.challengePassed) {
         return {
           ok: false,
           needChallenge: true,
@@ -705,24 +801,25 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       const next = mergeSettings(settings);
       const wl = {
-        upIds: [...next.whitelist.upIds],
+        creators: [...next.whitelist.creators],
         partitions: [...next.whitelist.partitions],
         urls: [...next.whitelist.urls],
+        keywords: [...next.whitelist.keywords],
       };
 
-      if (msg.kind === "up" && msg.item) {
-        const uid = String(msg.item.uid || "").trim();
+      if (msg.kind === "creator" && msg.item) {
+        const site = msg.item.site || "bilibili";
+        const id = String(msg.item.id || "").trim();
         const name = String(msg.item.name || "").trim();
-        if (uid && !wl.upIds.some((u) => u.uid === uid)) {
-          wl.upIds.push({ uid, name: name || `UID:${uid}` });
-        } else if (!uid && name && !wl.upIds.some((u) => !u.uid && u.name === name)) {
-          wl.upIds.push({ uid: "", name });
+        const dup = wl.creators.some(
+          (c) => (c.site || "bilibili") === site && (id ? c.id === id : !c.id && c.name === name)
+        );
+        if ((id || name) && !dup) {
+          wl.creators.push({ site, id, name: name || id });
         }
       } else if (msg.kind === "partition" && msg.item) {
         const p = String(msg.item).trim();
-        if (p && !wl.partitions.includes(p)) {
-          wl.partitions.push(p);
-        }
+        if (p && !wl.partitions.includes(p)) wl.partitions.push(p);
       } else if (msg.kind === "url" && msg.item) {
         const rawPattern = typeof msg.item === "string" ? msg.item : msg.item.pattern;
         const pattern = normalizeUrlWhitelistEntry(rawPattern);
@@ -730,34 +827,44 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         if (pattern && !wl.urls.some((u) => normalizeUrlWhitelistEntry(u.pattern || u) === pattern)) {
           wl.urls.push({ pattern, label });
         }
+      } else if (msg.kind === "keyword" && msg.item) {
+        const kw = String(msg.item).trim();
+        if (kw && !wl.keywords.some((k) => k.toLowerCase() === kw.toLowerCase())) {
+          wl.keywords.push(kw);
+        }
       }
 
       next.whitelist = wl;
       settings = await saveSettings(next);
       await runTick(true);
-      broadcastToPorts(["WHITELIST_UPDATED"]);
+      broadcastToPorts([{ type: "WHITELIST_UPDATED" }]);
       return { ok: true, status: buildStatusPayload(msg.tabId ?? sender.tab?.id ?? null) };
     }
 
     if (msg.type === "REMOVE_WHITELIST") {
       const next = mergeSettings(settings);
       const wl = {
-        upIds: [...next.whitelist.upIds],
+        creators: [...next.whitelist.creators],
         partitions: [...next.whitelist.partitions],
         urls: [...next.whitelist.urls],
+        keywords: [...next.whitelist.keywords],
       };
-      if (msg.kind === "up") {
-        wl.upIds = wl.upIds.filter((u) => (u.uid || u.name) !== msg.key);
+      if (msg.kind === "creator") {
+        wl.creators = wl.creators.filter((c) => `${c.site || "bilibili"}:${c.id || c.name}` !== msg.key);
       } else if (msg.kind === "partition") {
         wl.partitions = wl.partitions.filter((p) => p !== msg.key);
       } else if (msg.kind === "url") {
-        wl.urls = wl.urls.filter((u) => normalizeUrlWhitelistEntry(u.pattern || u) !== normalizeUrlWhitelistEntry(msg.key));
+        wl.urls = wl.urls.filter(
+          (u) => normalizeUrlWhitelistEntry(u.pattern || u) !== normalizeUrlWhitelistEntry(msg.key)
+        );
+      } else if (msg.kind === "keyword") {
+        wl.keywords = wl.keywords.filter((k) => k !== msg.key);
       }
       next.whitelist = wl;
       settings = await saveSettings(next);
       await runTick(true);
       await enforceLockOnAllTabs();
-      broadcastToPorts(["WHITELIST_UPDATED"]);
+      broadcastToPorts([{ type: "WHITELIST_UPDATED" }]);
       return { ok: true, status: buildStatusPayload(msg.tabId ?? sender.tab?.id ?? null) };
     }
 
@@ -765,66 +872,88 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!msg.challengePassed) {
         return { ok: false, error: "申请临时续命必须完成冷静确认" };
       }
-      const res = applyEmergencyExtension(state, settings, Date.now());
-      if (!res.ok) {
-        return { ok: false, error: res.error };
-      }
+      const groupId = msg.groupId || settings.groups[0]?.id;
+      const res = applyGroupEmergencyExtension(state, settings, groupId, Date.now());
+      if (!res.ok) return { ok: false, error: res.error };
+
       state = await saveState(res.state);
       lastTickMs = Date.now();
       await ensureAlarms();
       await updateBadgeAndLoop();
-      broadcastToPorts(["EXTENSION_GRANTED"]);
-      return { ok: true, status: buildStatusPayload(msg.tabId ?? sender.tab?.id ?? null) };
+      broadcastToPorts([{ type: "EXTENSION_GRANTED", groupId }]);
+      return { ok: true, status: buildStatusPayload(msg.tabId ?? sender.tab?.id ?? null, null, [], groupId) };
     }
 
     if (msg.type === "CLOSE_NOW") {
-      if (state.lockMode === "grace") {
+      const groupId = msg.groupId || getMatchedGroupForUrl(sender.tab?.url || "")?.id;
+      const gc = settings.groups.find((g) => g.id === groupId);
+      const gs = groupId ? state.groups[groupId] : null;
+      if (gc && gs && gs.lockMode === "grace") {
         const nowMs = Date.now();
-        const rem = computeRemaining(state, settings, nowMs);
-        const isDailyOut = state.lockReason === "daily" || rem.dailyRemainingSec <= 0;
+        const rem = computeGroupRemaining(gs, gc, settings, nowMs);
+        const isDailyOut = gs.lockReason === "daily" || rem.dailyRemainingSec <= 0;
         if (isDailyOut) {
-          state.lockMode = "daily";
-          state.lockReason = "daily";
-          state.cooldownEndsAt = 0;
+          gs.lockMode = "daily";
+          gs.lockReason = "daily";
+          gs.cooldownEndsAt = 0;
         } else {
-          state.lockMode = "cooldown";
-          state.lockReason = "session";
-          state.cooldownEndsAt = nowMs + Math.max(1, Number(settings.cooldownMin)) * 60 * 1000;
+          gs.lockMode = "cooldown";
+          gs.lockReason = "session";
+          gs.cooldownEndsAt = nowMs + Math.max(1, Number(gc.cooldownMin)) * 60 * 1000;
         }
-        state.graceEndsAt = 0;
+        gs.graceEndsAt = 0;
         await saveState(state);
         await ensureAlarms();
-        await closeAllNonWhitelistedBiliTabs();
+        await closeGroupNonWhitelistedTabs(groupId);
         await updateBadgeAndLoop();
-        broadcastToPorts(["CLOSE_NON_WHITELISTED_TABS"]);
+        broadcastToPorts([{ type: "CLOSE_GROUP_TABS", groupId }]);
       }
-      return { ok: true, status: buildStatusPayload() };
+      return { ok: true, status: buildStatusPayload(null, null, [], groupId) };
+    }
+
+    if (msg.type === "FINISH_SESSION_NOW") {
+      const groupId = msg.groupId || getMatchedGroupForUrl(sender.tab?.url || "")?.id;
+      if (groupId) {
+        const res = finishGroupSessionEarly(state, settings, groupId, Date.now());
+        if (res.ok) {
+          state = await saveState(res.state);
+          await ensureAlarms();
+          await closeGroupNonWhitelistedTabs(groupId);
+          await updateBadgeAndLoop();
+          broadcastToPorts(res.events);
+        }
+      }
+      return { ok: true, status: buildStatusPayload(null, null, [], groupId) };
     }
 
     if (msg.type === "APPROVE_INTENT") {
-      state.intentApprovedForSession = true;
-      await saveState(state);
-      await updateBadgeAndLoop();
-      broadcastToPorts(["INTENT_APPROVED"]);
+      const groupId = msg.groupId || getMatchedGroupForUrl(sender.tab?.url || "")?.id;
+      if (groupId && state.groups[groupId]) {
+        state.groups[groupId].intentApprovedForSession = true;
+        await saveState(state);
+        await updateBadgeAndLoop();
+        broadcastToPorts([{ type: "INTENT_APPROVED", groupId }]);
+      }
       return { ok: true, status: buildStatusPayload(sender.tab?.id ?? null) };
     }
 
     if (msg.type === "BYPASS_MINIMAL_HOME") {
-      if (sender.tab?.id) {
-        minimalHomeBypassedTabs.add(sender.tab.id);
-      }
+      if (sender.tab?.id) minimalHomeBypassedTabs.add(sender.tab.id);
       await updateBadgeAndLoop();
       return { ok: true, status: buildStatusPayload(sender.tab?.id ?? null) };
     }
 
     if (msg.type === "INTENT_CLOSE_TAB") {
-      state = recordIntentSaved(state, settings, Date.now());
-      await saveState(state);
+      const groupId = msg.groupId || getMatchedGroupForUrl(sender.tab?.url || "")?.id;
+      if (groupId) {
+        state = recordGroupIntentSaved(state, settings, groupId, Date.now());
+        await saveState(state);
+      }
       if (sender.tab?.id) {
         try {
           await chrome.tabs.remove(sender.tab.id);
         } catch {
-          // Tab already closed
+          // Already closed
         }
       }
       await updateBadgeAndLoop();
@@ -832,21 +961,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.type === "EARLY_REST_CLOSE") {
-      await closeAllNonWhitelistedBiliTabs();
+      const groupId = msg.groupId || getMatchedGroupForUrl(sender.tab?.url || "")?.id;
+      if (groupId) {
+        await closeGroupNonWhitelistedTabs(groupId);
+      }
       await updateBadgeAndLoop();
       return { ok: true };
-    }
-
-    if (msg.type === "FINISH_SESSION_NOW") {
-      const res = finishSessionEarly(state, settings, Date.now());
-      if (res.ok) {
-        state = await saveState(res.state);
-        await ensureAlarms();
-        await closeAllNonWhitelistedBiliTabs();
-        await updateBadgeAndLoop();
-        broadcastToPorts(res.events);
-      }
-      return { ok: true, status: buildStatusPayload() };
     }
 
     return { ok: false, error: `Unknown message type: ${msg.type}` };

@@ -12,10 +12,60 @@ export const PALETTE = {
   border: "#E2E8F0",
 };
 
+export const SITE_PRESETS = {
+  video: [
+    { domain: "bilibili.com", label: "B站" },
+    { domain: "youtube.com", label: "YouTube" },
+    { domain: "douyin.com", label: "抖音" },
+    { domain: "v.qq.com", label: "腾讯视频" },
+    { domain: "iqiyi.com", label: "爱奇艺" },
+    { domain: "youku.com", label: "优酷" },
+    { domain: "twitch.tv", label: "Twitch" },
+  ],
+  social: [
+    { domain: "xiaohongshu.com", label: "小红书" },
+    { domain: "zhihu.com", label: "知乎" },
+    { domain: "weibo.com", label: "微博" },
+    { domain: "x.com", label: "X / Twitter" },
+    { domain: "reddit.com", label: "Reddit" },
+    { domain: "tieba.baidu.com", label: "贴吧" },
+    { domain: "douban.com", label: "豆瓣" },
+  ],
+};
+
+export const SITE_SEARCH_TEMPLATES = {
+  "bilibili.com": "https://search.bilibili.com/all?keyword={q}",
+  "youtube.com": "https://www.youtube.com/results?search_query={q}",
+  "douyin.com": "https://www.douyin.com/search/{q}",
+  "xiaohongshu.com": "https://www.xiaohongshu.com/search_result?keyword={q}",
+  "zhihu.com": "https://www.zhihu.com/search?type=content&q={q}",
+  "weibo.com": "https://s.weibo.com/weibo?q={q}",
+  "x.com": "https://x.com/search?q={q}",
+  "reddit.com": "https://www.reddit.com/search/?q={q}",
+};
+
+export const DEFAULT_GROUPS = [
+  {
+    id: "video",
+    name: "🎬 视频娱乐组",
+    enabled: true,
+    domains: ["bilibili.com", "youtube.com", "douyin.com"],
+    sessionLimitMin: 15,
+    dailyLimitMin: 45,
+    cooldownMin: 30,
+  },
+  {
+    id: "social",
+    name: "💬 社区摸鱼组",
+    enabled: true,
+    domains: ["xiaohongshu.com", "zhihu.com", "weibo.com"],
+    sessionLimitMin: 10,
+    dailyLimitMin: 25,
+    cooldownMin: 30,
+  },
+];
+
 export const DEFAULT_SETTINGS = {
-  sessionLimitMin: 15,
-  dailyLimitMin: 45,
-  cooldownMin: 30,
   resetHour: 8,
   graceSeconds: 10,
   extendMinutes: 10,
@@ -30,10 +80,12 @@ export const DEFAULT_SETTINGS = {
   studyMinutesPerReward: 30,
   rewardMinutesPerUnit: 5,
   maxDailyStudyRewardMin: 15,
+  groups: DEFAULT_GROUPS,
   whitelist: {
-    upIds: [], // Array<{ uid: string, name: string }>
+    creators: [], // Array<{ site: "bilibili" | "youtube", id: string, name: string }>
     partitions: [], // Array<string>
     urls: [], // Array<{ pattern: string, label: string }>
+    keywords: [], // Array<string>
   },
 };
 
@@ -52,7 +104,6 @@ export const STUDY_PARTITION_PRESETS = [
 ];
 
 // Bilibili tid -> { parent, sub }
-// Covers common Bilibili main/sub partitions so selecting parent "知识" also matches "科学科普", etc.
 export const BILIBILI_TID_MAP = {
   // 知识 (36)
   36: { parent: "知识", sub: "知识" },

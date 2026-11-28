@@ -1,15 +1,22 @@
 import { runCalmChallenge } from "./shared/challenge.js";
-import { DEFAULT_SETTINGS, PALETTE, STUDY_PARTITION_PRESETS } from "./shared/constants.js";
+import {
+  DEFAULT_SETTINGS,
+  PALETTE,
+  SITE_PRESETS,
+  STUDY_PARTITION_PRESETS,
+} from "./shared/constants.js";
 import {
   aggregateHourlyStats,
   extractSpaceUidFromUrl,
+  extractYouTubeHandleFromUrl,
   isRelaxingSettings,
+  normalizeDomain,
   normalizeUrlWhitelistEntry,
 } from "./shared/logic.js";
 
-const inSession = document.getElementById("in-session");
-const inDaily = document.getElementById("in-daily");
-const inCooldown = document.getElementById("in-cooldown");
+const groupsContainer = document.getElementById("groups-container");
+const btnAddGroup = document.getElementById("btn-add-group");
+
 const inReset = document.getElementById("in-reset");
 const inGrace = document.getElementById("in-grace");
 const inExtendMin = document.getElementById("in-extend-min");
@@ -31,10 +38,11 @@ const lockPill = document.getElementById("lock-pill");
 const btnResetForm = document.getElementById("btn-reset-form");
 const btnSave = document.getElementById("btn-save");
 
-const upUidInput = document.getElementById("up-uid-input");
-const upNameInput = document.getElementById("up-name-input");
-const btnAddUp = document.getElementById("btn-add-up");
-const listUp = document.getElementById("list-up");
+const creatorSiteSelect = document.getElementById("creator-site-select");
+const creatorIdInput = document.getElementById("creator-id-input");
+const creatorNameInput = document.getElementById("creator-name-input");
+const btnAddCreator = document.getElementById("btn-add-creator");
+const listCreator = document.getElementById("list-creator");
 
 const presetChips = document.getElementById("preset-chips");
 const partInput = document.getElementById("part-input");
@@ -46,6 +54,10 @@ const urlLabelInput = document.getElementById("url-label-input");
 const btnAddUrl = document.getElementById("btn-add-url");
 const listUrl = document.getElementById("list-url");
 
+const kwInput = document.getElementById("kw-input");
+const btnAddKw = document.getElementById("btn-add-kw");
+const listKeyword = document.getElementById("list-keyword");
+
 const analyticsSubtitle = document.getElementById("analytics-subtitle");
 const analyticsKpis = document.getElementById("analytics-kpis");
 const hourlyChartWrap = document.getElementById("hourly-chart-wrap");
@@ -55,6 +67,7 @@ const fileImport = document.getElementById("file-import");
 const toastMsg = document.getElementById("toast-msg");
 
 let latestStatus = null;
+let draftGroups = [];
 
 function sendBg(msg) {
   return new Promise((resolve) => {
@@ -70,12 +83,17 @@ function showToast(text) {
   setTimeout(() => toastMsg.classList.remove("show"), 2600);
 }
 
+function cloneGroups(groups) {
+  return (groups || []).map((g) => ({
+    ...g,
+    domains: [...(g.domains || [])],
+  }));
+}
+
 function readFormCandidate() {
   return {
     ...latestStatus.settings,
-    sessionLimitMin: Math.max(1, Number(inSession.value) || 15),
-    dailyLimitMin: Math.max(1, Number(inDaily.value) || 45),
-    cooldownMin: Math.max(1, Number(inCooldown.value) || 30),
+    groups: cloneGroups(draftGroups),
     resetHour: Math.max(0, Math.min(23, Math.floor(Number(inReset.value) || 0))),
     graceSeconds: Math.max(3, Number(inGrace.value) || 10),
     extendMinutes: Math.max(1, Number(inExtendMin.value) || 10),
@@ -86,7 +104,7 @@ function readFormCandidate() {
     intentGateEnabled: Boolean(inIntentGate.checked),
     popupWarnEnabled: Boolean(inPopupWarn.checked),
     studyRewardEnabled: Boolean(inStudyReward.checked),
-    intentGateSeconds: Math.max(1, Math.min(15, Number(inIntentSec.value) || 3)),
+    intentGateSeconds: Math.max(1, Math.min(15, Number(inIntentSec.value) || 5)),
     studyMinutesPerReward: Math.max(5, Number(inStudyUnit.value) || 30),
     rewardMinutesPerUnit: Math.max(1, Number(inRewardUnit.value) || 5),
     maxDailyStudyRewardMin: Math.max(0, Number(inRewardCap.value) || 0),
@@ -95,9 +113,9 @@ function readFormCandidate() {
 
 function fillFormFromSettings(rawSettings) {
   const s = { ...DEFAULT_SETTINGS, ...(rawSettings || {}) };
-  inSession.value = s.sessionLimitMin;
-  inDaily.value = s.dailyLimitMin;
-  inCooldown.value = s.cooldownMin;
+  draftGroups = cloneGroups(s.groups);
+  renderGroups();
+
   inReset.value = s.resetHour;
   inGrace.value = s.graceSeconds;
   inExtendMin.value = s.extendMinutes;
@@ -116,44 +134,134 @@ function fillFormFromSettings(rawSettings) {
   updateDiffBanner();
 }
 
+function renderGroups() {
+  groupsContainer.innerHTML = "";
+  const allPresets = [...SITE_PRESETS.video, ...SITE_PRESETS.social];
+
+  draftGroups.forEach((g, idx) => {
+    const card = document.createElement("div");
+    card.className = "group-card";
+
+    card.innerHTML = `
+      <div class="group-card-head">
+        <input type="checkbox" class="g-enabled" ${g.enabled !== false ? "checked" : ""} title="启用该分组" />
+        <input type="text" class="group-name-in g-name" value="" />
+        <button type="button" class="btn-del g-del" ${draftGroups.length <= 1 ? "disabled" : ""}>删组</button>
+      </div>
+      <div class="group-num-row">
+        <label><span>单次(分)</span><input type="number" class="g-session" min="1" max="240" value="${g.sessionLimitMin}" /></label>
+        <label><span>每日(分)</span><input type="number" class="g-daily" min="1" max="600" value="${g.dailyLimitMin}" /></label>
+        <label><span>冷却(分)</span><input type="number" class="g-cooldown" min="1" max="240" value="${g.cooldownMin}" /></label>
+      </div>
+      <div class="domain-chips"></div>
+      <div class="add-row">
+        <input type="text" class="g-domain-in" placeholder="添加自定义域名（如 youtube.com / v2ex.com）" />
+        <button type="button" class="btn-secondary g-add-dom">添加域名</button>
+      </div>
+      <div class="preset-mini-wrap"></div>
+    `;
+
+    const nameInput = card.querySelector(".g-name");
+    nameInput.value = g.name;
+    nameInput.addEventListener("input", () => {
+      draftGroups[idx].name = nameInput.value;
+      updateDiffBanner();
+    });
+
+    card.querySelector(".g-enabled").addEventListener("change", (e) => {
+      draftGroups[idx].enabled = e.target.checked;
+      updateDiffBanner();
+    });
+    card.querySelector(".g-session").addEventListener("input", (e) => {
+      draftGroups[idx].sessionLimitMin = Math.max(1, Number(e.target.value) || 15);
+      updateDiffBanner();
+    });
+    card.querySelector(".g-daily").addEventListener("input", (e) => {
+      draftGroups[idx].dailyLimitMin = Math.max(1, Number(e.target.value) || 45);
+      updateDiffBanner();
+    });
+    card.querySelector(".g-cooldown").addEventListener("input", (e) => {
+      draftGroups[idx].cooldownMin = Math.max(1, Number(e.target.value) || 30);
+      updateDiffBanner();
+    });
+    card.querySelector(".g-del").addEventListener("click", () => {
+      if (draftGroups.length <= 1) return;
+      draftGroups.splice(idx, 1);
+      renderGroups();
+      updateDiffBanner();
+    });
+
+    const chipsWrap = card.querySelector(".domain-chips");
+    if ((g.domains || []).length === 0) {
+      chipsWrap.innerHTML = `<span style="font-size:11px;color:#9e9e9e;">暂无域名，请从下方预设或输入框添加</span>`;
+    } else {
+      for (const dom of g.domains) {
+        const chip = document.createElement("span");
+        chip.className = "domain-chip";
+        chip.innerHTML = `<span></span><button type="button" title="移除域名">×</button>`;
+        chip.querySelector("span").textContent = dom;
+        chip.querySelector("button").addEventListener("click", () => {
+          draftGroups[idx].domains = draftGroups[idx].domains.filter((d) => d !== dom);
+          renderGroups();
+          updateDiffBanner();
+        });
+        chipsWrap.appendChild(chip);
+      }
+    }
+
+    const domIn = card.querySelector(".g-domain-in");
+    const addDom = (raw) => {
+      const nd = normalizeDomain(raw);
+      if (!nd) {
+        showToast("请输入有效域名，例如 v2ex.com");
+        return;
+      }
+      if (!draftGroups[idx].domains.includes(nd)) {
+        draftGroups[idx].domains.push(nd);
+        renderGroups();
+        updateDiffBanner();
+      }
+      domIn.value = "";
+    };
+    card.querySelector(".g-add-dom").addEventListener("click", () => addDom(domIn.value));
+    domIn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addDom(domIn.value);
+    });
+
+    const presetWrap = card.querySelector(".preset-mini-wrap");
+    for (const p of allPresets) {
+      if (g.domains.includes(p.domain)) continue;
+      const pb = document.createElement("button");
+      pb.type = "button";
+      pb.className = "preset-mini";
+      pb.textContent = `+ ${p.label}`;
+      pb.addEventListener("click", () => addDom(p.domain));
+      presetWrap.appendChild(pb);
+    }
+
+    groupsContainer.appendChild(card);
+  });
+}
+
 function updateDiffBanner() {
   if (!latestStatus) return;
   const oldS = latestStatus.settings;
   const cand = readFormCandidate();
-  const keys = [
-    "sessionLimitMin",
-    "dailyLimitMin",
-    "cooldownMin",
-    "resetHour",
-    "graceSeconds",
-    "extendMinutes",
-    "dailyMaxExtensions",
-    "challengeSeconds",
-    "pauseOnHomeEnabled",
-    "minimalHomeEnabled",
-    "intentGateEnabled",
-    "popupWarnEnabled",
-    "studyRewardEnabled",
-    "intentGateSeconds",
-    "studyMinutesPerReward",
-    "rewardMinutesPerUnit",
-    "maxDailyStudyRewardMin",
-  ];
-  const changed = keys.some((k) => cand[k] !== oldS[k]);
+  const changed = JSON.stringify({ ...cand, whitelist: undefined }) !== JSON.stringify({ ...oldS, whitelist: undefined });
 
   diffBanner.classList.remove("tighten", "relax");
   if (!changed) {
-    diffBanner.textContent = "当前表单与生效配置一致";
+    diffBanner.textContent = "当前分组与规则与生效配置一致";
     return;
   }
 
-  const check = isRelaxingSettings(oldS, cand, latestStatus.state.lockMode);
+  const check = isRelaxingSettings(oldS, cand, latestStatus.anyGroupLocked);
   if (check.relaxing) {
     diffBanner.classList.add("relax");
-    diffBanner.textContent = `包含放宽项（需通过冷静门槛）：${check.reasons.join("；")}`;
+    diffBanner.textContent = `包含放宽或删站项（需通过冷静门槛）：${check.reasons.join("；")}`;
   } else {
     diffBanner.classList.add("tighten");
-    diffBanner.textContent = "仅收紧限制或无放宽项，可直接保存并立即生效";
+    diffBanner.textContent = "仅新增受控站点或收紧限制，可直接保存并立即生效";
   }
 }
 
@@ -161,34 +269,35 @@ function renderWhitelists() {
   if (!latestStatus) return;
   const wl = latestStatus.settings.whitelist;
 
-  listUp.innerHTML = "";
-  if (wl.upIds.length === 0) {
-    listUp.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无 UP 主白名单</li>`;
+  // Creators
+  listCreator.innerHTML = "";
+  const creators = wl.creators || [];
+  if (creators.length === 0) {
+    listCreator.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无 UP 主 / YouTube 频道白名单</li>`;
   } else {
-    for (const u of wl.upIds) {
+    for (const c of creators) {
+      const siteTag = c.site === "youtube" ? "YT" : "B站";
       const li = document.createElement("li");
       li.className = "item-row";
-      li.innerHTML = `
-        <div class="item-meta">
-          <strong></strong>
-          <span class="item-sub"></span>
-        </div>
-        <button type="button" class="btn-del">移除</button>
-      `;
-      li.querySelector("strong").textContent = u.name || `UID:${u.uid}`;
-      li.querySelector(".item-sub").textContent = u.uid ? `UID: ${u.uid}` : "";
+      li.innerHTML = `<div class="item-meta"><strong></strong><span class="item-sub"></span></div><button type="button" class="btn-del">移除</button>`;
+      li.querySelector("strong").textContent = `[${siteTag}] ${c.name || c.id}`;
+      li.querySelector(".item-sub").textContent = c.id ? `ID: ${c.id}` : "";
       li.querySelector(".btn-del").addEventListener("click", async () => {
-        const resp = await sendBg({ type: "REMOVE_WHITELIST", kind: "up", key: u.uid || u.name });
+        const resp = await sendBg({
+          type: "REMOVE_WHITELIST",
+          kind: "creator",
+          key: `${c.site || "bilibili"}:${c.id || c.name}`,
+        });
         if (resp?.ok) {
           latestStatus = resp.status;
           renderAll();
-          showToast("已移除 UP 主白名单");
         }
       });
-      listUp.appendChild(li);
+      listCreator.appendChild(li);
     }
   }
 
+  // Partitions
   presetChips.innerHTML = "";
   for (const p of STUDY_PARTITION_PRESETS) {
     const active = wl.partitions.includes(p);
@@ -212,7 +321,7 @@ function renderWhitelists() {
 
   listPartition.innerHTML = "";
   if (wl.partitions.length === 0) {
-    listPartition.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无分区白名单</li>`;
+    listPartition.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无 B 站分区白名单</li>`;
   } else {
     for (const p of wl.partitions) {
       const li = document.createElement("li");
@@ -230,6 +339,7 @@ function renderWhitelists() {
     }
   }
 
+  // URLs
   listUrl.innerHTML = "";
   if (wl.urls.length === 0) {
     listUrl.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无单视频或链接白名单</li>`;
@@ -239,13 +349,7 @@ function renderWhitelists() {
       const label = typeof item === "string" ? item : item.label || item.pattern;
       const li = document.createElement("li");
       li.className = "item-row";
-      li.innerHTML = `
-        <div class="item-meta">
-          <strong></strong>
-          <span class="item-sub"></span>
-        </div>
-        <button type="button" class="btn-del">移除</button>
-      `;
+      li.innerHTML = `<div class="item-meta"><strong></strong><span class="item-sub"></span></div><button type="button" class="btn-del">移除</button>`;
       li.querySelector("strong").textContent = label;
       li.querySelector(".item-sub").textContent = pattern !== label ? pattern : "";
       li.querySelector(".btn-del").addEventListener("click", async () => {
@@ -258,25 +362,41 @@ function renderWhitelists() {
       listUrl.appendChild(li);
     }
   }
+
+  // Keywords
+  listKeyword.innerHTML = "";
+  const kws = wl.keywords || [];
+  if (kws.length === 0) {
+    listKeyword.innerHTML = `<li class="item-row" style="color:#9e9e9e;">暂无标题关键词白名单</li>`;
+  } else {
+    for (const k of kws) {
+      const li = document.createElement("li");
+      li.className = "item-row";
+      li.innerHTML = `<div class="item-meta"><strong></strong></div><button type="button" class="btn-del">移除</button>`;
+      li.querySelector("strong").textContent = k;
+      li.querySelector(".btn-del").addEventListener("click", async () => {
+        const resp = await sendBg({ type: "REMOVE_WHITELIST", kind: "keyword", key: k });
+        if (resp?.ok) {
+          latestStatus = resp.status;
+          renderAll();
+        }
+      });
+      listKeyword.appendChild(li);
+    }
+  }
 }
 
 function renderLockPill() {
   if (!latestStatus) return;
-  const lm = latestStatus.state.lockMode;
-  if (lm === "cooldown") {
-    lockPill.textContent = "当前：冷却锁定中";
+  const lockedNames = (latestStatus.groupSummaries || [])
+    .filter((s) => s.groupState.lockMode !== "none")
+    .map((s) => s.groupConfig.name);
+  if (lockedNames.length > 0) {
+    lockPill.textContent = `锁定中：${lockedNames.join("、")}`;
     lockPill.style.background = "#fef2f2";
     lockPill.style.color = PALETTE.urgent;
-  } else if (lm === "daily") {
-    lockPill.textContent = "当前：今日额度已满";
-    lockPill.style.background = "#fef2f2";
-    lockPill.style.color = PALETTE.urgent;
-  } else if (lm === "grace") {
-    lockPill.textContent = "当前：最后缓冲倒计时";
-    lockPill.style.background = "#fff7ed";
-    lockPill.style.color = PALETTE.warning;
   } else {
-    lockPill.textContent = "当前：正常计时模式";
+    lockPill.textContent = "全部受控分组：正常模式";
     lockPill.style.background = "#eff6ff";
     lockPill.style.color = PALETTE.primary;
   }
@@ -290,7 +410,7 @@ function renderAnalytics() {
   analyticsSubtitle.textContent = `近 7 天最高频时段：${String(agg.peakHour).padStart(
     2,
     "0"
-  )}:00–${String((agg.peakHour + 1) % 24).padStart(2, "0")}:00（蓝色柱为刷 B 站分钟数，红点为破戒被拦截次数）`;
+  )}:00–${String((agg.peakHour + 1) % 24).padStart(2, "0")}:00（蓝色柱为刷受控站分钟数，红点为破戒被拦截次数）`;
 
   analyticsKpis.innerHTML = `
     <span class="kpi-pill">🔥 连续自律<strong>${state.streakDays || 0} 天</strong>（最佳 ${state.bestStreakDays || 0} 天）</span>
@@ -320,7 +440,7 @@ function renderAnalytics() {
     const y = padT + plotH - barH;
     const fill = mins > 0 ? PALETTE.primary : "#E2E8F0";
 
-    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${fill}" opacity="0.9"><title>${String(h).padStart(2, "0")}:00 刷B站 ${mins}m · 拦截 ${blk} 次</title></rect>`;
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${fill}" opacity="0.9"><title>${String(h).padStart(2, "0")}:00 累计 ${mins}m · 拦截 ${blk} 次</title></rect>`;
     if (mins > 0) {
       bars += `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${PALETTE.dark}">${Math.round(mins)}</text>`;
     }
@@ -348,12 +468,11 @@ function renderAll() {
 }
 
 async function addWhitelistWithGate(kind, item) {
-  const isLocked = latestStatus?.state?.lockMode !== "none";
   let challengePassed = false;
-  if (isLocked) {
+  if (latestStatus?.anyGroupLocked) {
     challengePassed = await runCalmChallenge({
       title: "锁定期间新增白名单",
-      reasons: ["当前正处于限制/冷却期间，新增白名单需要经过冷静确认"],
+      reasons: ["当前有分组正处于限制/冷却期间，新增白名单需要经过冷静确认"],
       seconds: latestStatus.settings.challengeSeconds,
     });
     if (!challengePassed) return false;
@@ -369,6 +488,21 @@ async function addWhitelistWithGate(kind, item) {
   return false;
 }
 
+btnAddGroup.addEventListener("click", () => {
+  const idx = draftGroups.length + 1;
+  draftGroups.push({
+    id: `custom_${Date.now().toString(36)}`,
+    name: `自定义分组 ${idx}`,
+    enabled: true,
+    domains: [],
+    sessionLimitMin: 15,
+    dailyLimitMin: 30,
+    cooldownMin: 30,
+  });
+  renderGroups();
+  updateDiffBanner();
+});
+
 document.querySelectorAll(".tab").forEach((tabBtn) => {
   tabBtn.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
@@ -379,9 +513,6 @@ document.querySelectorAll(".tab").forEach((tabBtn) => {
 });
 
 [
-  inSession,
-  inDaily,
-  inCooldown,
   inReset,
   inGrace,
   inExtendMin,
@@ -404,7 +535,7 @@ btnResetForm.addEventListener("click", () => {
 btnSave.addEventListener("click", async () => {
   if (!latestStatus) return;
   const candidate = readFormCandidate();
-  const check = isRelaxingSettings(latestStatus.settings, candidate, latestStatus.state.lockMode);
+  const check = isRelaxingSettings(latestStatus.settings, candidate, latestStatus.anyGroupLocked);
   let challengePassed = false;
 
   if (check.relaxing) {
@@ -425,24 +556,26 @@ btnSave.addEventListener("click", async () => {
     latestStatus = resp.status;
     fillFormFromSettings(latestStatus.settings);
     renderAll();
-    showToast("设置已保存并生效");
+    showToast("分组与规则已保存并生效");
   } else {
     showToast(resp?.error || "保存失败");
   }
 });
 
-btnAddUp.addEventListener("click", async () => {
-  const raw = upUidInput.value.trim();
-  const name = upNameInput.value.trim();
-  const uid = extractSpaceUidFromUrl(raw);
-  if (!uid && !name) {
-    showToast("请输入 UP 主 UID 或空间链接");
+btnAddCreator.addEventListener("click", async () => {
+  const site = creatorSiteSelect.value;
+  const raw = creatorIdInput.value.trim();
+  const name = creatorNameInput.value.trim();
+  const id =
+    site === "youtube" ? extractYouTubeHandleFromUrl(raw) || raw : extractSpaceUidFromUrl(raw);
+  if (!id && !name) {
+    showToast("请输入 UP 主 UID / @handle 或名称");
     return;
   }
-  const ok = await addWhitelistWithGate("up", { uid, name: name || `UID:${uid}` });
+  const ok = await addWhitelistWithGate("creator", { site, id, name: name || id });
   if (ok) {
-    upUidInput.value = "";
-    upNameInput.value = "";
+    creatorIdInput.value = "";
+    creatorNameInput.value = "";
   }
 });
 
@@ -457,7 +590,7 @@ btnAddUrl.addEventListener("click", async () => {
   const raw = urlInput.value.trim();
   const pattern = normalizeUrlWhitelistEntry(raw);
   if (!pattern) {
-    showToast("请输入有效的 BV 号或 B 站链接");
+    showToast("请输入有效的视频号或链接");
     return;
   }
   const label = urlLabelInput.value.trim() || pattern;
@@ -468,6 +601,13 @@ btnAddUrl.addEventListener("click", async () => {
   }
 });
 
+btnAddKw.addEventListener("click", async () => {
+  const kw = kwInput.value.trim();
+  if (!kw) return;
+  const ok = await addWhitelistWithGate("keyword", kw);
+  if (ok) kwInput.value = "";
+});
+
 btnExport.addEventListener("click", () => {
   if (!latestStatus) return;
   const blob = new Blob([JSON.stringify(latestStatus.settings, null, 2)], {
@@ -476,7 +616,7 @@ btnExport.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "bilibrake-settings.json";
+  a.download = "focusbrake-settings.json";
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -487,7 +627,7 @@ fileImport.addEventListener("change", async (e) => {
   try {
     const text = await file.text();
     const parsed = JSON.parse(text);
-    const check = isRelaxingSettings(latestStatus.settings, parsed, latestStatus.state.lockMode);
+    const check = isRelaxingSettings(latestStatus.settings, parsed, latestStatus.anyGroupLocked);
     let challengePassed = false;
     if (check.relaxing) {
       challengePassed = await runCalmChallenge({

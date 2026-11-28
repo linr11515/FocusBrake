@@ -3,21 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BiliBrake</title>
+  <title>FocusBrake</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <div class="container">
     <header class="header">
       <div class="brand">
-        <img src="icons/icon32.png" alt="BiliBrake" class="logo" />
+        <img src="icons/icon32.png" alt="FocusBrake" class="logo" />
         <div>
-          <div class="title">BiliBrake <span style="font-size:11px;font-weight:500;color:#9E9E9E;">v1.2.0</span></div>
-          <div class="subtitle" id="status-subtitle">B站防沉迷刹车</div>
+          <div class="title">FocusBrake <span style="font-size:11px;font-weight:500;color:#9E9E9E;">v2.0.0</span></div>
+          <div class="subtitle" id="status-subtitle">多站点防沉迷专注刹车</div>
         </div>
       </div>
       <span class="badge" id="status-badge">就绪</span>
     </header>
+
+    <div class="group-strip" id="group-strip"></div>
 
     <section class="card timer-card">
       <div class="hero-row">
@@ -73,13 +75,17 @@
         <span class="wl-status" id="wl-status"></span>
       </div>
       <div class="page-meta">
-        <div class="meta-title" id="meta-title">正在读取当前视频信息…</div>
+        <div class="meta-title" id="meta-title">正在读取当前页面信息…</div>
         <div class="meta-sub" id="meta-sub"></div>
       </div>
       <div class="wl-actions">
-        <button type="button" class="btn-chip" id="btn-wl-up" disabled>+ 白名单 UP 主</button>
-        <button type="button" class="btn-chip" id="btn-wl-part" disabled>+ 白名单分区</button>
-        <button type="button" class="btn-chip" id="btn-wl-video" disabled>+ 白名单本视频</button>
+        <button type="button" class="btn-chip" id="btn-wl-creator" style="display:none;">+ 白名单 UP/频道</button>
+        <button type="button" class="btn-chip" id="btn-wl-part" style="display:none;">+ 白名单分区</button>
+        <button type="button" class="btn-chip" id="btn-wl-url">+ 白名单当前页</button>
+      </div>
+      <div class="kw-quick-row">
+        <input type="text" id="in-quick-kw" placeholder="添加全站标题关键词白名单（如 量子 / 教程）" />
+        <button type="button" id="btn-quick-kw">+ 关键词</button>
       </div>
     </section>
 
@@ -89,14 +95,14 @@
           <button type="button" class="chart-tab active" data-chart="7d">最近 7 天时长</button>
           <button type="button" class="chart-tab" data-chart="24h">24h 时段分布</button>
         </div>
-        <span class="chart-legend" id="chart-legend"><i class="legend-line"></i>每日上限</span>
+        <span class="chart-legend" id="chart-legend"><i class="legend-line"></i>每日参考线</span>
       </div>
       <div id="chart-wrap" class="chart-wrap"></div>
       <div class="chart-note" id="chart-note" style="display:none;"></div>
     </section>
 
     <footer class="footer">
-      <button type="button" class="btn-link" id="btn-options">详细设置、白名单与时段复盘 →</button>
+      <button type="button" class="btn-link" id="btn-options">管理网站分组、白名单与时段复盘 →</button>
     </footer>
   </div>
 

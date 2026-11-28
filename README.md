@@ -1,25 +1,29 @@
-# BiliBrake - B站防沉迷刹车
+# FocusBrake - 多站点防沉迷专注刹车
 
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-0C5DA5)
 ![Browser](https://img.shields.io/badge/Chrome%20%2F%20Edge-Supported-00B945)
 ![License](https://img.shields.io/badge/License-MIT-845B97)
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-474747)
 
-> **English Summary**: **BiliBrake** is a lightweight, zero-dependency Chrome / Edge (Manifest V3) extension designed to curb mindless scrolling on Bilibili (`bilibili.com`). It provides a draggable floating countdown HUD, dual session/daily quotas with automatic tab closing, homepage pause / minimal focus homepage, a 5-second mindful intent gate, an anti-impulse calm challenge (30s wait + no-paste confirmation), UP/partition/video whitelists with study-to-entertainment credit rewards, and 7-day + 24-hour self-discipline analytics — all stored strictly locally.
+> **English Summary**: **FocusBrake** is a lightweight, zero-dependency Chrome / Edge (Manifest V3) extension for multi-site mindful browsing and anti-addiction. It manages customizable website groups (preconfigured with **Video Entertainment**: Bilibili / YouTube / Douyin and **Social & Feeds**: Xiaohongshu / Zhihu / Weibo, plus any custom domains), featuring a draggable floating countdown HUD, per-group session/daily quotas with automatic tab closing, homepage pause / minimal focus homepage, a 5-second mindful intent gate, a 30s no-paste calm challenge, deep Bilibili + YouTube + global keyword whitelists with study credit rewards, and 7-day + 24-hour analytics — all stored strictly locally.
 
 ---
 
 ## 核心特性
 
-- **双上限自动刹车**：默认单次 `15 分钟` + 每日 `45 分钟` + 冷却 `30 分钟` + 每天 `08:00` 自动重置；主动离开超过冷却时长后自动清零本轮计时。
-- **精准前台计时**：仅在浏览器激活、前台浏览非白名单 B 站页面且系统活跃时计时；切去工作或锁屏自动暂停。
-- **首页不计时 & 极简首页模式**：停留在 B 站首页挑视频时自动暂停计时；开启「极简首页模式」后可隐藏信息流推荐，只保留搜索与白名单学习入口（支持临时切换原首页）。
-- **页面右上角悬浮倒计时卡片**：可拖拽定位、一键折叠为极简胶囊、全屏看视频自动淡化，并提供 **「结束本轮 · 进冷却」** 快捷按钮。
-- **临期强提醒 + 10 秒收藏缓冲**：剩余 `5 分钟` / `1 分钟` 弹出居中倒计时提醒；归零后弹出不遮挡操作的 `10 秒` 最后通牒条（方便先点收藏），倒计时结束自动关闭所有非白名单 B 站标签页。
-- **白名单放行与学习抵扣**：支持 UP 主（UID/主页链接）、B 站主/子分区、单视频 BV 号一键加白名单；冷却或每日封顶期间白名单学习视频仍可访问，且每专注学习 `30 分钟` 默认奖励 `+5 分钟` 今日额度（每日上限 `15 分钟`）。
-- **意图拦截（Mindful Entry）**：新会话打开非白名单页面前先暂停视频并弹出 `5 秒` 冷静确认卡，提供“去搜索学习 / 算了关掉回去干活 / 确定放松一下”，并统计成功劝退次数。
-- **防冲动冷静门槛**：收紧限制立即生效；放宽限制、锁定期间加白名单或申请每日最多 1 次的临时续命（`+10 分钟`），需等待 `30 秒`（切离页面会暂停）并手动输入确认句（禁止粘贴）。
-- **自律打卡与数据复盘**：记录连续自律天数（Streak）、每日被拦截“手贱”次数，以及最近 7 天时长柱状图与 **24 小时活跃/拦截时段分布图**。
+- **按分组配额防切换漏洞**：开箱预置两大分组，并支持自由增删分组与添加任意自定义域名：
+  - **🎬 视频娱乐组**（`bilibili.com`、`youtube.com`、`douyin.com`）：默认单次 `15 分钟` / 每日 `45 分钟` / 冷却 `30 分钟`。
+  - **💬 社区摸鱼组**（`xiaohongshu.com`、`zhihu.com`、`weibo.com`）：默认单次 `10 分钟` / 每日 `25 分钟` / 冷却 `30 分钟`。
+  - 支持一键勾选腾讯视频、爱奇艺、优酷、Twitch、X/Twitter、Reddit、贴吧、豆瓣或手动输入任意域名；采用动态脚本注入，对工作学习网站零侵入。
+- **双深度适配 + 全站通用白名单**：
+  - **B 站深度适配**：识别 UP 主（UID/主页链接）、合作者、主/子分区与单视频 BV 号。
+  - **YouTube 深度适配**：识别 `@handle` 频道、频道名与单视频链接。
+  - **全站通用引擎**：支持 **URL 前缀** 与 **网页标题关键词** 白名单（如 `量子`、`Python`、`论文`、`公开课`），适用所有受控站点。
+- **首页不计时 & 极简专注首页**：停留在受控网站首页挑选内容时自动暂停扣减时长；开启「极简首页模式」可屏蔽推荐信息流，只保留对应站点的站内搜索框与白名单直达入口。
+- **右上角悬浮倒计时卡片 & 提前结束本轮**：可拖拽定位、一键折叠、全屏看视频自动淡化，并提供 **「结束本轮 · 进冷却」** 按钮（不浪费未用完的今日额度，立刻进入冷却以重置下一轮完整计时）。
+- **临期强提醒 + 10 秒保存缓冲**：剩余 `5 分钟` / `1 分钟` 弹出居中倒计时提醒；归零后弹出不遮挡页面的 `10 秒` 缓冲条，结束时仅关闭当前分组的非白名单标签页。
+- **意图拦截 + 30 秒冷静门槛**：新会话打开受控页前弹出 `5 秒` 意图确认卡；放宽规则、删改受控域名/分组、锁定期间加白名单或申请临时续命（`+10 分钟`），均需完成 `30 秒` 冷静倒计时并手动输入确认句（禁止粘贴）。
+- **自律打卡、学习抵扣与 24h 复盘**：所有启用分组均守住每日限额且未续命即可累计连续自律天数（Streak）；浏览白名单学习内容每 `30 分钟` 默认奖励本组 `+5 分钟` 额度；弹窗与设置页内置 7 天时长柱状图与 24 小时活跃/拦截时段分布图。
 
 ---
 
@@ -27,25 +31,25 @@
 
 ### 方法一：直接下载 Release（推荐）
 
-1. 前往本仓库 [Releases 页面](https://github.com/linr11515/BiliBrake/releases) 下载最新的 `BiliBrake-v1.2.0.zip` 并解压到本地文件夹（例如 `D:\Tools\BiliBrake`）。
+1. 前往本仓库 [Releases 页面](https://github.com/linr11515/FocusBrake/releases) 下载最新的 `FocusBrake-v2.0.0.zip` 并解压到本地目录（例如 `D:\Tools\FocusBrake`）。
 2. 在 Chrome 打开 `chrome://extensions/`（或在 Edge 打开 `edge://extensions/`）。
 3. 打开右上角 **“开发者模式”**。
-4. 点击 **“加载已解压的扩展程序”**，选择解压后的 `BiliBrake` 文件夹，建议将图标固定到工具栏使用。
+4. 点击 **“加载已解压的扩展程序”**，选择解压后的 `FocusBrake` 目录并固定图标到工具栏。
 
 ### 方法二：从源码加载
 
 ```bash
-git clone https://github.com/linr11515/BiliBrake.git
+git clone https://github.com/linr11515/FocusBrake.git
 ```
 
-然后在扩展管理页加载克隆下来的 `BiliBrake` 目录即可（纯原生 HTML/CSS/JS，无需 `npm install` 或构建步骤）。
+纯原生 HTML/CSS/JS（Manifest V3），无需 `npm install` 或构建步骤，直接加载仓库目录即可使用。
 
 ---
 
 ## 隐私与免责声明
 
-- **纯本地运行**：所有计时状态、配置、白名单与统计数据均保存在浏览器本地 `chrome.storage.local`，不上传任何用户数据或浏览记录。仅在访问具体视频页时请求 B 站公开接口 `api.bilibili.com/x/web-interface/view` 获取 UP 主与分区信息用于白名单匹配。
-- **免责声明**：本项目为第三方开源效率工具，与哔哩哔哩（Bilibili）官方无任何关联。
+- **纯本地运行**：所有计时状态、配置、白名单与统计数据均保存在浏览器本地 `chrome.storage.local`，不上传任何用户数据。仅在访问具体 B 站视频页时请求公开接口 `api.bilibili.com/x/web-interface/view` 获取 UP 主与分区元数据用于白名单匹配。
+- **免责声明**：本项目为第三方开源效率工具，与 Bilibili、YouTube 等第三方网站官方无任何关联。
 
 ## License
 

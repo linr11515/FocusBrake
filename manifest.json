@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "BiliBrake - B站防沉迷刹车",
-  "version": "1.2.0",
-  "description": "B站网页端防沉迷倒计时与自律刹车扩展：悬浮倒计时、单次/每日双上限自动关闭、首页不计时、极简首页、意图拦截、冷静门槛、学习抵扣与 24h 时段复盘。",
+  "name": "FocusBrake - 多站点防沉迷专注刹车",
+  "version": "2.0.0",
+  "description": "支持 B站、YouTube、抖音、小红书、知乎及任意自定义网站的多分组防沉迷刹车扩展：悬浮倒计时、按组自动关页、首页不计时、极简首页、意图拦截、冷静门槛、学习抵扣与 24h 时段复盘。",
   "permissions": [
     "storage",
     "tabs",
@@ -11,8 +11,7 @@
     "scripting"
   ],
   "host_permissions": [
-    "*://*.bilibili.com/*",
-    "https://api.bilibili.com/*"
+    "<all_urls>"
   ],
   "background": {
     "service_worker": "background.js",
@@ -20,7 +19,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "BiliBrake - B站防沉迷刹车",
+    "default_title": "FocusBrake - 多站点防沉迷专注刹车",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -34,16 +33,5 @@
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  },
-  "content_scripts": [
-    {
-      "matches": [
-        "*://*.bilibili.com/*"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "run_at": "document_start"
-    }
-  ]
+  }
 }

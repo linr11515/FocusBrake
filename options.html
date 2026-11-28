@@ -3,38 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BiliBrake 设置与白名单管理</title>
+  <title>FocusBrake 设置、网站分组与白名单管理</title>
   <link rel="stylesheet" href="options.css" />
 </head>
 <body>
   <div class="page">
     <header class="topbar">
       <div class="brand">
-        <img src="icons/icon48.png" alt="BiliBrake" class="logo" />
+        <img src="icons/icon48.png" alt="FocusBrake" class="logo" />
         <div>
-          <h1>BiliBrake 设置与白名单管理</h1>
-          <p>收紧规则立即生效；放宽限制或锁定期间加白名单需通过冷静门槛验证</p>
+          <h1>FocusBrake 设置、网站分组与白名单管理</h1>
+          <p>按分组共享额度，收紧限制或新增受控网站立即生效；放宽、删站点或锁定期间加白名单需完成冷静确认</p>
         </div>
       </div>
       <div class="lock-pill" id="lock-pill">状态读取中…</div>
     </header>
 
     <main class="grid">
+      <section class="card full-row">
+        <div class="section-head">
+          <div>
+            <h2>网站分组与配额管理</h2>
+            <p class="hint">同组网站共享一套单次、每日与冷却额度（例如 B 站与抖音同属视频组，防换平台续刷）</p>
+          </div>
+          <button type="button" class="btn-secondary" id="btn-add-group">+ 新增自定义分组</button>
+        </div>
+        <div class="groups-grid" id="groups-container"></div>
+      </section>
+
       <section class="card">
-        <h2>时长与冷却规则</h2>
+        <h2>全局规则与防分心功能</h2>
         <div class="form-grid">
-          <label class="field">
-            <span>单次刷 B 站上限（分钟）</span>
-            <input type="number" id="in-session" min="1" max="240" />
-          </label>
-          <label class="field">
-            <span>每日总额度（分钟）</span>
-            <input type="number" id="in-daily" min="1" max="600" />
-          </label>
-          <label class="field">
-            <span>单次触顶冷却时间（分钟）</span>
-            <input type="number" id="in-cooldown" min="1" max="240" />
-          </label>
           <label class="field">
             <span>每日重置时间点（0-23 点）</span>
             <input type="number" id="in-reset" min="0" max="23" />
@@ -58,19 +57,19 @@
         </div>
 
         <div class="sub-section">
-          <h3>行为习惯与防分心功能</h3>
+          <h3>行为习惯与学习抵扣</h3>
           <div class="toggle-list">
             <label class="toggle-row">
               <input type="checkbox" id="in-pause-home" />
-              <span>首页不计时（停留在 B 站首页挑视频时自动暂停倒计时）</span>
+              <span>首页不计时（停留在受控网站首页挑内容时自动暂停倒计时）</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="in-minimal-home" />
-              <span>极简首页模式（屏蔽 B 站首页推荐流，只保留搜索与白名单直达）</span>
+              <span>极简首页模式（屏蔽首页推荐流，只保留站内搜索与白名单直达）</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="in-intent-gate" />
-              <span>意图拦截（新会话打开 B 站前缓冲确认，区分查资料与瞎逛）</span>
+              <span>意图拦截（新会话打开受控页前缓冲确认，区分查资料与瞎逛）</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="in-popup-warn" />
@@ -78,7 +77,7 @@
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="in-study-reward" />
-              <span>白名单学习抵扣奖励（看白名单学习视频赚取今日额外额度）</span>
+              <span>白名单学习抵扣奖励（看白名单学习内容赚取本组额外额度）</span>
             </label>
           </div>
           <div class="form-grid" style="margin-top:10px;">
@@ -105,26 +104,31 @@
 
         <div class="actions">
           <button type="button" class="btn-secondary" id="btn-reset-form">还原当前生效配置</button>
-          <button type="button" class="btn-primary" id="btn-save">保存设置</button>
+          <button type="button" class="btn-primary" id="btn-save">保存分组与规则</button>
         </div>
       </section>
 
       <section class="card">
-        <h2>白名单管理（白名单内学习/科研内容免计时且锁定期间照常放行）</h2>
+        <h2>统一白名单管理（全站免计时且锁定期间照常放行）</h2>
 
         <div class="tabs">
-          <button type="button" class="tab active" data-tab="up">UP 主白名单</button>
-          <button type="button" class="tab" data-tab="partition">分区白名单</button>
+          <button type="button" class="tab active" data-tab="creator">UP 主 / 频道</button>
+          <button type="button" class="tab" data-tab="partition">B 站分区</button>
           <button type="button" class="tab" data-tab="url">单视频 / 链接</button>
+          <button type="button" class="tab" data-tab="keyword">标题关键词</button>
         </div>
 
-        <div class="tab-panel active" id="panel-up">
+        <div class="tab-panel active" id="panel-creator">
           <div class="add-row">
-            <input type="text" id="up-uid-input" placeholder="输入 UP 主 UID 或主页链接（如 space.bilibili.com/946974）" />
-            <input type="text" id="up-name-input" placeholder="备注名称（可选，如 毕导）" style="max-width:170px;" />
-            <button type="button" class="btn-primary" id="btn-add-up">添加 UP 主</button>
+            <select id="creator-site-select" style="max-width:110px;">
+              <option value="bilibili">B站 UP</option>
+              <option value="youtube">YouTube</option>
+            </select>
+            <input type="text" id="creator-id-input" placeholder="UID / 主页链接 或 @handle" />
+            <input type="text" id="creator-name-input" placeholder="名称（可选）" style="max-width:140px;" />
+            <button type="button" class="btn-primary" id="btn-add-creator">添加</button>
           </div>
-          <ul class="item-list" id="list-up"></ul>
+          <ul class="item-list" id="list-creator"></ul>
         </div>
 
         <div class="tab-panel" id="panel-partition">
@@ -139,11 +143,20 @@
 
         <div class="tab-panel" id="panel-url">
           <div class="add-row">
-            <input type="text" id="url-input" placeholder="输入 BV 号或 B 站视频/专栏链接" />
-            <input type="text" id="url-label-input" placeholder="备注（可选）" style="max-width:170px;" />
+            <input type="text" id="url-input" placeholder="输入 BV号 / YouTube链接 / 知乎专栏等 URL 前缀" />
+            <input type="text" id="url-label-input" placeholder="备注（可选）" style="max-width:150px;" />
             <button type="button" class="btn-primary" id="btn-add-url">添加链接</button>
           </div>
           <ul class="item-list" id="list-url"></ul>
+        </div>
+
+        <div class="tab-panel" id="panel-keyword">
+          <div class="preset-label">网页标题包含以下任一关键词即免计时放行（适用所有受控网站，不区分大小写）：</div>
+          <div class="add-row">
+            <input type="text" id="kw-input" placeholder="输入关键词（如 量子 / Python / 论文 / 公开课）" />
+            <button type="button" class="btn-primary" id="btn-add-kw">添加关键词</button>
+          </div>
+          <ul class="item-list" id="list-keyword"></ul>
         </div>
       </section>
 
@@ -162,7 +175,7 @@
         <div class="backup-row">
           <div>
             <h2>配置导出与恢复</h2>
-            <p class="hint">可导出设置与白名单 JSON 备份；导入包含放宽项的配置时仍需通过冷静门槛。</p>
+            <p class="hint">可导出完整分组设置与白名单 JSON 备份；导入包含放宽项的配置时仍需通过冷静门槛。</p>
           </div>
           <div class="actions">
             <button type="button" class="btn-secondary" id="btn-export">导出配置 JSON</button>

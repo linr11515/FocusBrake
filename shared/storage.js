@@ -1,20 +1,53 @@
-import { DEFAULT_SETTINGS } from "./constants.js";
-import { createInitialState, ensureDayConsistency } from "./logic.js";
+import { DEFAULT_GROUPS, DEFAULT_SETTINGS } from "./constants.js";
+import { createInitialState, ensureDayConsistency, normalizeDomain } from "./logic.js";
 
-const SETTINGS_KEY = "bilibrake_settings";
-const STATE_KEY = "bilibrake_state";
-const CAPSULE_POS_KEY = "bilibrake_capsule_pos_v2";
+const SETTINGS_KEY = "focusbrake_settings";
+const STATE_KEY = "focusbrake_state";
+const CAPSULE_POS_KEY = "focusbrake_capsule_pos_v2";
+
+function cloneDefaultGroups() {
+  return DEFAULT_GROUPS.map((g) => ({
+    ...g,
+    domains: [...g.domains],
+  }));
+}
 
 export function mergeSettings(raw) {
   const s = raw || {};
   const wl = s.whitelist || {};
+
+  let creators = Array.isArray(wl.creators) ? wl.creators : [];
+  if (creators.length === 0 && Array.isArray(wl.upIds) && wl.upIds.length > 0) {
+    creators = wl.upIds.map((u) => ({
+      site: "bilibili",
+      id: String(u.uid || "").trim(),
+      name: String(u.name || "").trim(),
+    }));
+  }
+
+  let groups = Array.isArray(s.groups) && s.groups.length > 0
+    ? s.groups.map((g, idx) => ({
+        id: String(g?.id || `group_${idx + 1}`),
+        name: String(g?.name || `自定义分组 ${idx + 1}`),
+        enabled: g?.enabled !== false,
+        domains: Array.from(
+          new Set((Array.isArray(g?.domains) ? g.domains : []).map(normalizeDomain).filter(Boolean))
+        ),
+        sessionLimitMin: Math.max(1, Number(g?.sessionLimitMin) || 15),
+        dailyLimitMin: Math.max(1, Number(g?.dailyLimitMin) || 45),
+        cooldownMin: Math.max(1, Number(g?.cooldownMin) || 30),
+      }))
+    : cloneDefaultGroups();
+
   return {
     ...DEFAULT_SETTINGS,
     ...s,
+    groups,
     whitelist: {
-      upIds: Array.isArray(wl.upIds) ? wl.upIds : [],
+      creators,
       partitions: Array.isArray(wl.partitions) ? wl.partitions : [],
       urls: Array.isArray(wl.urls) ? wl.urls : [],
+      keywords: Array.isArray(wl.keywords) ? wl.keywords : [],
     },
   };
 }
@@ -34,7 +67,7 @@ export async function loadState(settings, nowMs = Date.now()) {
   const res = await chrome.storage.local.get(STATE_KEY);
   const raw = res[STATE_KEY];
   if (!raw) {
-    const init = createInitialState(nowMs, settings.resetHour);
+    const init = createInitialState(nowMs, settings);
     await chrome.storage.local.set({ [STATE_KEY]: init });
     return init;
   }
