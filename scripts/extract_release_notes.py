@@ -119,6 +119,8 @@ def main() -> int:
         out_path.write_text(notes, encoding="utf-8")
         print(f"Wrote release notes for {args.tag} -> {out_path}")
     else:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
         sys.stdout.write(notes)
     return 0
 
