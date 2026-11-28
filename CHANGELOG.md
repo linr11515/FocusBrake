@@ -2,6 +2,32 @@
 
 All notable changes to FocusBrake will be documented in this file.
 
+## [2.5.0] - 2026-11-28
+
+### English
+
+#### Changed
+- **Apple / Linear Crisp Light Visual Redesign (`popup`, `options`, `blocked`, `content.js`)**:
+  - Upgraded the canvas, surface cards, and recessed wells into a clear 3-tier visual hierarchy (`#F1F4F8` canvas → elevated white `#FFFFFF` cards with hairline borders & soft shadows → `#F6F8FB` recessed wells).
+  - Replaced double-bordered group pills in Popup with a **macOS-style Segmented Control** (`#E6EBF2` recessed track) and de-duplicated the header subtitle on non-monitored tabs.
+  - Replaced raw system emojis across Popup insights & group pills with crisp 1.75px inline SVG icons and subtle tinted circular badges, and synchronized the crisp light palette + frosted glass floating HUD across `options.css`, `blocked.css`, and `content.js`.
+- **Chart Proportion & Readability (`popup.js`)**: Added subtle horizontal guide grids, `<linearGradient>` rounded bars, highlighted Today labels, and smart vertical auto-scaling so low-usage days aren't flattened under high daily quota caps.
+
+#### Added
+- **Hero SVG Progress Ring Gauge (`popup.html`, `popup.js`, `popup.css`)**: Added a live tabular-nums circular countdown ring gauge beside the primary timer with smooth `stroke-dashoffset` animation and semantic state colors.
+
+### 中文
+
+#### 变更 (Changed)
+- **Apple / Linear 清爽浅色风全扩展视觉重塑（`popup`、`options`、`blocked` 与页面浮层 `content.js`）**：
+  - 建立三层清晰表面层级（`#F1F4F8` 浅灰画布 → `#FFFFFF` 微阴影浮起主卡 → `#F6F8FB` 内嵌信息槽），彻底拉开板块纵深感。
+  - Popup 顶部分组栏改为 **macOS 风格分段控制器（Segmented Control）** 凹槽轨道，去除重复分组名的副标题冗余截断。
+  - 统一去除高饱和原生 Emoji，替换为低饱和语义底色 + 精细线性 SVG 图标；同步升级设置页、拦截页与页面内磨砂玻璃悬浮 HUD 的排版、圆角与焦点光环。
+- **图表纵横比例与可读性优化（`popup.js`）**：新增虚线参考网格、渐变圆角柱与「今日」高亮标签；当日限远高于近期实际使用分钟数时自动优化纵轴比例，避免柱子被压平。
+
+#### 新增 (Added)
+- **Hero 环形倒计时进度仪表（`popup.html`、`popup.js`、`popup.css`）**：在主倒计时右侧新增平滑过渡的 SVG 环形剩余百分比仪表，随剩余时长、白名单与冷却状态动态变色。
+
 ## [2.4.0] - 2026-11-28
 
 ### English

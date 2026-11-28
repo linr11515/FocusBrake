@@ -29,7 +29,7 @@ jobs:
           python3 scripts/package_release.py --out dist
           test -f dist/SHA256SUMS.txt
           ls dist/FocusBrake-v*.zip
-          python3 scripts/extract_release_notes.py --tag v2.4.0 --out /tmp/notes.md
+          python3 scripts/extract_release_notes.py --tag v2.5.0 --out /tmp/notes.md
           test -s /tmp/notes.md
 
   e2e-chromium:

@@ -12,7 +12,7 @@
       <div class="brand">
         <img src="icons/icon32.png" alt="FocusBrake" class="logo" />
         <div class="brand-text">
-          <div class="title">FocusBrake <span class="ver-tag" data-i18n="common.version">v2.4.0</span></div>
+          <div class="title">FocusBrake <span class="ver-tag" data-i18n="common.version">v2.5.0</span></div>
           <div class="subtitle" id="status-subtitle" data-i18n="popup.subtitleDefault">Mindful multi-site focus limiter</div>
         </div>
       </div>
@@ -26,48 +26,79 @@
 
     <section class="card timer-card">
       <div class="hero-row">
-        <div>
+        <div class="hero-main">
           <div class="hero-label" id="hero-label" data-i18n="popup.heroSessionLeft">Session Remaining</div>
           <div class="hero-time" id="hero-time">--:--</div>
+          <div class="hero-actions">
+            <button type="button" class="btn-finish" id="btn-finish-session" style="display:none;" data-i18n="popup.finishSession">End Round · Cooldown</button>
+            <button type="button" class="btn-outline" id="btn-extend" style="display:none;"></button>
+          </div>
         </div>
-        <div class="hero-actions">
-          <button type="button" class="btn-finish" id="btn-finish-session" style="display:none;" data-i18n="popup.finishSession">End Round · Cooldown</button>
-          <button type="button" class="btn-outline" id="btn-extend" style="display:none;"></button>
-        </div>
-      </div>
-
-      <div class="progress-group">
-        <div class="progress-head">
-          <span data-i18n="popup.sessionProgress">Session</span>
-          <span id="session-text">0 / 15 min</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="session-bar"></div>
+        <div class="hero-ring-wrap" id="hero-ring-wrap" aria-hidden="true">
+          <svg class="hero-ring" id="hero-ring-svg" viewBox="0 0 64 64" width="66" height="66">
+            <circle class="hero-ring-track" cx="32" cy="32" r="26" />
+            <circle class="hero-ring-fill" id="hero-ring-fill" cx="32" cy="32" r="26" />
+          </svg>
+          <span class="hero-ring-pct" id="hero-ring-pct">--%</span>
         </div>
       </div>
 
-      <div class="progress-group">
-        <div class="progress-head">
-          <span data-i18n="popup.dailyProgress">Daily</span>
-          <span id="daily-text">0 / 45 min</span>
+      <div class="progress-well">
+        <div class="progress-group">
+          <div class="progress-head">
+            <span data-i18n="popup.sessionProgress">Session</span>
+            <span class="progress-num" id="session-text">0 / 15 min</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="session-bar"></div>
+          </div>
         </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="daily-bar"></div>
+
+        <div class="progress-group">
+          <div class="progress-head">
+            <span data-i18n="popup.dailyProgress">Daily</span>
+            <span class="progress-num" id="daily-text">0 / 45 min</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="daily-bar"></div>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="insight-strip">
       <div class="insight-item">
-        <div class="insight-val safe" id="ins-streak">🔥 0d</div>
+        <div class="insight-head">
+          <span class="insight-icon safe" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2c1.5 3 4 4.8 4 8a4 4 0 1 1-8 0c0-1.4.5-2.6 1.3-3.6.2 1.1.9 2 1.8 2.4C10.9 6.6 11.4 4.2 12 2Z" />
+            </svg>
+          </span>
+          <div class="insight-val safe" id="ins-streak">0d</div>
+        </div>
         <div class="insight-sub" id="ins-streak-sub">Best 0d</div>
       </div>
       <div class="insight-item">
-        <div class="insight-val urgent" id="ins-blocked">🛡️ 0</div>
+        <div class="insight-head">
+          <span class="insight-icon urgent" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z" />
+            </svg>
+          </span>
+          <div class="insight-val urgent" id="ins-blocked">0</div>
+        </div>
         <div class="insight-sub" id="ins-blocked-sub">Intent saved 0</div>
       </div>
       <div class="insight-item">
-        <div class="insight-val primary" id="ins-study">🎓 +0m</div>
+        <div class="insight-head">
+          <span class="insight-icon primary" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10l-10-5-10 5 10 5 10-5z" />
+              <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
+            </svg>
+          </span>
+          <div class="insight-val primary" id="ins-study">+0m</div>
+        </div>
         <div class="insight-sub" id="ins-study-sub">Studied 0 min</div>
       </div>
     </section>
@@ -105,7 +136,9 @@
     </section>
 
     <footer class="footer">
-      <button type="button" class="btn-link" id="btn-options" data-i18n="popup.footerOptions">Manage Groups, Whitelist, Presets & 24h Analytics →</button>
+      <button type="button" class="btn-link" id="btn-options">
+        <span data-i18n="popup.footerOptions">Manage Groups, Whitelist, Presets & 24h Analytics →</span>
+      </button>
     </footer>
   </div>
 

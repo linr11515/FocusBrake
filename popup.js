@@ -23,12 +23,41 @@ const langSelect = document.getElementById("lang-select");
 const groupStripEl = document.getElementById("group-strip");
 const heroLabelEl = document.getElementById("hero-label");
 const heroTimeEl = document.getElementById("hero-time");
+const heroRingFillEl = document.getElementById("hero-ring-fill");
+const heroRingPctEl = document.getElementById("hero-ring-pct");
 const btnFinishSession = document.getElementById("btn-finish-session");
 const btnExtend = document.getElementById("btn-extend");
 const sessionTextEl = document.getElementById("session-text");
 const dailyTextEl = document.getElementById("daily-text");
 const sessionBarEl = document.getElementById("session-bar");
 const dailyBarEl = document.getElementById("daily-bar");
+
+const HERO_RING_CIRCUMFERENCE = 2 * Math.PI * 26;
+
+function stripLeadingEmoji(str) {
+  return String(str || "")
+    .replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu, "")
+    .trim();
+}
+
+function formatDomainsSummary(domains) {
+  const list = Array.isArray(domains) ? domains.filter(Boolean) : [];
+  if (list.length === 0) return "";
+  if (list.length <= 2) return list.join(" · ");
+  return `${list.slice(0, 2).join(" · ")} +${list.length - 2}`;
+}
+
+function updateHeroRing(fraction, strokeColor) {
+  const clamped = Math.max(0, Math.min(1, Number(fraction) || 0));
+  if (heroRingFillEl) {
+    heroRingFillEl.style.strokeDasharray = `${HERO_RING_CIRCUMFERENCE.toFixed(2)}`;
+    heroRingFillEl.style.strokeDashoffset = `${(HERO_RING_CIRCUMFERENCE * (1 - clamped)).toFixed(2)}`;
+    heroRingFillEl.style.stroke = strokeColor || PALETTE.primary;
+  }
+  if (heroRingPctEl) {
+    heroRingPctEl.textContent = `${Math.round(clamped * 100)}%`;
+  }
+}
 
 const insStreakEl = document.getElementById("ins-streak");
 const insStreakSubEl = document.getElementById("ins-streak-sub");
@@ -108,41 +137,70 @@ function render7DayChart(history, settings, nowMs, lang) {
 
   const keys = getLastNDaysKeys(nowMs, settings.resetHour, 7);
   const dailyMinList = keys.map((k) => Math.round((history?.[k] || 0) / 60));
-  const maxVal = Math.max(totalDailyCap * 1.15, ...dailyMinList, 10);
+  const peakMin = Math.max(...dailyMinList, 0);
+  const capSquashed = peakMin < totalDailyCap * 0.45;
+  const maxVal = capSquashed
+    ? Math.max(peakMin * 1.45, 16)
+    : Math.max(totalDailyCap * 1.15, peakMin * 1.12, 16);
 
   const W = 326;
   const H = 114;
   const padL = 8;
   const padR = 8;
-  const padT = 18;
+  const padT = 20;
   const padB = 22;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const step = plotW / keys.length;
-  const barW = Math.min(24, step * 0.56);
+  const barW = Math.min(22, step * 0.54);
 
-  const limitY = padT + plotH * (1 - totalDailyCap / maxVal);
+  const limitY = capSquashed
+    ? padT - 4
+    : Math.max(padT - 2, padT + plotH * (1 - totalDailyCap / maxVal));
 
+  const midY = (padT + plotH * 0.5).toFixed(1);
   let barsSvg = "";
   keys.forEach((k, i) => {
     const val = dailyMinList[i];
-    const barH = Math.max(2, (val / maxVal) * plotH);
+    const barH = val > 0 ? Math.max(5, (val / maxVal) * plotH) : 2.5;
     const x = padL + i * step + (step - barW) / 2;
     const y = padT + plotH - barH;
-    const fill = val > totalDailyCap ? PALETTE.urgent : PALETTE.primary;
+    const isToday = i === keys.length - 1;
+    const fill =
+      val > totalDailyCap
+        ? PALETTE.urgent
+        : val > 0
+          ? isToday
+            ? "url(#fb7dToday)"
+            : "url(#fb7dBar)"
+          : "#E2E8F0";
     const label = k.slice(5).replace("-", "/");
+    const labelColor = isToday ? "#0F172A" : "#94A3B8";
+    const labelWeight = isToday ? "700" : "500";
+    const valColor = val > 0 ? "#334155" : "#94A3B8";
 
     barsSvg += `
-      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${fill}" opacity="0.9"></rect>
-      <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${PALETTE.dark}" font-weight="600">${val}</text>
-      <text x="${(x + barW / 2).toFixed(1)}" y="${(H - 6).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${PALETTE.muted}">${label}</text>
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${fill}"></rect>
+      <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${valColor}" font-weight="${isToday ? "700" : "600"}">${val}</text>
+      <text x="${(x + barW / 2).toFixed(1)}" y="${(H - 6).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${labelColor}" font-weight="${labelWeight}">${label}</text>
     `;
   });
 
   chartWrapEl.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" xmlns="http://www.w3.org/2000/svg">
-      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#CBD5E1" stroke-width="1" />
-      <line x1="${padL}" y1="${limitY.toFixed(1)}" x2="${W - padR}" y2="${limitY.toFixed(1)}" stroke="${PALETTE.urgent}" stroke-width="1.3" stroke-dasharray="4 3" />
+      <defs>
+        <linearGradient id="fb7dBar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2B7AC0" />
+          <stop offset="100%" stop-color="#0C5DA5" />
+        </linearGradient>
+        <linearGradient id="fb7dToday" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1D74C4" />
+          <stop offset="100%" stop-color="#094A85" />
+        </linearGradient>
+      </defs>
+      <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="#EDF2F7" stroke-width="1" stroke-dasharray="3 3" />
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#E2E8F0" stroke-width="1" />
+      <line x1="${padL}" y1="${limitY.toFixed(1)}" x2="${W - padR}" y2="${limitY.toFixed(1)}" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.72" />
       ${barsSvg}
     </svg>
   `;
@@ -155,7 +213,7 @@ function render24hChart(state, settings, nowMs, lang) {
     {},
     lang,
     custom
-  )} <span style="color:${PALETTE.urgent};font-weight:700;margin-left:4px;">●</span>${t(
+  )} <span style="color:#DC2626;font-weight:700;margin-left:4px;">●</span>${t(
     "popup.chartLegendBlocked",
     {},
     lang,
@@ -173,29 +231,36 @@ function render24hChart(state, settings, nowMs, lang) {
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const step = plotW / 24;
-  const barW = Math.max(5, step * 0.62);
+  const barW = Math.max(5.5, step * 0.62);
 
   let barsSvg = "";
   for (let h = 0; h < 24; h += 1) {
     const mins = agg.usageMinByHour[h];
     const blk = agg.blockedByHour[h];
-    const barH = mins > 0 ? Math.max(2, (mins / maxMin) * plotH) : 1.5;
+    const barH = mins > 0 ? Math.max(4, (mins / maxMin) * plotH) : 2;
     const x = padL + h * step + (step - barW) / 2;
     const y = padT + plotH - barH;
-    const fill = mins > 0 ? PALETTE.primary : "#E2E8F0";
+    const fill = mins > 0 ? "url(#fb24Bar)" : "#E2E8F0";
 
-    barsSvg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="${fill}" opacity="0.88"><title>${String(h).padStart(2, "0")}:00 ${mins}m / ${blk}x</title></rect>`;
+    barsSvg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2.5" fill="${fill}"><title>${String(h).padStart(2, "0")}:00 ${mins}m / ${blk}x</title></rect>`;
     if (blk > 0) {
-      barsSvg += `<circle cx="${(x + barW / 2).toFixed(1)}" cy="${Math.max(6, y - 5).toFixed(1)}" r="2.8" fill="${PALETTE.urgent}" />`;
+      barsSvg += `<circle cx="${(x + barW / 2).toFixed(1)}" cy="${Math.max(6, y - 5).toFixed(1)}" r="2.8" fill="#DC2626" />`;
     }
     if (h % 6 === 0) {
-      barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${(H - 5).toFixed(1)}" text-anchor="middle" font-size="9" fill="${PALETTE.muted}">${String(h).padStart(2, "0")}</text>`;
+      barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${(H - 5).toFixed(1)}" text-anchor="middle" font-size="9" fill="#94A3B8" font-weight="600">${String(h).padStart(2, "0")}</text>`;
     }
   }
 
   chartWrapEl.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" xmlns="http://www.w3.org/2000/svg">
-      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#CBD5E1" stroke-width="1" />
+      <defs>
+        <linearGradient id="fb24Bar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2B7AC0" />
+          <stop offset="100%" stop-color="#0C5DA5" />
+        </linearGradient>
+      </defs>
+      <line x1="${padL}" y1="${(padT + plotH * 0.5).toFixed(1)}" x2="${W - padR}" y2="${(padT + plotH * 0.5).toFixed(1)}" stroke="#EDF2F7" stroke-width="1" stroke-dasharray="3 3" />
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#E2E8F0" stroke-width="1" />
       ${barsSvg}
     </svg>
   `;
@@ -231,7 +296,7 @@ function renderGroupStrip(groupSummaries, activeId) {
     }
 
     btn.innerHTML = `<span></span><span class="gp-time"></span>`;
-    btn.querySelector("span").textContent = gc.name;
+    btn.querySelector("span").textContent = stripLeadingEmoji(gc.name) || gc.name;
     btn.querySelector(".gp-time").textContent = timeText;
     btn.addEventListener("click", () => {
       selectedGroupId = gc.id;
@@ -290,11 +355,15 @@ function renderStatus() {
   sessionBarEl.style.backgroundColor = barColor;
   dailyBarEl.style.backgroundColor = remaining.dailyRemainingSec <= 300 ? PALETTE.warning : PALETTE.accent;
 
-  insStreakEl.textContent = tr("popup.streakVal", { n: state.streakDays || 0 });
+  insStreakEl.textContent = stripLeadingEmoji(tr("popup.streakVal", { n: state.streakDays || 0 }));
   insStreakSubEl.textContent = tr("popup.streakBest", { n: state.bestStreakDays || 0 });
-  insBlockedEl.textContent = tr("popup.blockedVal", { n: gs.blockedAttemptsToday || 0 });
+  insBlockedEl.textContent = stripLeadingEmoji(
+    tr("popup.blockedVal", { n: gs.blockedAttemptsToday || 0 })
+  );
   insBlockedSubEl.textContent = tr("popup.intentSavedSub", { n: gs.intentSavedToday || 0 });
-  insStudyEl.textContent = tr("popup.studyVal", { n: gs.studyRewardMinToday || 0 });
+  insStudyEl.textContent = stripLeadingEmoji(
+    tr("popup.studyVal", { n: gs.studyRewardMinToday || 0 })
+  );
   insStudySubEl.textContent = tr("popup.studySub", {
     n: Math.floor((gs.studyUsedSecToday || 0) / 60),
   });
@@ -304,39 +373,48 @@ function renderStatus() {
 
   if (gs.lockMode === "cooldown") {
     statusBadgeEl.textContent = tr("popup.badgeCooldown");
-    statusBadgeEl.style.background = "#fef2f2";
-    statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = tr("popup.subCooldown", { name: activeGroup.name });
+    statusBadgeEl.style.background = "rgba(220, 38, 38, 0.10)";
+    statusBadgeEl.style.color = "#DC2626";
+    statusSubtitleEl.textContent = tr("popup.subCooldown", {
+      name: stripLeadingEmoji(activeGroup.name) || activeGroup.name,
+    });
     heroLabelEl.textContent = tr("popup.heroCooldown");
     heroTimeEl.textContent = formatMMSS(remaining.cooldownRemainingSec);
-    heroTimeEl.style.color = PALETTE.urgent;
+    heroTimeEl.style.color = "#DC2626";
+    const totalCoolSec = Math.max(1, Number(activeGroup.cooldownMin || 30) * 60);
+    updateHeroRing(1 - remaining.cooldownRemainingSec / totalCoolSec, "#DC2626");
     btnExtend.style.display = "inline-block";
     btnExtend.textContent = tr("popup.extendBtn", { min: settings.extendMinutes, left: extLeft });
     btnExtend.disabled = extLeft <= 0;
     btnFinishSession.style.display = "none";
   } else if (gs.lockMode === "daily") {
     statusBadgeEl.textContent = tr("popup.badgeDaily");
-    statusBadgeEl.style.background = "#fef2f2";
-    statusBadgeEl.style.color = PALETTE.urgent;
+    statusBadgeEl.style.background = "rgba(220, 38, 38, 0.10)";
+    statusBadgeEl.style.color = "#DC2626";
     statusSubtitleEl.textContent = tr("popup.subDaily", {
-      name: activeGroup.name,
+      name: stripLeadingEmoji(activeGroup.name) || activeGroup.name,
       hour: String(settings.resetHour).padStart(2, "0"),
     });
     heroLabelEl.textContent = tr("popup.heroReset");
     heroTimeEl.textContent = formatHHMMSS(Math.max(0, Math.ceil((nextResetAt - nowMs) / 1000)));
-    heroTimeEl.style.color = PALETTE.urgent;
+    heroTimeEl.style.color = "#DC2626";
+    updateHeroRing(0, "#DC2626");
     btnExtend.style.display = "inline-block";
     btnExtend.textContent = tr("popup.extendBtn", { min: settings.extendMinutes, left: extLeft });
     btnExtend.disabled = extLeft <= 0;
     btnFinishSession.style.display = "none";
   } else if (gs.lockMode === "grace") {
     statusBadgeEl.textContent = tr("popup.badgeGrace");
-    statusBadgeEl.style.background = "#fef2f2";
-    statusBadgeEl.style.color = PALETTE.urgent;
-    statusSubtitleEl.textContent = tr("popup.subGrace", { name: activeGroup.name });
+    statusBadgeEl.style.background = "rgba(220, 38, 38, 0.10)";
+    statusBadgeEl.style.color = "#DC2626";
+    statusSubtitleEl.textContent = tr("popup.subGrace", {
+      name: stripLeadingEmoji(activeGroup.name) || activeGroup.name,
+    });
     heroLabelEl.textContent = tr("popup.heroGrace");
     heroTimeEl.textContent = `${remaining.graceRemainingSec}s`;
-    heroTimeEl.style.color = PALETTE.urgent;
+    heroTimeEl.style.color = "#DC2626";
+    const totalGrace = Math.max(1, Number(settings.graceSeconds || 10));
+    updateHeroRing(remaining.graceRemainingSec / totalGrace, "#DC2626");
     btnExtend.style.display = "none";
     btnFinishSession.style.display = "none";
   } else {
@@ -344,32 +422,46 @@ function renderStatus() {
     btnFinishSession.style.display = gs.sessionUsedSec > 0 ? "inline-block" : "none";
     if (isViewingMatchedGroup && currentWhitelistMatch?.matched) {
       statusBadgeEl.textContent = tr("popup.badgeWhitelist");
-      statusBadgeEl.style.background = "#ecfdf5";
-      statusBadgeEl.style.color = PALETTE.safe;
+      statusBadgeEl.style.background = "rgba(5, 150, 105, 0.11)";
+      statusBadgeEl.style.color = "#059669";
       statusSubtitleEl.textContent = currentWhitelistMatch.reason;
     } else if (isViewingMatchedGroup && latestStatus.isPausedOnHomepage) {
       statusBadgeEl.textContent = tr("popup.badgePausedHome");
-      statusBadgeEl.style.background = "#f1f5f9";
+      statusBadgeEl.style.background = "#E8EDF4";
       statusBadgeEl.style.color = "#475569";
-      statusSubtitleEl.textContent = tr("popup.subHomePaused", { name: activeGroup.name });
+      statusSubtitleEl.textContent = tr("popup.subHomePaused", {
+        name: stripLeadingEmoji(activeGroup.name) || activeGroup.name,
+      });
     } else {
       statusBadgeEl.textContent = tr(
         isViewingMatchedGroup ? "popup.badgeTiming" : "popup.badgeGroupReady"
       );
-      statusBadgeEl.style.background = "#eff6ff";
+      statusBadgeEl.style.background = "#e8f1fa";
       statusBadgeEl.style.color = PALETTE.primary;
-      statusSubtitleEl.textContent = `${activeGroup.name} · ${activeGroup.domains.join(", ")}`;
+      statusSubtitleEl.textContent =
+        formatDomainsSummary(activeGroup.domains) || tr("popup.subtitleDefault");
     }
     heroLabelEl.textContent = tr(
       remaining.effectiveReason === "daily" ? "popup.heroDailyLeft" : "popup.heroSessionLeft"
     );
     heroTimeEl.textContent = formatMMSS(remaining.effectiveRemainingSec);
+    const activeBudgetSec =
+      remaining.effectiveReason === "daily" ? remaining.dailyTotalSec : remaining.sessionTotalSec;
+    const ringColor =
+      isViewingMatchedGroup && currentWhitelistMatch?.matched
+        ? "#059669"
+        : remaining.effectiveRemainingSec <= 60
+          ? "#DC2626"
+          : remaining.effectiveRemainingSec <= 300
+            ? "#D97706"
+            : PALETTE.primary;
     heroTimeEl.style.color =
       remaining.effectiveRemainingSec <= 60
-        ? PALETTE.urgent
+        ? "#DC2626"
         : remaining.effectiveRemainingSec <= 300
-          ? PALETTE.warning
-          : PALETTE.primary;
+          ? "#D97706"
+          : "#0F172A";
+    updateHeroRing(remaining.effectiveRemainingSec / Math.max(1, activeBudgetSec), ringColor);
   }
 
   // Current monitored site quick whitelist

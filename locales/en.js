@@ -11,7 +11,7 @@ export default {
 
   messages: {
     "common.loading": "Loading…",
-    "common.version": "v2.4.0",
+    "common.version": "v2.5.0",
     "common.langAuto": "🌐 Auto",
     "common.langSelectTitle": "Switch interface language",
     "common.minsUnit": "min",

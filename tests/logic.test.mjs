@@ -139,7 +139,7 @@ function testCustomLocalePacksAndSharing() {
 
   const tpl = exportLocaleTemplate("ja");
   assert.equal(tpl.type, "focusbrake-locale");
-  assert.equal(tpl.schemaVersion, "2.4.0");
+  assert.equal(tpl.schemaVersion, "2.5.0");
   assert.equal(tpl.meta.code, "ja");
   assert.ok(Object.keys(tpl.messages).length > 50);
   assert.ok(Object.keys(tpl.content).length > 20);
