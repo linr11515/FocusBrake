@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>休息一下 - BiliBrake</title>
+  <link rel="stylesheet" href="blocked.css" />
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="header">
+        <img src="icons/icon48.png" alt="BiliBrake" class="logo" />
+        <div>
+          <span class="pill" id="lock-pill">冷静休息中</span>
+          <h1 id="lock-title">先离开 B 站，休息或回到科研/学习吧</h1>
+        </div>
+      </div>
+
+      <div class="countdown-box">
+        <div class="countdown-label" id="countdown-label">距离解锁还剩</div>
+        <div class="countdown-value" id="countdown-value">--:--</div>
+        <div class="usage-summary" id="usage-summary">今日累计已刷 -- 分钟</div>
+        <div class="usage-summary" id="streak-summary" style="color:#0C5DA5;font-weight:600;"></div>
+      </div>
+
+      <div class="portal-box">
+        <h2>白名单直达入口（学习/科研免计时通道）</h2>
+        <p class="portal-hint">非白名单 B 站页面当前处于拦截状态，你仍可直接访问以下已加白名单的学习内容：</p>
+        <div class="portal-links" id="portal-links"></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-secondary" id="btn-options">打开设置与白名单</button>
+        <button type="button" class="btn-primary" id="btn-back" style="display:none;">已解锁，返回 B 站</button>
+        <button type="button" class="btn-danger" id="btn-extend">申请临时续命</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="blocked.js"></script>
+</body>
+</html>

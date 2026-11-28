@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiliBrake 设置与白名单管理</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="BiliBrake" class="logo" />
+        <div>
+          <h1>BiliBrake 设置与白名单管理</h1>
+          <p>收紧规则立即生效；放宽限制或锁定期间加白名单需通过冷静门槛验证</p>
+        </div>
+      </div>
+      <div class="lock-pill" id="lock-pill">状态读取中…</div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>时长与冷却规则</h2>
+        <div class="form-grid">
+          <label class="field">
+            <span>单次刷 B 站上限（分钟）</span>
+            <input type="number" id="in-session" min="1" max="240" />
+          </label>
+          <label class="field">
+            <span>每日总额度（分钟）</span>
+            <input type="number" id="in-daily" min="1" max="600" />
+          </label>
+          <label class="field">
+            <span>单次触顶冷却时间（分钟）</span>
+            <input type="number" id="in-cooldown" min="1" max="240" />
+          </label>
+          <label class="field">
+            <span>每日重置时间点（0-23 点）</span>
+            <input type="number" id="in-reset" min="0" max="23" />
+          </label>
+          <label class="field">
+            <span>自动关闭前最后缓冲（秒）</span>
+            <input type="number" id="in-grace" min="3" max="60" />
+          </label>
+          <label class="field">
+            <span>每次临时续命时长（分钟）</span>
+            <input type="number" id="in-extend-min" min="1" max="60" />
+          </label>
+          <label class="field">
+            <span>每日最多允许续命次数</span>
+            <input type="number" id="in-extend-max" min="0" max="5" />
+          </label>
+          <label class="field">
+            <span>冷静门槛等待时长（秒）</span>
+            <input type="number" id="in-challenge-sec" min="5" max="180" />
+          </label>
+        </div>
+
+        <div class="sub-section">
+          <h3>行为习惯与防分心功能</h3>
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <input type="checkbox" id="in-pause-home" />
+              <span>首页不计时（停留在 B 站首页挑视频时自动暂停倒计时）</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="in-minimal-home" />
+              <span>极简首页模式（屏蔽 B 站首页推荐流，只保留搜索与白名单直达）</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="in-intent-gate" />
+              <span>意图拦截（新会话打开 B 站前缓冲确认，区分查资料与瞎逛）</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="in-popup-warn" />
+              <span>最后 5 分钟 / 1 分钟页面弹窗强提醒</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="in-study-reward" />
+              <span>白名单学习抵扣奖励（看白名单学习视频赚取今日额外额度）</span>
+            </label>
+          </div>
+          <div class="form-grid" style="margin-top:10px;">
+            <label class="field">
+              <span>意图拦截缓冲（秒 · 推荐 5）</span>
+              <input type="number" id="in-intent-sec" min="1" max="15" placeholder="推荐 5" />
+            </label>
+            <label class="field">
+              <span>每专注学习（分钟 · 推荐 30）</span>
+              <input type="number" id="in-study-unit" min="5" max="180" placeholder="推荐 30" />
+            </label>
+            <label class="field">
+              <span>每次学习奖励（分钟 · 推荐 5）</span>
+              <input type="number" id="in-reward-unit" min="1" max="60" placeholder="推荐 5" />
+            </label>
+            <label class="field">
+              <span>每日学习抵扣上限（分钟 · 推荐 15）</span>
+              <input type="number" id="in-reward-cap" min="0" max="120" placeholder="推荐 15" />
+            </label>
+          </div>
+        </div>
+
+        <div class="diff-banner" id="diff-banner">当前参数无改动</div>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="btn-reset-form">还原当前生效配置</button>
+          <button type="button" class="btn-primary" id="btn-save">保存设置</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>白名单管理（白名单内学习/科研内容免计时且锁定期间照常放行）</h2>
+
+        <div class="tabs">
+          <button type="button" class="tab active" data-tab="up">UP 主白名单</button>
+          <button type="button" class="tab" data-tab="partition">分区白名单</button>
+          <button type="button" class="tab" data-tab="url">单视频 / 链接</button>
+        </div>
+
+        <div class="tab-panel active" id="panel-up">
+          <div class="add-row">
+            <input type="text" id="up-uid-input" placeholder="输入 UP 主 UID 或主页链接（如 space.bilibili.com/946974）" />
+            <input type="text" id="up-name-input" placeholder="备注名称（可选，如 毕导）" style="max-width:170px;" />
+            <button type="button" class="btn-primary" id="btn-add-up">添加 UP 主</button>
+          </div>
+          <ul class="item-list" id="list-up"></ul>
+        </div>
+
+        <div class="tab-panel" id="panel-partition">
+          <div class="preset-label">常见学习/科研分区一键开关：</div>
+          <div class="preset-chips" id="preset-chips"></div>
+          <div class="add-row" style="margin-top:12px;">
+            <input type="text" id="part-input" placeholder="或输入其他 B 站分区名称（如 野生技术协会）" />
+            <button type="button" class="btn-primary" id="btn-add-part">添加分区</button>
+          </div>
+          <ul class="item-list" id="list-partition"></ul>
+        </div>
+
+        <div class="tab-panel" id="panel-url">
+          <div class="add-row">
+            <input type="text" id="url-input" placeholder="输入 BV 号或 B 站视频/专栏链接" />
+            <input type="text" id="url-label-input" placeholder="备注（可选）" style="max-width:170px;" />
+            <button type="button" class="btn-primary" id="btn-add-url">添加链接</button>
+          </div>
+          <ul class="item-list" id="list-url"></ul>
+        </div>
+      </section>
+
+      <section class="card full-row">
+        <div class="analytics-head">
+          <div>
+            <h2>自律复盘与 24 小时时段分布（最近 7 天）</h2>
+            <p class="hint" id="analytics-subtitle">直观查看最容易刷超时与被拦截的高峰时段</p>
+          </div>
+          <div class="analytics-kpis" id="analytics-kpis"></div>
+        </div>
+        <div class="hourly-chart-wrap" id="hourly-chart-wrap"></div>
+      </section>
+
+      <section class="card full-row">
+        <div class="backup-row">
+          <div>
+            <h2>配置导出与恢复</h2>
+            <p class="hint">可导出设置与白名单 JSON 备份；导入包含放宽项的配置时仍需通过冷静门槛。</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn-secondary" id="btn-export">导出配置 JSON</button>
+            <label class="btn-secondary file-btn">
+              导入配置 JSON
+              <input type="file" id="file-import" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-msg" id="toast-msg"></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
