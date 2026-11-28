@@ -133,6 +133,30 @@ Switch curated templates in one click inside **Options → Scenario Presets & Co
 
 ---
 
+## Frequently Asked Questions (FAQ)
+
+### Is FocusBrake a free, open-source alternative to Cold Turkey, Freedom, StayFocusd, LeechBlock NG, or Unhook?
+
+Yes. FocusBrake is a 100% free, MIT-licensed Manifest V3 extension for Chrome and Edge. It requires no account, no subscription, and no external build or third-party dependencies, and keeps all rules and analytics strictly local on your device.
+
+### How do I limit YouTube, Bilibili, Reddit, X, or TikTok without blocking tutorials and study channels?
+
+Add deep whitelist rules for specific creators, `@handle` channels, UP owners, `r/<subreddit>` communities, Bilibili partitions, URL prefixes, or title keywords. Whitelisted study pages run untimed even while the rest of the group is in cooldown, and **Study-to-Earn** can convert study time into capped extra entertainment minutes.
+
+### How does FocusBrake stop platform-hopping and hide distracting recommendation feeds?
+
+Instead of isolated per-site timers, FocusBrake tracks shared single-session, daily, and cooldown quotas across an entire site group (e.g., Video or Social). Its **Minimal Focus Homepage** covers algorithmic recommendation feeds with a clean search box and whitelisted study portals, while **Homepage Auto-Pause** pauses the countdown while you pick what to watch.
+
+### What stops me from impulsively bypassing my own limits?
+
+Opening a non-whitelisted page triggers a **5-second Mindful Intent Gate** with a study-search shortcut. Relaxing quotas, deleting monitored sites, extending limits, or importing looser configurations requires completing a **30-second No-Paste Calm Challenge** (the timer pauses if the tab is hidden, and you must manually type a confirmation phrase without pasting).
+
+### Which browsers, websites, and languages are supported?
+
+FocusBrake works on **Google Chrome** and **Microsoft Edge** (Manifest V3). It ships with **14 built-in deep site adapters** (YouTube, Bilibili, X/Twitter, Reddit, Douyin, Xiaohongshu, Zhihu, Weibo, Kuaishou, TikTok, Instagram, Twitch, Facebook, and Hacker News), supports **any custom domain**, and includes **English**, **简体中文**, **日本語**, and **한국어** plus zero-code shareable `.json` community language packs.
+
+---
+
 ## Privacy, Development & Contributing
 
 - **100% Auditable & Local-First**: Zero build steps, zero third-party npm packages, zero telemetry. Full permission & network audit in [PRIVACY.md](PRIVACY.md).
